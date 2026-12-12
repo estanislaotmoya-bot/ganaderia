@@ -1,0 +1,2846 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GestionGanaderaEM — Balance y Operativa</title>
+<script src="libs/xlsx.full.min.js"></script>
+<script src="libs/chart.umd.min.js"></script>
+<script src="comun/costo-alimento.js"></script><script src="comun/mezcladora.js"></script>
+<script src="comun/entrega.js"></script>
+<style>
+:root{
+  --bg:#F6F7F4; --bg-alt:#F0F3EF; --bg-card:#FFFFFF; --bg-input:#FFFFFF;
+  --bg-sidebar:#1F3A2E; --bg-sidebar-hover:#2A4B3D;
+  --text:#1F2925; --text-secondary:#2B3833; --text-muted:#5F6B65;
+  --text-sidebar:#E0E5E1; --text-sidebar-muted:#94A39A;
+  --border:#E0E5E1; --border-hi:#C7D0CA;
+  --green:#2F6B4F; --green-hi:#3D7C5F; --green-light:#E6EFEA; --green-dark:#1F3A2E;
+  --blue:#4A6B6F; --blue-hi:#5F8286; --blue-light:#E4ECEC;
+  --ok:#2F6B4F; --ok-light:#E6EFEA;
+  --warn:#8A6D35; --warn-light:#F4EEE2;
+  --danger:#9B4A4A; --danger-light:#F0E4E4;
+  --neutral:#5F6B65; --neutral-light:#E0E5E1;
+  --shadow-sm:0 1px 2px 0 rgba(31,41,37,0.05);
+  --shadow-md:0 4px 6px -1px rgba(31,41,37,0.1);
+  --radius:8px; --radius-lg:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+.hidden{display:none !important;}
+
+/* SIDEBAR */
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:260px;background:var(--bg-sidebar);color:var(--text-sidebar);display:flex;flex-direction:column;z-index:100;overflow-y:auto}
+.sidebar-brand{padding:20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.sidebar-brand .brand-logo{width:46px;height:46px;flex-shrink:0;display:block}
+.sidebar-brand h1{margin:0;font-size:14px;font-weight:700;color:#FFFFFF;line-height:1.2;letter-spacing:.2px}
+.sidebar-sub{font-size:11px;color:var(--text-sidebar-muted);margin-top:2px}
+.sidebar-nav{flex:1;padding:16px 12px}
+.nav-section{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-sidebar-muted);padding:12px 12px 6px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius);color:var(--text-sidebar);text-decoration:none;font-size:13px;margin-bottom:2px;transition:background .15s;cursor:pointer}
+.nav-item:hover{background:var(--bg-sidebar-hover)}
+.nav-item.active{background:var(--green);color:#FFFFFF;font-weight:600}
+.nav-item .nav-icon{font-size:16px;width:20px;text-align:center}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;color:var(--text-sidebar-muted)}
+
+/* MAIN */
+.main{margin-left:260px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{min-height:60px;background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:8px 24px;gap:14px;position:sticky;top:0;z-index:50;flex-wrap:wrap}
+.topbar-title{font-size:15px;font-weight:600;color:var(--text)}
+.topbar-spacer{flex:1}
+.topbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.topbar-clock{font-size:12px;color:var(--text-muted);text-align:right;white-space:nowrap}
+.content{flex:1;padding:24px;max-width:1540px;width:100%;margin:0 auto}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:6px 6px 0;overflow-x:auto;margin-bottom:0}
+.tab{background:transparent;border:0;color:var(--text-muted);padding:10px 16px;border-radius:var(--radius) var(--radius) 0 0;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;font-family:inherit;transition:all .15s}
+.tab:hover{color:var(--text);background:var(--bg-alt)}
+.tab.active{color:var(--green);background:var(--bg-card);border-bottom-color:var(--green)}
+.tabs + section{padding-top:16px}
+
+/* CARDS & FORM */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow-sm)}
+.card h2{margin:0 0 12px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--text)}
+.card h3{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+.bal-global{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
+.bal-global>div{min-width:0}
+.bal-global-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bal-global-graf{position:relative;height:200px}
+.stack-v{display:flex;flex-direction:column;gap:14px}
+label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:5px;font-weight:600}
+input,select,textarea{width:100%;padding:8px 11px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg-input);color:var(--text);font-size:13px;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green-hi);box-shadow:0 0 0 3px rgba(47,107,79,.12)}
+textarea{resize:vertical;min-height:60px}
+
+/* BUTTONS */
+button{border:0;border-radius:var(--radius);padding:9px 15px;background:var(--green);color:#FFFFFF;cursor:pointer;font-size:13px;font-weight:500;font-family:inherit;transition:all .15s}
+button:hover:not(:disabled){background:var(--green-hi)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.secondary{background:var(--bg-card);color:var(--text);border:1px solid var(--border)}
+button.secondary:hover:not(:disabled){background:var(--bg-alt);border-color:var(--border-hi)}
+button.blue{background:var(--blue)} button.blue:hover:not(:disabled){background:var(--blue-hi)}
+button.danger{background:var(--danger)} button.danger:hover:not(:disabled){background:#7F3C3C}
+button.small{padding:6px 11px;font-size:12px}
+button.xs{padding:4px 8px;font-size:11px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* BADGES & ALERTAS */
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--green-light);color:var(--green);font-size:11px;font-weight:600}
+.badge.gray{background:var(--bg-alt);color:var(--text-muted)}
+.badge.yellow{background:var(--warn-light);color:var(--warn)}
+.badge.red{background:var(--danger-light);color:var(--danger)}
+.badge.blue{background:var(--blue-light);color:var(--blue)}
+.badge.ok{background:var(--ok-light);color:var(--ok)}
+
+.aviso-m1{background:var(--green-light);border:1px solid #CFDED6;border-radius:var(--radius);padding:11px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.aviso-m1 .icono{font-size:18px}
+.aviso-m1 .texto{flex:1;font-size:13px;line-height:1.45;color:var(--text-secondary)}
+.aviso-m1 .texto b{color:var(--green)}
+.aviso-m1.warn{background:var(--warn-light);border-color:#E0D6B8}
+.aviso-m1.warn .texto b{color:var(--warn)}
+
+.alerta-card{background:var(--bg-card);border-left:4px solid var(--border-hi);border-radius:var(--radius);padding:12px 15px;margin-bottom:10px;box-shadow:var(--shadow-sm);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.alerta-card:last-child{margin-bottom:0}
+.alerta-card.ok{border-left-color:var(--ok);background:var(--ok-light)}
+.alerta-card.warn{border-left-color:var(--warn);background:var(--warn-light)}
+.alerta-card.danger{border-left-color:var(--danger);background:var(--danger-light)}
+.alerta-card.info-card{border-left-color:var(--blue);background:var(--blue-light)}
+.alerta-card .info{flex:1;min-width:220px}
+.alerta-card h4{margin:0 0 3px;font-size:13px;font-weight:700;color:var(--text)}
+.alerta-card p{margin:0;font-size:12px;color:var(--text-secondary);line-height:1.45}
+.alerta-card .valor{font-size:15px;font-weight:800;white-space:nowrap}
+.alerta-card.ok .valor{color:var(--ok)}
+.alerta-card.warn .valor{color:var(--warn)}
+.alerta-card.danger .valor{color:var(--danger)}
+.alerta-card.info-card .valor{color:var(--blue)}
+
+.kpi-mini{background:var(--bg-alt);border:1px solid var(--border);border-radius:var(--radius);padding:11px 14px}
+.kpi-mini .k-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:600}
+.kpi-mini .k-val{font-size:18px;font-weight:700;color:var(--text);margin-top:2px}
+.kpi-mini .k-sub{font-size:11px;color:var(--text-secondary);margin-top:2px}
+
+.chart-wrap{position:relative;height:270px;width:100%;margin-top:8px}
+.chart-wrap-sm{position:relative;height:240px;width:100%;margin-top:8px}
+
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 9px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+th{color:var(--text-muted);font-weight:600;background:var(--bg-alt)}
+.muted{color:var(--text-muted)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* COLLAPSIBLE / OPTIONAL BOX */
+details.opt-box{border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-alt);padding:11px 15px;margin-top:12px}
+details.opt-box summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--text);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+details.opt-box summary::-webkit-details-marker{display:none}
+details.opt-box[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+
+/* SCORE CARDS */
+.score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px}
+.score-pill{border:1px solid var(--border-hi);background:var(--bg-card);border-radius:var(--radius);padding:8px 10px;cursor:pointer;text-align:left;transition:all .15s}
+.score-pill:hover{border-color:var(--green)}
+.score-pill.active{border-color:var(--green);background:var(--green-light);box-shadow:0 0 0 2px rgba(47,107,79,.18)}
+.score-pill .sc-num{font-weight:800;font-size:13px;color:var(--text)}
+.score-pill .sc-desc{font-size:11px;color:var(--text-secondary);line-height:1.25;margin-top:2px}
+
+/* MIXER SPLIT HEADER */
+.mixer-top-grid{display:grid;grid-template-columns:1.25fr 0.75fr;gap:14px;align-items:stretch}
+.mixer-cartel{background:var(--bg-alt);border:1px solid var(--border-hi);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.mixer-cartel-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px dashed var(--border-hi)}
+.mixer-cartel-row:last-child{border-bottom:0}
+.ms-inline-input{width:76px;padding:5px 7px;text-align:right;font-weight:600}
+
+/* SELECTOR TOPBAR */
+.est-selector{display:flex;gap:6px;align-items:center}
+.est-selector select,.est-selector input[type="date"]{padding:6px 10px;font-size:12px;width:auto}
+.est-selector select{min-width:170px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(31,41,37,.5);display:flex;align-items:center;justify-content:center;z-index:5000;padding:20px}
+.modal-box{background:var(--bg-card);border-radius:var(--radius-lg);padding:22px;max-width:680px;width:100%;box-shadow:var(--shadow-md);max-height:88vh;overflow-y:auto;position:relative}
+.modal-box .msg{margin-bottom:14px;line-height:1.55;white-space:pre-line;font-size:14px;color:var(--text-secondary)}
+.wpp-preview{background:#F0F3EF;border:1px solid var(--border-hi);border-radius:var(--radius);padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;white-space:pre-wrap;color:var(--text);max-height:52vh;overflow-y:auto}
+
+/* PRINT */
+@media print{
+  .sidebar,.topbar,.tabs,.no-print{display:none !important}
+  .main{margin-left:0 !important}
+  .content{padding:0 !important;max-width:100% !important}
+  .card{box-shadow:none !important;border:1px solid #C7D0CA !important;break-inside:avoid}
+}
+
+
+.alerta-comedero-item{background:var(--warn-light);border:1px solid #E0D6B8;border-left:4px solid var(--warn);border-radius:var(--radius);padding:11px 14px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.alerta-comedero-item.aplicada{background:var(--ok-light);border-color:#CFDED6;border-left-color:var(--ok)}
+.alerta-comedero-item .info{flex:1;min-width:220px}
+.alerta-comedero-item h4{margin:0 0 3px;font-size:13px;font-weight:700;color:var(--text)}
+.alerta-comedero-item p{margin:0;font-size:12px;color:var(--text-secondary)}
+.helper-note{font-size:11.5px;color:var(--text-muted);background:var(--bg-alt);border:1px dashed var(--border-hi);border-radius:var(--radius);padding:8px 11px;margin-top:8px;line-height:1.4}
+
+/* RESPONSIVE */
+@media(max-width:980px){
+  .mixer-top-grid{grid-template-columns:1fr}
+}
+@media(max-width:900px){.sidebar{width:220px}.main{margin-left:220px}}
+@media(max-width:700px){
+  .sidebar{width:100%;position:relative;height:auto}
+  .main{margin-left:0}
+  .topbar{padding:8px 16px;flex-wrap:wrap;height:auto;min-height:60px}
+  .content{padding:16px}
+  .topbar-clock{display:none}
+  .card{padding:16px}
+  .grid,.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+  .est-selector{flex-direction:column;align-items:stretch}
+  .est-selector select,.est-selector input[type="date"]{min-width:0;width:100%}
+  .chart-wrap{height:240px}
+}
+</style>
+<link rel="icon" href="comun/logo-cabeza.png">
+<link rel="stylesheet" href="comun/base.css">
+<script src="comun/base.js"></script>
+<script src="comun/iconos.js"></script>
+<script src="comun/flujo.js"></script>
+<script src="comun/arriba.js"></script>
+<script src="comun/graficos.js"></script>
+<script src="comun/lluvia.js"></script>
+</head>
+<body>
+
+<aside class="sidebar gg-menu" data-modulo="balance"></aside>
+<script>GG.dibujarMenu();</script>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">Balance, Stock y Operativa por Corral</div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <div class="est-selector">
+        <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700">Establecimiento</span>
+        <select id="estActivoTopbar" disabled><option>Cargando...</option></select>
+      </div>
+      <div class="est-selector">
+        <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700">Visita</span>
+        <input type="date" id="fechaVisitaGlobal">
+      </div>
+    </div>
+    <div class="topbar-clock" id="clock"></div>
+  </div>
+
+  <div class="content">
+    <div id="avisoContextoBox"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="corrales">Balance</button>
+      <button class="tab" data-tab="stockGlobal">Detalle de la comida guardada</button>
+      <button class="tab" data-tab="mixer">Mixer</button>
+    </div>
+
+    <!-- ============================ TAB 1: BALANCE OPERATIVO POR CORRAL ============================ -->
+    <section id="corrales">
+      <!-- 0. RESUMEN DE TODO EL TAMBO -->
+      <div class="card">
+        <h2>Balance de todo el <span data-feedlot="feedlot">tambo</span></h2>
+        <div class="bal-global">
+          <div id="balGlobalKpis" class="bal-global-kpis"></div>
+          <div><h3>Comida por corral (kg MS por día)</h3><div class="bal-global-graf"><canvas id="chartGlobalCorrales"></canvas></div></div>
+          <div><h3>Días que alcanza cada alimento</h3><div class="bal-global-graf"><canvas id="chartGlobalDias"></canvas></div></div>
+        </div>
+      </div>
+
+      <!-- 1. SELECTOR + BALANCE POR CORRAL -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">🐄 Balance por Corral</h2>
+          <div style="min-width:290px">
+            <label>Corral activo</label>
+            <select id="selCorral"></select>
+          </div>
+        </div>
+        <div id="kpisCorralBox" class="grid-4"></div>
+        <div id="alertaImpactoMsBox" style="margin-top:12px"></div>
+      </div>
+
+      <!-- 3. GRÁFICOS DEL CORRAL (MÁS VARIEDAD) -->
+      <div class="grid-3">
+        <div class="card">
+          <h2>📊 Oferta por Ingrediente (kg MS vs kg TC)</h2>
+          <div class="chart-wrap-sm"><canvas id="chartConsumoCorral"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>🥧 Participación en la Dieta (% MS)</h2>
+          <div class="chart-wrap-sm"><canvas id="chartComposicionPct"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>⏳ Autonomía de Insumos del Corral (Días)</h2>
+          <div class="chart-wrap-sm"><canvas id="chartAutonomiaCorral"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card" id="entregaCaja" hidden></div>
+
+      <!-- 2. LECTURA DE COMEDEROS + INDICADORES OPCIONALES -->
+      <div class="card">
+        <h2>📝 Lectura de Comederos y Seguimiento <span class="badge blue">Referencia: 2 a 5% de sobrante</span></h2>
+
+        <div class="score-grid" id="scoreSelectorGrid">
+          <button type="button" class="score-pill" data-score="0">
+            <div class="sc-num">Score 0 — Lambido</div>
+            <div class="sc-desc">Vacío limpio</div>
+          </button>
+          <button type="button" class="score-pill" data-score="0.5">
+            <div class="sc-num">Score 0.5 — Migas</div>
+            <div class="sc-desc">Menos de 2%</div>
+          </button>
+          <button type="button" class="score-pill" data-score="1">
+            <div class="sc-num">Score 1 — En referencia</div>
+            <div class="sc-desc">2 a 5% de sobrante</div>
+          </button>
+          <button type="button" class="score-pill" data-score="2">
+            <div class="sc-num">Score 2 — Sobrante mod.</div>
+            <div class="sc-desc">5 a 10% de sobrante</div>
+          </button>
+          <button type="button" class="score-pill" data-score="3">
+            <div class="sc-num">Score 3 — Sobrante alto</div>
+            <div class="sc-desc">10 a 20% de sobrante</div>
+          </button>
+          <button type="button" class="score-pill" data-score="4">
+            <div class="sc-num">Score 4 — Intacto</div>
+            <div class="sc-desc">Más de 20% sin comer</div>
+          </button>
+        </div>
+        <input type="hidden" id="opScoreComedero" value="">
+
+        <div class="grid-4">
+          <div>
+            <label>Sobrante en comedero (%)</label>
+            <input type="number" step="0.5" min="0" max="50" id="opPctRechazo" placeholder="kg que sobran / kg entregados">
+          </div>
+          <div hidden>
+            <label>Ajuste oferta del corral (%)</label>
+            <input type="number" step="0.5" min="-40" max="40" id="opAjusteOfertaPct" placeholder="0">
+          </div>
+          <div>
+            <label>Condición ambiental / manejo</label>
+            <select id="opFactorExterno">
+              <option value="">Normal</option>
+              <option value="lluvia_barro">Lluvia / Barro</option>
+              <option value="calor_ith">Calor / ITH alto</option>
+              <option value="cambio_silo">Cambio de silo / lote</option>
+              <option value="falla_entrega">Demora de entrega</option>
+            </select>
+          </div>
+          <div>
+            <label>Observación rápida</label>
+            <input type="text" id="opObsCorral" placeholder="Ej. Buen consumo matinal, sin selección...">
+          </div>
+        </div>
+
+        <div id="resumenComederoCalc" style="margin-top:10px"></div>
+
+        <!-- INDICADORES OPCIONALES DEL CORRAL (BOSTA, RUMIA, SALUD RUMINAL, ESTRUCTURA COMEDERO) -->
+        <details class="opt-box" id="boxIndicadoresOpt">
+          <summary>
+            <span>🩺 Indicadores Ruminales, Bosta y Estructura de Comedero — <em>Opcional</em></span>
+            <span id="badgeIndicadoresOpt" class="badge gray">Opcional</span>
+          </summary>
+          <div class="grid-4">
+            <div>
+              <label>Score de Bosta (1 a 5)</label>
+              <select id="opScoreBosta">
+                <option value="">No evaluado</option>
+                <option value="1">1 — Muy líquida / diarrea</option>
+                <option value="2">2 — Blanda / sin forma</option>
+                <option value="3">3 — Óptima (torta 3–4 cm)</option>
+                <option value="4">4 — Firme / anillada</option>
+                <option value="5">5 — Muy dura / seca</option>
+              </select>
+            </div>
+            <div>
+              <label>% de Rumia observado (%)</label>
+              <input type="number" step="1" min="0" max="100" id="opPctRumia" placeholder="Ej. 55 (meta >50%)">
+            </div>
+            <div>
+              <label>Salud Ruminal</label>
+              <select id="opSaludRuminal">
+                <option value="">No evaluado</option>
+                <option value="optima">Óptima / Estable</option>
+                <option value="riesgo_sara">Riesgo Acidosis Subaguda (SARA)</option>
+                <option value="fibra_baja">Déficit de fibra efectiva</option>
+                <option value="amonio_alto">Exceso PDR / amonio ruminal</option>
+              </select>
+            </div>
+            <div>
+              <label>Frente lineal comedero (m)</label>
+              <input type="number" step="0.5" min="0" id="opFrenteMetros" placeholder="Ej. 36">
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px">
+            <div>
+              <label>Acceso / Competencia en comedero</label>
+              <select id="opCompetencia">
+                <option value="">No evaluado</option>
+                <option value="sin_competencia">Sin competencia / Parejo</option>
+                <option value="moderada">Moderada en pico de entrega</option>
+                <option value="alta">Alta (dominancia / amontonamiento)</option>
+              </select>
+            </div>
+            <div>
+              <label>Estado físico / limpieza de batea</label>
+              <select id="opEstadoComedero">
+                <option value="">No evaluado</option>
+                <option value="limpio">Limpia / buen drenaje</option>
+                <option value="con_fermentacion">Restos fermentados / calentados</option>
+                <option value="barro_agua">Acumulación de agua / barro</option>
+              </select>
+            </div>
+          </div>
+        </details>
+
+        <!-- TAMIZ DE PENN STATE (OPCIONAL) -->
+        <details class="opt-box" id="boxPennStateOpt">
+          <summary>
+            <span>🔬 Tamiz de Penn State (Formulado Nutrición vs. Post-Consumo) — <em>Opcional</em></span>
+            <span id="badgePennEstado" class="badge gray">Opcional</span>
+          </summary>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fracción</th>
+                  <th>Rango TMR</th>
+                  <th class="num">% Formulado (Nutrición)</th>
+                  <th class="num">% Post-Consumo</th>
+                  <th class="num">Dif.</th>
+                  <th>Lectura</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Superior (&gt; 19 mm)</b></td>
+                  <td class="muted">2 – 8 %</td>
+                  <td><input type="number" step="0.5" min="0" max="100" id="psEntSup" class="num" placeholder="—"></td>
+                  <td><input type="number" step="0.5" min="0" max="100" id="psPostSup" class="num" placeholder="—"></td>
+                  <td class="num" id="psDiffSup">—</td>
+                  <td id="psInterpSup" class="muted">—</td>
+                </tr>
+                <tr>
+                  <td><b>Medio (8 – 19 mm)</b></td>
+                  <td class="muted">30 – 50 %</td>
+                  <td><input type="number" step="0.5" min="0" max="100" id="psEntMed" class="num" placeholder="—"></td>
+                  <td><input type="number" step="0.5" min="0" max="100" id="psPostMed" class="num" placeholder="—"></td>
+                  <td class="num" id="psDiffMed">—</td>
+                  <td id="psInterpMed" class="muted">—</td>
+                </tr>
+                <tr>
+                  <td><b>Inferior (4 – 8 mm)</b></td>
+                  <td class="muted">10 – 20 %</td>
+                  <td><input type="number" step="0.5" min="0" max="100" id="psEntInf" class="num" placeholder="—"></td>
+                  <td><input type="number" step="0.5" min="0" max="100" id="psPostInf" class="num" placeholder="—"></td>
+                  <td class="num" id="psDiffInf">—</td>
+                  <td id="psInterpInf" class="muted">—</td>
+                </tr>
+                <tr>
+                  <td><b>Fondo (&lt; 4 mm)</b></td>
+                  <td class="muted">30 – 40 %</td>
+                  <td><input type="number" step="0.5" min="0" max="100" id="psEntFon" class="num" placeholder="—"></td>
+                  <td><input type="number" step="0.5" min="0" max="100" id="psPostFon" class="num" placeholder="—"></td>
+                  <td class="num" id="psDiffFon">—</td>
+                  <td id="psInterpFon" class="muted">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="alertaPennStateBox" style="margin-top:10px"></div>
+        </details>
+
+        <div class="row" style="margin-top:14px">
+          <button class="secondary" id="btnLimpiarOperativaCorral">🧹 Limpiar datos de este corral</button>
+        </div>
+      </div>
+
+      <div class="card" id="cardGraficoPenn" style="display:none">
+        <h2>🔬 Perfil Penn State (Formulado vs. Post-Consumo)</h2>
+        <div class="chart-wrap-sm"><canvas id="chartPennState"></canvas></div>
+      </div>
+
+      <!-- 4. RECOMENDACIONES DEL CORRAL -->
+      <div class="card">
+        <h2>Datos y referencias del corral</h2>
+        <div id="alertasCorralBox"></div>
+      </div>
+
+      <!-- 5. DESGLOSE DE RACIONES (AL FINAL) -->
+      <div class="card">
+        <h2>📦 Desglose de Composición y Autonomía</h2>
+        <div style="overflow-x:auto">
+          <table id="tablaDietaCorral">
+            <thead>
+              <tr>
+                <th>Recurso / Ingrediente</th>
+                <th>Origen</th>
+                <th class="num">% MS</th>
+                <th class="num">kg MS / cab·d</th>
+                <th class="num">kg TC / cab·d</th>
+                <th class="num">Corral (kg MS/d)</th>
+                <th class="num">Corral (kg TC/d)</th>
+                <th class="num">Stock Forrajes (kg MS)</th>
+                <th class="num">Auton. Corral</th>
+                <th class="num">Auton. Rodeo</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDietaCorral"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ TAB 2: CONSOLIDADO DE STOCK Forrajes ============================ -->
+    <section id="stockGlobal" class="hidden">
+      <!-- 1. RESUMEN -->
+      <div class="card">
+        <h2>🌾 Resumen Consolidado de Stock</h2>
+        <div id="kpisGlobalesBox" class="grid-4"></div>
+      </div>
+
+      <!-- 2. GRÁFICOS (INMEDIATAMENTE DEBAJO DEL RESUMEN) -->
+      <div class="grid-3">
+        <div class="card">
+          <h2>📉 Días de Autonomía por Recurso</h2>
+          <div class="chart-wrap-sm"><canvas id="chartAutonomiaGlobal"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>🍩 Stock Disponible por Categoría (kg MS)</h2>
+          <div class="chart-wrap-sm"><canvas id="chartStockCategoria"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>⚖️ Stock vs. Consumo Mensual (30d kg MS)</h2>
+          <div class="chart-wrap-sm"><canvas id="chartStockVsDemanda"></canvas></div>
+        </div>
+      </div>
+
+      <!-- 3. ALERTAS -->
+      <div class="card">
+        <h2>⚠️ Alertas de Stock y Agotamiento</h2>
+        <div id="alertasStockGlobalBox"></div>
+      </div>
+
+      <!-- 4. DESGLOSE (AL FINAL) -->
+      <div class="card">
+        <h2>📋 Desglose de Insumos y Reservas</h2>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Insumo / Reserva (Forrajes)</th>
+                <th>Categoría</th>
+                <th>Corrales</th>
+                <th class="num">% MS</th>
+                <th class="num">Stock Tal Cual (kg TC)</th>
+                <th class="num">Stock Forrajes (kg MS)</th>
+                <th class="num">Consumo Base (kg MS/d)</th>
+                <th class="num">Ritmo Real Mixer (kg MS/d)</th>
+                <th class="num">Consumo (kg TC/d)</th>
+                <th class="num">Autonomía Real</th>
+                <th>Agotamiento Est.</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyStockGlobal"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ TAB 3: MIXER Y RACIONES POR CORRAL ============================ -->
+    <section id="mixer" class="hidden">
+      <!-- 1. ELEGIR CORRAL + CONFIGURAR MIXER + CARTEL LATERAL -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">🚜 Operativa y Carga de Mixer</h2>
+          <div class="row">
+            <select id="selCorralMixer" style="min-width:240px"></select>
+            <button type="button" class="secondary small" id="btnToggleVistaMixer">Vista: Corral Activo</button>
+          </div>
+        </div>
+
+        <div class="mixer-top-grid">
+          <div>
+            <div class="grid-2">
+              <div>
+                <label>Capacidad máxima Mixer (kg TC)</label>
+                <input type="number" step="50" min="200" id="mixCapacidadKg" placeholder="Falta cargarla">
+              </div>
+              <div>
+                <label>% Llenado óptimo</label>
+                <input type="number" step="5" min="50" max="100" id="mixLlenadoPct" value="90">
+              </div>
+              <div>
+                <label>Turnos / Entregas por día</label>
+                <select id="mixTurnosDia">
+                  <option value="1">1 entrega / día</option>
+                  <option value="2" selected>2 entregas / día (Mañana y Tarde)</option>
+                  <option value="3">3 entregas / día</option>
+                </select>
+              </div>
+              <div>
+                <label>Cambio de % MS que medí (puntos)</label>
+                <div class="row" style="gap:6px;flex-wrap:nowrap">
+                  <input type="number" step="0.5" min="-25" max="25" id="mixAjusteManual" value="0" style="width:92px" title="Lo cargás vos, si lo mediste">
+                  <select id="mixAlcanceClima" title="A qué recursos aplicar la corrección de % MS">
+                    <option value="silos_y_pasturas">Silos y pasturas (forrajes)</option>
+                    <option value="todos_silos">Todos los silos</option>
+                    <option value="todas_pasturas">Todas las pasturas / rollos</option>
+                    <option value="todos_expuestos">Todos los alimentos expuestos</option>
+                    <option value="puntual">Recurso puntual...</option>
+                  </select>
+                </div>
+                <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="mixEstimarPastura" checked style="width:auto"> Estimar por la lluvia la pastura en pie</label>
+                <div id="wrapAlcancePuntual" class="hidden" style="margin-top:6px">
+                  <select id="mixRecursoPuntual"></select>
+                </div>
+              </div>
+            </div>
+
+            <!-- CALCULADORA DIRECTA DE CORRECCIÓN DE % MS MEDIDA EN SILO/RESERVA -->
+            <details class="opt-box" id="boxCalcMsSilo">
+              <summary>
+                <span>🧪 Calculadora de % MS Medida en Silo / Reserva (Estufa / Microondas / Koster)</span>
+                <span class="badge blue">Corrección rápida</span>
+              </summary>
+              <div class="grid-4">
+                <div>
+                  <label>Insumo a corregir</label>
+                  <select id="calcMsInsumo"></select>
+                </div>
+                <div>
+                  <label>Peso húmedo inicial (g)</label>
+                  <input type="number" step="1" min="1" id="calcMsHum" value="100">
+                </div>
+                <div>
+                  <label>Peso seco final (g)</label>
+                  <input type="number" step="0.5" min="0" id="calcMsSeco" placeholder="Ej. 32">
+                </div>
+                <div style="display:flex;flex-direction:column;justify-content:flex-end">
+                  <button type="button" class="blue small" id="btnAplicarCalcMs">Aplicar % MS al Mixer</button>
+                </div>
+              </div>
+              <div id="resCalcMsSilo" class="muted" style="font-size:12px;margin-top:8px">Ingresá peso húmedo y seco para calcular el % MS real y corregir la carga en kg TC.</div>
+            </details>
+
+            <!-- CONTROL REAL BALANZA OPCIONAL -->
+            <details class="opt-box" id="boxControlBalanza">
+              <summary>
+                <span>⚖️ Control de Balanza y Mezclado Real — <em>Opcional</em></span>
+                <span class="badge gray">Opcional</span>
+              </summary>
+              <div class="grid-4">
+                <div>
+                  <label>Total cargado en balanza (kg TC)</label>
+                  <input type="number" step="10" min="0" id="mixCargadoReal" placeholder="Peso físico en balanza">
+                </div>
+                <div>
+                  <label>Tiempo mezclado (min)</label>
+                  <input type="number" step="0.5" min="0" id="mixTiempoMin" placeholder="Ej. 4.5">
+                </div>
+                <div>
+                  <label>Estado cuchillas / sinfín</label>
+                  <select id="mixEstadoMecanico">
+                    <option value="ok">Normal / Buen picado</option>
+                    <option value="desgaste">Cuchillas gastadas</option>
+                    <option value="sobrepicado">Sobrepicado</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Nota al mixero</label>
+                  <input type="text" id="mixNotaOp" placeholder="Opcional">
+                </div>
+              </div>
+              <div id="resumenBalanzaComparativo" style="margin-top:8px"></div>
+              <div class="helper-note">
+                <b>¿Qué es "Total cargado en balanza (kg TC)"?</b> Es el peso físico real acumulado en la balanza del mixer (Tal Cual, con la humedad propia de cada ingrediente). Sirve para auditar el desvío real del operario contra la carga planificada del día o bachada y descontar el consumo real del stock.
+              </div>
+            </details>
+          </div>
+
+          <!-- CARTEL RESUMEN MIXER POR CORRAL -->
+          <div class="mixer-cartel" id="cartelResumenMixer"></div>
+        </div>
+      </div>
+
+      <!-- MEZCLADORA DE BALANCEADO (PASO PREVIO AL MIXER) -->
+      <div class="card">
+        <h2 style="margin:0">🌀 Mezcladora de balanceado</h2>
+        <p class="muted" style="font-size:12px;margin:4px 0 0">Primero se hace el balanceado en la mezcladora; después, ya hecho, va al mixer con el silo y el rollo.</p>
+        <div id="mezcladoraBox"></div>
+      </div>
+
+      <!-- 2. INSTRUCCIONES DE CARGA POR RACIÓN (SE CARGA EN KG TC) + EXPORTAR WHATSAPP / PDF -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <div>
+            <h2 style="margin:0">📋 Instrucciones de Carga al Mixero <span class="badge ok">SE CARGA EN kg TC</span></h2>
+          </div>
+          <div class="row no-print">
+            <button type="button" class="secondary small" id="btnResetMsMedidos">↩️ Restablecer % MS base</button>
+            <button type="button" class="blue small" id="btnExportarWppMixer">📲 Planilla WhatsApp</button>
+            <button type="button" class="secondary small" id="btnImprimirPdfMixer">🖨️ Planilla PDF</button>
+          </div>
+        </div>
+        <div id="detalleMixersCorrales"></div>
+      </div>
+
+      <!-- 3. BLOQUES DESGLOSADOS EN VERTICAL DEBAJO DE LAS INSTRUCCIONES DE CARGA -->
+      <div class="stack-v no-print">
+        <div class="card" style="margin-bottom:0">
+          <h2>Datos y referencias del mixer</h2>
+          <div class="grid-2" style="align-items:start">
+            <div>
+              <h3 style="margin:0 0 8px;font-size:13px;color:var(--warn)">Lectura de comedero por corral</h3>
+              <div id="alertasComederoMixerBox"></div>
+            </div>
+            <div>
+              <h3 style="margin:0 0 8px;font-size:13px;color:var(--blue)">Clima y carga</h3>
+              <div id="recomendacionClimaMixerBox" style="margin-bottom:10px"></div>
+              <div id="alertasMixerBox"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0">
+          <h2>📊 Distribución de Carga en Mixer (kg TC por Turno)</h2>
+          <div class="chart-wrap-sm"><canvas id="chartCargaMixer"></canvas></div>
+        </div>
+
+        <div class="card" style="margin-bottom:0">
+          <h2>🚜 Bachadas y Ocupación por Corral (% Capacidad Mixer)</h2>
+          <div class="chart-wrap-sm"><canvas id="chartOcupacionMixer"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   GESTIONGANADERAEM — Balance BALANCE, STOCK Y OPERATIVA (v17.1)
+   Compatible 100% con localStorage de Campo..M5 y puentes Costos/Informes
+   ============================================================ */
+
+const STORAGE_M6 = CLAVES.BALANCE;
+const STORAGE_M6_M7_BRIDGE = CLAVES.BALANCE_PUENTE;
+const INFORME_M6 = CLAVES.BALANCE_INFORME;
+const STORAGE_M1 = CLAVES.CAMPO;
+const CTX_KEY = CLAVES.CONTEXTO;
+const FECHA_GLOBAL_KEY = CLAVES.FECHA_VISITA;
+const STORAGE_M2 = CLAVES.CLIMA;
+const INFORME_M2 = CLAVES.CLIMA_INFORME;
+
+const $ = id => document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function num(v,d=0){if(v===undefined||v===null||v===''||isNaN(Number(v)))return d;return Number(v)}
+function fmt(n,d=1){if(n===null||n===undefined||isNaN(Number(n)))return '—';return Number(n).toLocaleString('es-AR',{maximumFractionDigits:d,minimumFractionDigits:d})}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function uid(){return 'id_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)}
+
+function hoyISO(){
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+
+setInterval(()=>{
+  const c=$('clock');
+  if(c)c.textContent=new Date().toLocaleString('es-AR',{dateStyle:'medium',timeStyle:'short'});
+},1000);
+
+function agroModal(opts){
+  return new Promise(resolve=>{
+    const ov=document.createElement('div');ov.className='modal-overlay';
+    const box=document.createElement('div');box.className='modal-box';
+    box.innerHTML='<div class="msg">'+esc(opts.message)+'</div>';
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:flex-end;margin-top:16px';
+    function close(v){document.body.removeChild(ov);resolve(v)}
+    if(opts.type!=='alert'){
+      const c=document.createElement('button');c.className='secondary';c.textContent='Cancelar';
+      c.onclick=()=>close(false);row.appendChild(c);
+    }
+    const ok=document.createElement('button');ok.textContent='Aceptar';
+    ok.onclick=()=>close(true);
+    row.appendChild(ok);box.appendChild(row);ov.appendChild(box);document.body.appendChild(ov);
+  });
+}
+const agroAlert=m=>agroModal({type:'alert',message:m});
+const agroConfirm=m=>agroModal({type:'confirm',message:m});
+
+/* ESTADO LOCAL Balance */
+let stateM6 = loadStateM6();
+function loadStateM6(){
+  try{
+    const raw = GG.balance();
+    return {
+      corralSeleccionadoId: raw.corralSeleccionadoId || null,
+      verTodosMixers: Boolean(raw.verTodosMixers),
+      operativaPorCorral: raw.operativaPorCorral && typeof raw.operativaPorCorral === 'object' ? raw.operativaPorCorral : {},
+      msOverridePorInsumo: raw.msOverridePorInsumo && typeof raw.msOverridePorInsumo === 'object' ? raw.msOverridePorInsumo : {},
+      alertasComederoAplicadas: raw.alertasComederoAplicadas && typeof raw.alertasComederoAplicadas === 'object' ? raw.alertasComederoAplicadas : {},
+      mezcladora: raw.mezcladora && typeof raw.mezcladora === 'object' ? raw.mezcladora : {},
+      tandas: Array.isArray(raw.tandas) ? raw.tandas : [],
+      mixerConfig: Object.assign({
+        capacidadKg: '',
+        llenadoPct: 90,
+        turnosDia: 2,
+        ajusteManual: 0,
+        alcanceClima: 'silos_y_pasturas',
+        recursoPuntual: '',
+        climaAutoAplicadoKey: '',
+        cargadoReal: '',
+        tiempoMin: '',
+        estadoMecanico: 'ok',
+        notaOp: ''
+      }, raw.mixerConfig || {}),
+      historial: Array.isArray(raw.historial) ? raw.historial : []
+    };
+  }catch(e){
+    return {
+      corralSeleccionadoId: null,
+      verTodosMixers: false,
+      operativaPorCorral: {},
+      msOverridePorInsumo: {},
+      alertasComederoAplicadas: {},
+      mezcladora: {}, tandas: [],
+      mixerConfig: { capacidadKg: '', llenadoPct: 90, turnosDia: 2, ajusteManual: 0, alcanceClima: 'silos_y_pasturas', recursoPuntual: '', climaAutoAplicadoKey: '', cargadoReal: '', tiempoMin: '', estadoMecanico: 'ok', notaOp: '' },
+      historial: []
+    };
+  }
+}
+function saveStateM6(){
+  GG.guardarBalance(stateM6);
+}
+
+function getFechaVisita(){
+  const g = localStorage.getItem(FECHA_GLOBAL_KEY);
+  return (g && /^\d{4}-\d{2}-\d{2}$/.test(g)) ? g : hoyISO();
+}
+
+function setFechaVisita(f){
+  if(!f || !/^\d{4}-\d{2}-\d{2}$/.test(f)) return;
+  localStorage.setItem(FECHA_GLOBAL_KEY, f);
+  if($('fechaVisitaGlobal')) $('fechaVisitaGlobal').value = f;
+  renderTodo();
+}
+
+/* ============================================================
+   LECTURA DE ESTABLECIMIENTO ACTIVO (Campo)
+   ============================================================ */
+function leerM1(){
+  try{
+    const m1 = JSON.parse(localStorage.getItem(STORAGE_M1)||'{}');
+    const lista = m1.establishments || m1.establecimientos || [];
+    let activoId = m1.activeEstId || m1.estActivoId || m1.selectedEstId || null;
+    try{
+      const ctx = JSON.parse(localStorage.getItem(CTX_KEY)||'{}');
+      if(ctx.estActivoId) activoId = ctx.estActivoId;
+    }catch(_){}
+    const est = lista.find(e => e.id === activoId) || lista[0] || null;
+    return { est, lista, estId: est ? est.id : (activoId || 'default') };
+  }catch(e){ return { est:null, lista:[], estId:'default' }; }
+}
+
+/* ============================================================
+   LECTURA DE CLIMA (Clima) -> SOLO RECOMENDACIÓN E IMPACTO NUTRICIONAL
+   ============================================================ */
+function leerClimaM2(){
+  try{
+    const c = JSON.parse(localStorage.getItem(STORAGE_M2)||'{}');
+    const inf = JSON.parse(localStorage.getItem(INFORME_M2)||'{}');
+    const regs = Array.isArray(c.registros) ? c.registros : [];
+    const fechaRef = getFechaVisita();
+    const refMs = new Date(fechaRef + 'T12:00:00').getTime();
+    const mm7 = regs.reduce((acc, r) => {
+      const t = new Date((r.fecha||'') + 'T12:00:00').getTime();
+      if(!isNaN(t) && t <= refMs && t >= refMs - 7*86400000) return acc + num(r.mm,0);
+      return acc;
+    }, 0);
+    const pr = c.ultimoPronostico?.diario;
+    let lluviaPron = 0;
+    let maxTempPron = null;
+    let ithMax = null;
+    if(pr && Array.isArray(pr.time)){
+      // Pronostico de los 3 dias que arrancan en la visita; si la visita es de otra fecha, no hay dato.
+      const i0 = pr.time.indexOf(fechaRef), s = i0 >= 0 ? i0 : pr.time.length;
+      lluviaPron = (pr.precipitation_sum||[]).slice(s, s+3).reduce((a,b)=>a+num(b,0),0);
+      const temps = (pr.temperature_2m_max||[]).slice(s, s+3).map(v=>num(v,NaN)).filter(v=>!isNaN(v));
+      if(temps.length) maxTempPron = Math.max(...temps);
+    }
+    const diasHist = GG.diasITH(c);
+    if(Array.isArray(diasHist) && diasHist.length){
+      const ult = diasHist[diasHist.length - 1];
+      const ithVal = num(ult.ith ?? ult.ITH, NaN);
+      if(!isNaN(ithVal) && ithVal > 0) ithMax = ithVal;
+    }
+
+    const bh = inf.balanceHidrico || null;
+    let estado = 'normal';
+    let recomendacionMS = 0;
+    let recomendacionOfertaPct = 0;
+    let resumen = 'Sin alertas climáticas extremas en Clima.';
+    let impactoNutricional = '';
+    let accionSugerida = '';
+
+    if(mm7 >= 25 || lluviaPron >= 25 || (bh && bh.mm7 >= 25)){
+      estado = 'humedo';
+      recomendacionMS = 0;
+      recomendacionOfertaPct = 0;
+      const mmRef = Math.max(mm7, lluviaPron, num(bh?.mm7, 0));
+      resumen = `Lluvia acumulada/pronosticada: ${fmt(mmRef,1)} mm.`;
+      impactoNutricional = ``;
+      accionSugerida = ``;
+    } else if((ithMax !== null && ithMax >= 75) || (maxTempPron !== null && maxTempPron >= 35)){
+      estado = 'calor';
+      recomendacionMS = 0;
+      recomendacionOfertaPct = 0;
+      resumen = `Estrés calórico (${ithMax ? 'ITH ' + fmt(ithMax,1) : 'T° máx ' + fmt(maxTempPron,1) + '°C'}).`;
+      impactoNutricional = ``;
+      accionSugerida = ``;
+    } else if(bh && bh.balance30 < -55){
+      estado = 'seco';
+      recomendacionMS = 0;
+      recomendacionOfertaPct = 0;
+      resumen = `Ambiente seco (balance 30d: ${fmt(bh.balance30,0)} mm).`;
+      impactoNutricional = ``;
+      accionSugerida = ``;
+    }
+
+    return { estado, recomendacionMS, recomendacionOfertaPct, resumen, impactoNutricional, accionSugerida, mm7, lluviaPron, maxTempPron, ithMax };
+  }catch(e){
+    return { estado:'normal', recomendacionMS:0, recomendacionOfertaPct:0, resumen:'Sin datos climáticos en Clima.', impactoNutricional:'', accionSugerida:'', mm7:0, lluviaPron:0, maxTempPron:null, ithMax:null };
+  }
+}
+
+/* ============================================================
+   LECTURA COMPLETA DE INVENTARIO Forrajes
+   ============================================================ */
+function etiquetaCategoriaM3(catRaw, subtipoRaw){
+  const s = norm(subtipoRaw + ' ' + catRaw);
+  if(s.includes('concentrado') || s.includes('grano') || s.includes('subproducto') || s.includes('suplemento')) return 'Grano / Concentrado';
+  if(s.includes('silaje') || s.includes('silo')) return 'Silo Conservado';
+  if(s.includes('heno') || s.includes('rollo') || s.includes('fardo')) return 'Rollo / Fardo';
+  if(s.includes('pastura') || s.includes('pie') || s.includes('lote') || s.includes('verdeo')) return 'Pastura / Forraje en Pie';
+  return catRaw || 'Recurso Forrajes';
+}
+
+function leerInventarioM3(estId){
+  const items = [];
+  const vistosId = new Set();
+  const vistosNom = new Set();
+
+  function agregarItemM3(it, idx, fuenteKey){
+    if(!it || typeof it !== 'object') return;
+    if(it.establecimientoId && estId !== 'default' && it.establecimientoId !== estId) return;
+    if(it.establishmentId && estId !== 'default' && it.establishmentId !== estId) return;
+
+    const idCanon = String(it.id ?? it.loteId ?? `${fuenteKey}_${idx}`);
+    const nombreRaw = it.nombre || it.name || it.recurso || it.cultivo || it.especie || it.descripcion || '';
+    if(!nombreRaw) return;
+    const nomNorm = norm(nombreRaw);
+    if(vistosId.has(idCanon) || vistosNom.has(nomNorm)) return;
+    vistosId.add(idCanon);
+    vistosNom.add(nomNorm);
+
+    const msPct = num(
+      it.msPct ?? it.porcentajeMS_actual ?? it.ms ?? it.porcentajeMS ?? it.materiaSeca,
+      35
+    );
+
+    let kgMS = num(
+      it.netoKgMs ??
+      (num(it.netoTnMs, 0) > 0 ? num(it.netoTnMs, 0) * 1000 : null) ??
+      it.kgMS ?? it.stockMS ?? it.disponibilidadKgMS ?? it.saldoMS ?? it.kgMsTotal,
+      NaN
+    );
+
+    if(isNaN(kgMS)){
+      const kgTC = num(
+        it.netoKgTc ??
+        (num(it.netoTnTc, 0) > 0 ? num(it.netoTnTc, 0) * 1000 : null) ??
+        it.kgTC ?? it.stockTC ?? it.kg ?? it.cantidadKg ??
+        (num(it.toneladas, 0) > 0 ? num(it.toneladas, 0) * 1000 : null),
+        NaN
+      );
+      if(!isNaN(kgTC)) kgMS = kgTC * ((msPct > 0 ? msPct : 88) / 100);
+    }
+
+    if(isNaN(kgMS) && num(it.hectareas ?? it.has, 0) > 0 && num(it.disponibilidadKgMSHa ?? it.kgMSHa, 0) > 0){
+      kgMS = num(it.hectareas ?? it.has, 0) * num(it.disponibilidadKgMSHa ?? it.kgMSHa, 0);
+    }
+    if(isNaN(kgMS)) kgMS = 0;
+
+    const comp = it.composicionMs || it.calidad || {};
+    const pbPct = num(comp.pbPct ?? it.pbPct ?? it.pb, 0);
+    const emMcal = num(comp.emMcalKgMs ?? it.emMcalKgMs ?? it.em, 0);
+
+    items.push({
+      id: idCanon,
+      nombre: String(nombreRaw).trim(),
+      nombreNorm: nomNorm,
+      subtipo: it.subtipo || '',
+      categoria: etiquetaCategoriaM3(it.categoria || it.tipo || '', it.subtipo || ''),
+      msPct: msPct > 0 ? msPct : 35,
+      kgMS: Math.max(0, kgMS),
+      kgTC: msPct > 0 ? Math.max(0, kgMS / (msPct / 100)) : 0,
+      pbPct,
+      emMcal,
+      inventariado: true
+    });
+  }
+
+  try{
+    const stV1 = JSON.parse(localStorage.getItem(CLAVES.FORRAJE_STOCKS) || 'null');
+    if(stV1 && Array.isArray(stV1.stocks)){
+      stV1.stocks.forEach((s, idx) => agregarItemM3(s, idx, 'stocks_v1'));
+    }
+  }catch(_){}
+
+  [CLAVES.FORRAJE, CLAVES.FORRAJE_V23].forEach(k => {
+    try{
+      const raw = JSON.parse(localStorage.getItem(k) || 'null');
+      if(!raw || typeof raw !== 'object') return;
+      const scoped = (raw.byEstab && estId && estId !== 'default' && raw.byEstab[estId]) ? raw.byEstab[estId] : raw;
+
+      if(Array.isArray(scoped.stocksNormalizados)){
+        scoped.stocksNormalizados.forEach((s, idx) => agregarItemM3(s, idx, k + '_norm'));
+      }
+      if(Array.isArray(scoped.lotes)){
+        scoped.lotes.forEach((l, idx) => agregarItemM3(Object.assign({ subtipo: 'pastura', categoria: 'Forraje en Pie (Corte)' }, l), idx, k + '_lote'));
+      }
+      if(Array.isArray(scoped.silos)){
+        scoped.silos.forEach((s, idx) => agregarItemM3(Object.assign({ subtipo: 'silaje', categoria: 'Silo Conservado' }, s), idx, k + '_silo'));
+      }
+      if(Array.isArray(scoped.rollos)){
+        scoped.rollos.forEach((r, idx) => agregarItemM3(Object.assign({ subtipo: 'heno', categoria: 'Rollo / Fardo' }, r), idx, k + '_rollo'));
+      }
+      if(Array.isArray(scoped.granos)){
+        scoped.granos.forEach((g, idx) => agregarItemM3(Object.assign({ subtipo: 'concentrado', categoria: 'Grano / Subproducto' }, g), idx, k + '_grano'));
+      }
+    }catch(_){}
+  });
+
+  return items;
+}
+
+/* ============================================================
+   LECTURA REAL DE CORRALES DE RODEO (Rodeo)
+   ============================================================ */
+function leerCorralesM4(estId){
+  const corrales = [];
+  const vistos = new Set();
+
+  try{
+    const m4 = GG.rodeo();
+    if(m4 && typeof m4 === 'object'){
+      if(Array.isArray(m4.corralesNRC)){
+        m4.corralesNRC.forEach((c, idx) => {
+          if(c.establishmentId && estId !== 'default' && c.establishmentId !== estId) return;
+          const id = String(c.id || ('nrc_' + idx));
+          if(vistos.has(id)) return;
+          vistos.add(id);
+          const cabezas = Math.max(0, num(c.cantidad ?? c.cabezas ?? c.animales, 0));
+          corrales.push({
+            id,
+            nombre: String(c.nombreCorral || c.nombre || ('Corral ' + (idx+1))).trim(),
+            categoria: c.categoria || 'Rodeo General',
+            origenM4: 'Rodeo General',
+            cabezas,
+            pesoVivo: num(c.peso ?? c.pesoVivo, 350),
+            litrosLeche: 0,
+            adpv: num(c.gdp ?? c.adpv, 0)
+          });
+        });
+      }
+
+      if(Array.isArray(m4.corrales)){
+        const animales = Array.isArray(m4.animales) ? m4.animales : [];
+        const registros = Array.isArray(m4.registros) ? m4.registros : [];
+        m4.corrales.forEach((c, idx) => {
+          if(c.establishmentId && estId !== 'default' && c.establishmentId !== estId) return;
+          const id = String(c.id || ('tambo_' + idx));
+          if(vistos.has(id)) return;
+          vistos.add(id);
+
+          const vacas = animales.filter(a => a.corralId === c.id && a.activo !== false);
+          let sumLts = 0, cntLts = 0;
+          vacas.forEach(v => {
+            const regsLeche = registros
+              .filter(r => r.animalId === v.id && r.tipo === 'leche')
+              .sort((a,b) => String(b.fecha||'').localeCompare(String(a.fecha||'')));
+            if(regsLeche.length){
+              sumLts += num(regsLeche[0].am, 0) + num(regsLeche[0].pm, 0);
+              cntLts++;
+            }
+          });
+          const cabTambo = vacas.length > 0 ? vacas.length : num(c.cabezas ?? c.cantidad, 0);
+          corrales.push({
+            id,
+            nombre: String(c.nombre || ('Corral Tambo ' + (idx+1))).trim(),
+            categoria: c.categoria || (vacas.length && vacas.every(v => ['vaca_seca','vaca_preparto','vaquillona_pre'].includes(v.categoriaKey)) ? 'Vaca seca / preparto' : 'Vaca en Ordeñe'),
+            origenM4: 'Tambo',
+            cabezas: cabTambo,
+            pesoVivo: num(c.pesoVivo, 600),
+            litrosLeche: cntLts > 0 ? Number((sumLts / cntLts).toFixed(1)) : num(c.litrosLeche, 0), // sin control: no se inventa
+            adpv: 0
+          });
+        });
+      }
+    }
+  }catch(e){
+    console.warn('Error leyendo Rodeo:', e);
+  }
+
+  return corrales;
+}
+
+/* ============================================================
+   LECTURA REAL DE NUTRICIÓN (Nutrición)
+   ============================================================ */
+function leerNutricionM5(estId){
+  let categorias = [];
+  let balanceados = [];
+  let baseAlimentos = {};
+  let bridgeObj = {};
+
+  try{
+    const n5 = JSON.parse(localStorage.getItem(CLAVES.NUTRICION) || 'null');
+    if(n5 && typeof n5 === 'object'){
+      categorias = Array.isArray(n5.categorias)
+        ? n5.categorias.filter(c => !c.establishmentId || estId === 'default' || c.establishmentId === estId)
+        : [];
+      balanceados = Array.isArray(n5.balanceados) ? n5.balanceados : [];
+      baseAlimentos = (n5.baseAlimentos && typeof n5.baseAlimentos === 'object') ? n5.baseAlimentos : {};
+    }
+  }catch(_){}
+
+  try{
+    const br = JSON.parse(localStorage.getItem(CLAVES.NUTRICION_PUENTE) || 'null');
+    if(br && typeof br === 'object' && !Array.isArray(br)){
+      bridgeObj = br;
+    }
+  }catch(_){}
+
+  return { categorias, balanceados, baseAlimentos, bridgeObj };
+}
+
+/* ============================================================
+   CRUCE Y EXPLOSIÓN DE DIETAS Y BALANCEADOS (Forrajes <-> Rodeo <-> Nutrición)
+   ============================================================ */
+function resolverRecursoM3(nombre, idRef, inventarioM3){
+  if(!inventarioM3.length) return null;
+  if(idRef){
+    const cleanId = String(idRef).replace(/^campo_(lote|reserva|grano)_/, '');
+    const byId = inventarioM3.find(x => String(x.id) === String(idRef) || String(x.id) === cleanId || norm(x.id) === norm(cleanId));
+    if(byId) return byId;
+  }
+  const n = norm(String(nombre || '').replace(/\([^)]*%\s*ms\)/gi, ''));
+  if(!n) return null;
+  let exact = inventarioM3.find(x => x.nombreNorm === n);
+  if(exact) return exact;
+  let partial = inventarioM3.find(x => x.nombreNorm.includes(n) || n.includes(x.nombreNorm));
+  return partial || null;
+}
+
+function clasificarOrdenCarga(nombre, cat){
+  const t = norm(nombre + ' ' + (cat||''));
+  if(t.includes('rollo') || t.includes('heno') || t.includes('fardo') || t.includes('paja') || t.includes('fibra')) return { paso: 1, label: '1° Fibrosos secos' };
+  if(t.includes('silo') || t.includes('silaje') || t.includes('picado') || t.includes('verde') || t.includes('pastura') || t.includes('bagazo')) return { paso: 2, label: '2° Silajes y húmedos' };
+  if(t.includes('maiz') || t.includes('sorgo') || t.includes('cebada') || t.includes('grano') || t.includes('afrechillo') || t.includes('cascarilla')) return { paso: 3, label: '3° Granos y energéticos' };
+  if(t.includes('expeller') || t.includes('soja') || t.includes('girasol') || t.includes('balanceado') || t.includes('pellet') || t.includes('burlanda')) return { paso: 4, label: '4° Proteicos / balanceados' };
+  return { paso: 5, label: '5° Núcleos y minerales' };
+}
+
+function explotarIngredienteM5(ing, nutM5, inventarioM3){
+  const keyAlim = ing.alimentoKey || ing.idInsumo || ing.id || '';
+  const baseAlim = nutM5.baseAlimentos[keyAlim] || null;
+  const balMatch = nutM5.balanceados.find(b => b.id === keyAlim || norm(b.nombre) === norm(ing.nombre || ''));
+
+  const msPct = num(ing.p_ms ?? ing.msPct_formulado ?? (balMatch?.calculado?.msPct) ?? baseAlim?.ms, 88);
+  let kgTC = num(ing.kgTalCual ?? ing.kgTC_teorico_dia, NaN);
+  let kgMS = num(ing.kgMS ?? ing.kgMS_cabeza_dia, NaN);
+
+  if(!isNaN(kgTC) && kgTC > 0 && (isNaN(kgMS) || kgMS <= 0)){
+    kgMS = kgTC * (msPct / 100);
+  } else if(!isNaN(kgMS) && kgMS > 0 && (isNaN(kgTC) || kgTC <= 0)){
+    kgTC = msPct > 0 ? kgMS / (msPct / 100) : 0;
+  } else {
+    kgTC = Math.max(0, num(kgTC, 0));
+    kgMS = Math.max(0, num(kgMS, 0));
+  }
+
+  if(balMatch && Array.isArray(balMatch.ingredientes) && balMatch.ingredientes.length > 0){
+    const subItems = balMatch.ingredientes.filter(s => s && s.alimentoKey && (num(s.kgTalCual, 0) > 0 || num(s.kgMS, 0) > 0));
+    if(subItems.length > 0){
+      const datosSub = subItems.map(s => {
+        const sBase = nutM5.baseAlimentos[s.alimentoKey] || {};
+        const sMs = num(s.p_ms ?? sBase.ms, 88);
+        const sTC = num(s.kgTalCual, 0) > 0 ? num(s.kgTalCual, 0) : (sMs > 0 ? num(s.kgMS, 0) / (sMs / 100) : 0);
+        const sMS = sTC * (sMs / 100);
+        return { raw: s, sBase, sMs, sTC, sMS };
+      });
+      const totBatchMS = datosSub.reduce((a, b) => a + b.sMS, 0);
+      if(totBatchMS > 0){
+        return datosSub.map(d => {
+          const propMS = d.sMS / totBatchMS;
+          const subKgMSCab = kgMS * propMS;
+          const subKgTCCab = d.sMs > 0 ? subKgMSCab / (d.sMs / 100) : 0;
+          const subNombreRaw = d.sBase.nombre || d.raw.alimentoKey;
+          const subIdInsumo = d.sBase.idInsumo || d.raw.alimentoKey;
+          const recM3 = resolverRecursoM3(subNombreRaw, subIdInsumo, inventarioM3);
+          const nombreLimpio = recM3 ? recM3.nombre : String(subNombreRaw).replace(/\s*\([^)]*%\s*ms\)/i, '');
+
+          return {
+            idInsumo: recM3 ? recM3.id : subIdInsumo,
+            alimentoKey: d.raw.alimentoKey,
+            nombre: nombreLimpio,
+            origen: `Balanceado: ${balMatch.nombre} (${fmt(propMS*100,1)}% MS)`,
+            esSubBalanceado: true,
+            balId: balMatch.id,
+            balNombre: balMatch.nombre,
+            msPct: d.sMs,
+            kgMSCab: subKgMSCab,
+            kgTCCab: subKgTCCab,
+            recursoM3: recM3,
+            ordenGrupo: clasificarOrdenCarga(nombreLimpio, recM3?.categoria)
+          };
+        });
+      }
+    }
+  }
+
+  const nombreRaw = ing.nombre || baseAlim?.nombre || (balMatch ? balMatch.nombre : keyAlim) || 'Insumo';
+  const idInsumo = baseAlim?.idInsumo || ing.idInsumo || keyAlim;
+  const recM3 = resolverRecursoM3(nombreRaw, idInsumo, inventarioM3);
+  const nombreLimpio = recM3 ? recM3.nombre : String(nombreRaw).replace(/\s*\([^)]*%\s*ms\)/i, '');
+
+  return [{
+    idInsumo: recM3 ? recM3.id : idInsumo,
+    alimentoKey: keyAlim,
+    nombre: nombreLimpio,
+    origen: balMatch ? `Balanceado: ${balMatch.nombre}` : 'Directo Nutrición',
+    esSubBalanceado: false,
+    msPct,
+    kgMSCab: kgMS,
+    kgTCCab: kgTC,
+    recursoM3: recM3,
+    ordenGrupo: clasificarOrdenCarga(nombreLimpio, recM3?.categoria)
+  }];
+}
+
+function aplicaAlcanceClimaAInsumo(key, pasoOrden, categoriaM3){
+  if(String(key).startsWith('bal:')) return false; // el balanceado hecho está bajo techo
+  const alc = stateM6.mixerConfig.alcanceClima || 'silos_y_pasturas';
+  const catNorm = norm(categoriaM3 || '');
+  if(alc === 'puntual'){
+    return Boolean(stateM6.mixerConfig.recursoPuntual) && stateM6.mixerConfig.recursoPuntual === key;
+  }
+  if(alc === 'todos_silos'){
+    return catNorm.includes('silo') || pasoOrden === 2;
+  }
+  if(alc === 'todas_pasturas'){
+    return catNorm.includes('pastura') || catNorm.includes('rollo') || catNorm.includes('heno') || catNorm.includes('pie') || pasoOrden === 1;
+  }
+  if(alc === 'todos_expuestos'){
+    return pasoOrden <= 3 || !catNorm.includes('nucleo');
+  }
+  // silos_y_pasturas (default)
+  return pasoOrden <= 2 || catNorm.includes('silo') || catNorm.includes('pastura') || catNorm.includes('rollo') || catNorm.includes('heno');
+}
+
+let pasturasCache = {};
+function pasturaEnPie(key){
+  if(!String(key).startsWith("m3:")) return null;
+  if(!(key in pasturasCache)) pasturasCache[key] = GGLluvia.pastura(String(key).slice(3));
+  return pasturasCache[key];
+}
+
+function getMsEfectivoInsumo(key, msBase, pasoOrden, categoriaM3){
+  const deltaMsManual = num(stateM6.mixerConfig.ajusteManual, 0);
+  if(stateM6.msOverridePorInsumo && stateM6.msOverridePorInsumo[key] !== undefined && stateM6.msOverridePorInsumo[key] !== ''){
+    return {
+      ms: Math.max(10, Math.min(99, num(stateM6.msOverridePorInsumo[key], msBase))),
+      modificado: true,
+      origenMod: 'medido'
+    };
+  }
+  if(deltaMsManual !== 0 && aplicaAlcanceClimaAInsumo(key, pasoOrden, categoriaM3)){
+    return {
+      ms: Math.max(10, Math.min(99, msBase + deltaMsManual)),
+      modificado: true,
+      origenMod: 'clima'
+    };
+  }
+  // Pastura en pie: según la lluvia caída desde que se midió
+  const p = stateM6.mixerConfig.sinEstimarPastura ? null : pasturaEnPie(key);
+  if(p && p.ms) return { ms: p.ms, modificado: p.ms !== msBase, origenMod: p.medidaHoy ? 'base' : 'lluvia' };
+  return { ms: msBase, modificado: false, origenMod: 'base' };
+}
+
+function construirModeloIntegrado(){
+  pasturasCache = {};
+  const { estId } = leerM1();
+  const inventarioM3 = leerInventarioM3(estId);
+  const corralesM4 = leerCorralesM4(estId);
+  const nutM5 = leerNutricionM5(estId);
+  const clima = leerClimaM2();
+
+  const listaCorrales = [];
+  const m5Usados = new Set();
+
+  corralesM4.forEach(c4 => {
+    const matchM5 = nutM5.categorias.find(cat =>
+      (cat.corralM4Id && String(cat.corralM4Id) === String(c4.id)) ||
+      norm(cat.nombre) === norm(c4.nombre)
+    ) || null;
+
+    if(matchM5) m5Usados.add(String(matchM5.id));
+    const cabezasFinal = c4.cabezas > 0 ? c4.cabezas : (matchM5 ? Math.max(1, num(matchM5.cantAnimales, 1)) : 0);
+
+    listaCorrales.push({
+      id: String(c4.id),
+      corralM4Id: String(c4.id),
+      corralM5Id: matchM5 ? String(matchM5.id) : null,
+      nombre: c4.nombre,
+      categoria: c4.categoria,
+      origenM4: c4.origenM4,
+      cabezas: cabezasFinal,
+      pesoVivo: matchM5 ? num(matchM5.pv, c4.pesoVivo) : c4.pesoVivo,
+      litrosLeche: c4.litrosLeche > 0 ? c4.litrosLeche : (matchM5 ? num(matchM5.litros, 0) : 0), // primero el control lechero
+      adpv: matchM5 && matchM5.istate === 'growing' ? (num(matchM5.lwgGrow, 0) / 1000) : c4.adpv,
+      dietaM5: matchM5
+    });
+  });
+
+  nutM5.categorias.forEach(cat => {
+    if(m5Usados.has(String(cat.id))) return;
+    if(cat.corralM4Id && listaCorrales.some(x => String(x.corralM4Id) === String(cat.corralM4Id))) return;
+
+    listaCorrales.push({
+      id: String(cat.corralM4Id || cat.id),
+      corralM4Id: cat.corralM4Id ? String(cat.corralM4Id) : null,
+      corralM5Id: String(cat.id),
+      nombre: cat.nombre,
+      categoria: cat.istate || 'Corral Nutrición',
+      origenM4: 'Nutrición',
+      cabezas: Math.max(1, num(cat.cantAnimales, 1)),
+      pesoVivo: num(cat.pv, 500),
+      litrosLeche: num(cat.litros, 0),
+      adpv: cat.istate === 'growing' ? (num(cat.lwgGrow, 0) / 1000) : 0,
+      dietaM5: cat
+    });
+  });
+
+  if(!listaCorrales.length){
+    listaCorrales.push({
+      id: 'sin_corrales',
+      corralM4Id: null,
+      corralM5Id: null,
+      nombre: 'Sin corrales cargados en Rodeo ni Nutrición',
+      categoria: 'Pendiente',
+      origenM4: 'Sin datos',
+      cabezas: 0,
+      pesoVivo: 0,
+      litrosLeche: 0,
+      adpv: 0,
+      dietaM5: null
+    });
+  }
+
+  const demandaGlobalMap = new Map();
+
+  listaCorrales.forEach(c => {
+    const rawIngs = (c.dietaM5 && Array.isArray(c.dietaM5.ingredientes)) ? c.dietaM5.ingredientes : [];
+    const lineasMap = new Map();
+    const mixerMap = new Map(); // lo que va al mixer: el balanceado entra ya hecho
+
+    rawIngs.forEach(ing => {
+      if(!ing || !ing.alimentoKey) return;
+      const explotados = explotarIngredienteM5(ing, nutM5, inventarioM3);
+      explotados.forEach(ex => {
+        if(ex.kgMSCab <= 0 && ex.kgTCCab <= 0) return;
+        const key = ex.recursoM3 ? ('m3:' + ex.recursoM3.id) : ('nom:' + norm(ex.nombre));
+        const consumoCorralMS = ex.kgMSCab * c.cabezas;
+        const consumoCorralTC = ex.kgTCCab * c.cabezas;
+
+        const keyMix = ex.balId ? ('bal:' + ex.balId) : key;
+        if(!mixerMap.has(keyMix)){
+          mixerMap.set(keyMix, Object.assign({}, ex, { key: keyMix, consumoCorralMS: 0, consumoCorralTC: 0 }, ex.balId ? {
+            nombre: ex.balNombre, recursoM3: null, ordenGrupo: { paso: 4, label: '4° Proteicos / balanceados' }
+          } : {}));
+        }
+        const lm = mixerMap.get(keyMix);
+        lm.consumoCorralMS += consumoCorralMS;
+        lm.consumoCorralTC += consumoCorralTC;
+        if(lm.consumoCorralTC > 0 && ex.balId) lm.msPct = lm.consumoCorralMS / lm.consumoCorralTC * 100;
+
+        if(!lineasMap.has(key)){
+          lineasMap.set(key, Object.assign({}, ex, {
+            key,
+            consumoCorralMS,
+            consumoCorralTC,
+            origenes: [ex.origen]
+          }));
+        } else {
+          const prev = lineasMap.get(key);
+          prev.kgMSCab += ex.kgMSCab;
+          prev.kgTCCab += ex.kgTCCab;
+          prev.consumoCorralMS += consumoCorralMS;
+          prev.consumoCorralTC += consumoCorralTC;
+          if(!prev.origenes.includes(ex.origen)) prev.origenes.push(ex.origen);
+        }
+        const ln = lineasMap.get(key);
+        ln.partes = ln.partes || {};
+        ln.partes[keyMix] = (ln.partes[keyMix] || 0) + consumoCorralTC;
+
+        if(!demandaGlobalMap.has(key)){
+          demandaGlobalMap.set(key, {
+            key,
+            idInsumo: ex.recursoM3 ? ex.recursoM3.id : ex.idInsumo,
+            nombre: ex.recursoM3 ? ex.recursoM3.nombre : ex.nombre,
+            categoria: ex.recursoM3 ? ex.recursoM3.categoria : 'Insumo Nutrición',
+            msPct: ex.msPct,
+            recursoM3: ex.recursoM3,
+            totalKgMSDia: 0,
+            totalKgTCDia: 0,
+            corrales: []
+          });
+        }
+        const agg = demandaGlobalMap.get(key);
+        agg.totalKgMSDia += consumoCorralMS;
+        agg.totalKgTCDia += consumoCorralTC;
+        if(consumoCorralMS > 0 && !agg.corrales.includes(c.nombre)){
+          agg.corrales.push(c.nombre);
+        }
+      });
+    });
+
+    c.lineasDieta = Array.from(lineasMap.values());
+    c.lineasMixer = Array.from(mixerMap.values());
+    c.totalKgMSCab = c.lineasDieta.reduce((s,x)=>s+x.kgMSCab, 0);
+    c.totalKgTCCab = c.lineasDieta.reduce((s,x)=>s+x.kgTCCab, 0);
+    c.totalCorralMS = c.totalKgMSCab * c.cabezas;
+    c.totalCorralTC = c.totalKgTCCab * c.cabezas;
+    c.pennStateM5 = (c.dietaM5?.pennPorFecha ? c.dietaM5.pennPorFecha[getFechaVisita()] : c.dietaM5?.pennStateDieta) || null;
+  });
+
+  inventarioM3.forEach(inv => {
+    const key = 'm3:' + inv.id;
+    if(!demandaGlobalMap.has(key)){
+      demandaGlobalMap.set(key, {
+        key,
+        idInsumo: inv.id,
+        nombre: inv.nombre,
+        categoria: inv.categoria,
+        msPct: inv.msPct,
+        recursoM3: inv,
+        totalKgMSDia: 0,
+        totalKgTCDia: 0,
+        corrales: []
+      });
+    }
+  });
+
+  const stockConsolidado = Array.from(demandaGlobalMap.values()).map(item => {
+    const stockMS = item.recursoM3 ? item.recursoM3.kgMS + msEnBalanceadoHecho(item.recursoM3.id, estId, nutM5, inventarioM3) : null;
+    const diasAutonomia = (stockMS !== null && item.totalKgMSDia > 0) ? (stockMS / item.totalKgMSDia) : null;
+    let fechaAgotamiento = '—';
+    if(diasAutonomia !== null && isFinite(diasAutonomia)){
+      const d = new Date(getFechaVisita() + 'T12:00:00');
+      d.setDate(d.getDate() + Math.floor(diasAutonomia));
+      fechaAgotamiento = d.toISOString().slice(0,10);
+    }
+    return Object.assign({}, item, { stockMS, diasAutonomia, fechaAgotamiento });
+  });
+
+  const modelo = { estId, inventarioM3, corrales: listaCorrales, stockConsolidado, clima };
+  sincronizarPuenteM7(modelo);
+  return modelo;
+}
+
+/* ============================================================
+   PUENTE DE EXPORTACIÓN HACIA ECONOMÍA (Costos: ag_balance_m6)
+   ============================================================ */
+function sincronizarPuenteM7(modelo){
+  try{
+    const cfg = stateM6.mixerConfig;
+    const capUtil = num(cfg.capacidadKg, 0) * (num(cfg.llenadoPct, 90) / 100);
+    const turnos = Math.max(1, num(cfg.turnosDia, 2));
+
+    const corralesBridge = {};
+    let totalCorralesMS_dia = 0;
+    let totalCorralesTC_dia = 0;
+    let totalMixers_dia = 0;
+
+    modelo.corrales.forEach(c => {
+      if(c.id === 'sin_corrales') return;
+      const op = getOperativaCorral(c.id);
+      // Igual que el Mixer: el ajuste cuenta solo si se aplico
+      const factorOferta = getFactorOperativoMixerCorral(c.id).factorAplicadoMixer;
+
+      const ent = GGEntrega.calcular(c);
+      let corralTCAjustadoMixer = 0;
+      const insumos = c.lineasDieta.map(l => {
+        const kgMSCabReal = l.kgMSCab * factorOferta;
+        const kgMSCorralReal = kgMSCabReal * c.cabezas;
+        const msEff = getMsEfectivoInsumo(l.key, l.msPct, l.ordenGrupo.paso).ms;
+        const kgTCCabReal = msEff > 0 ? (kgMSCabReal / (msEff / 100)) : (l.kgTCCab * factorOferta);
+        const kgTCCorralReal = kgTCCabReal * c.cabezas;
+        corralTCAjustadoMixer += kgTCCorralReal;
+
+        return {
+          idInsumo: l.idInsumo,
+          alimentoKey: l.alimentoKey,
+          nombre: l.nombre,
+          categoria: l.recursoM3?.categoria || l.origen,
+          msPct: msEff,
+          kgMS_cabeza_dia: Number(kgMSCabReal.toFixed(4)),
+          kgTC_cabeza_dia: Number(kgTCCabReal.toFixed(4)),
+          kgMS_corral_dia: Number(kgMSCorralReal.toFixed(3)),
+          kgTC_corral_dia: Number(kgTCCorralReal.toFixed(3)),
+          razonEntregado: Number(ent.razonAlimento(l).toFixed(5))
+        };
+      });
+
+      const msCorralDia = insumos.reduce((s,x)=>s+x.kgMS_corral_dia, 0);
+      const tcCorralDia = insumos.reduce((s,x)=>s+x.kgTC_corral_dia, 0);
+      const mixersDia = capUtil > 0 ? (corralTCAjustadoMixer / capUtil) : 0;
+
+      totalCorralesMS_dia += msCorralDia;
+      totalCorralesTC_dia += tcCorralDia;
+      totalMixers_dia += mixersDia;
+
+      corralesBridge[c.id] = {
+        id: c.id,
+        corralM4Id: c.corralM4Id,
+        corralM5Id: c.corralM5Id,
+        establishmentId: modelo.estId,
+        nombre: c.nombre,
+        categoria: c.categoria,
+        cabezas: c.cabezas,
+        litrosCabezaDia: c.litrosLeche,
+        litrosCorralDia: Number((c.litrosLeche * c.cabezas).toFixed(2)),
+        adpvCabezaKgDia: c.adpv,
+        kgGanadosCorralDia: Number((c.adpv * c.cabezas).toFixed(2)),
+        pctRechazo: ent.pctRechazo,
+        entrega: ent.estado, // completo, parcial, total o null (no se pesó)
+        scoreComedero: op.scoreComedero ?? '',
+        scoreBosta: op.scoreBosta ?? '',
+        pctRumia: op.pctRumia ?? '',
+        saludRuminal: op.saludRuminal ?? '',
+        ajusteOfertaPct: num(op.ajusteOfertaPct, 0),
+        consumoMS_cabeza_dia: c.cabezas > 0 ? Number((msCorralDia / c.cabezas).toFixed(3)) : 0,
+        consumoTC_cabeza_dia: c.cabezas > 0 ? Number((tcCorralDia / c.cabezas).toFixed(3)) : 0,
+        consumoMS_corral_dia: Number(msCorralDia.toFixed(3)),
+        consumoTC_corral_dia: Number(tcCorralDia.toFixed(3)),
+        mixersDia: Number(mixersDia.toFixed(2)),
+        mixersPorTurno: Number((mixersDia / turnos).toFixed(2)),
+        insumos
+      };
+    });
+
+    const payloadM7 = {
+      establishmentId: modelo.estId,
+      fechaVisita: getFechaVisita(),
+      actualizadoEn: new Date().toISOString(),
+      resumenEstablecimiento: {
+        totalCorralesMS_dia: Number(totalCorralesMS_dia.toFixed(2)),
+        totalCorralesTC_dia: Number(totalCorralesTC_dia.toFixed(2)),
+        totalMixers_dia: Number(totalMixers_dia.toFixed(2)),
+        capacidadUtilMixerKg: Number(capUtil.toFixed(0)),
+        turnosDia: turnos
+      },
+      corrales: corralesBridge,
+      stockConsolidado: modelo.stockConsolidado.map(s => ({
+        idInsumo: s.idInsumo,
+        nombre: s.nombre,
+        categoria: s.categoria,
+        msPct: s.msPct,
+        stockMS: s.stockMS,
+        consumoMS_dia: Number(s.totalKgMSDia.toFixed(3)),
+        consumoTC_dia: Number(s.totalKgTCDia.toFixed(3)),
+        diasAutonomia: s.diasAutonomia !== null ? Number(s.diasAutonomia.toFixed(1)) : null
+      }))
+    };
+
+    localStorage.setItem(STORAGE_M6_M7_BRIDGE, JSON.stringify(payloadM7));
+  }catch(e){
+    console.warn('Error exportando puente Balance->Costos:', e);
+  }
+}
+
+/* ============================================================
+   TOPBAR Y CONTEXTO GLOBAL
+   ============================================================ */
+function renderTopbar(){
+  const { est, lista } = leerM1();
+  const sel = $('estActivoTopbar');
+  const fecha = getFechaVisita();
+  if($('fechaVisitaGlobal') && !$('fechaVisitaGlobal').value) $('fechaVisitaGlobal').value = fecha;
+
+  if(!lista.length){
+    sel.innerHTML = '<option value="">Sin establecimiento</option>';
+    sel.disabled = true;
+  } else {
+    sel.disabled = false;
+    sel.innerHTML = lista.map(e => `<option value="${esc(e.id)}" ${e.id === est?.id ? 'selected' : ''}>${esc(e.name || e.nombre || 'Establecimiento')}</option>`).join('');
+  }
+}
+
+$('estActivoTopbar')?.addEventListener('change', e => {
+  const val = e.target.value;
+  if(!val) return;
+  try{
+    const m1 = JSON.parse(localStorage.getItem(STORAGE_M1)||'{}');
+    m1.activeEstId = val;
+    localStorage.setItem(STORAGE_M1, JSON.stringify(m1));
+    const ctx = JSON.parse(localStorage.getItem(CTX_KEY)||'{}');
+    ctx.estActivoId = val;
+    localStorage.setItem(CTX_KEY, JSON.stringify(ctx));
+    renderTodo();
+  }catch(_){}
+});
+
+$('fechaVisitaGlobal')?.addEventListener('change', e => {
+  if(e.target.value) setFechaVisita(e.target.value);
+});
+
+/* ============================================================
+   TABS
+   ============================================================ */
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+    const sec = $(btn.dataset.tab);
+    if(sec) sec.classList.remove('hidden');
+    renderTodo();
+  });
+});
+
+/* ============================================================
+   RENDER TAB 1: BALANCE OPERATIVO POR CORRAL
+   ============================================================ */
+let chartsRegistry = {};
+function destroyChart(key){
+  if(chartsRegistry[key]){
+    chartsRegistry[key].destroy();
+    delete chartsRegistry[key];
+  }
+}
+
+const SCORE_INFO = {
+  '0':   { titulo: 'Score 0 — Lambido', texto: 'Sin sobrante. Referencia: 2 a 5%.' },
+  '0.5': { titulo: 'Score 0.5 — Migas', texto: 'Sobrante menor al 2%. Referencia: 2 a 5%.' },
+  '1':   { titulo: 'Score 1 — En referencia', texto: 'Sobrante de 2 a 5%.' },
+  '2':   { titulo: 'Score 2 — Sobrante moderado', texto: 'Sobrante de 5 a 10%. Referencia: 2 a 5%.' },
+  '3':   { titulo: 'Score 3 — Sobrante alto', texto: 'Sobrante de 10 a 20%. Referencia: 2 a 5%.' },
+  '4':   { titulo: 'Score 4 — Intacto', texto: 'Sobrante mayor al 20%. Referencia: 2 a 5%.' }
+};
+
+function getOperativaCorral(corralId){
+  // Al cambiar de visita, lo observado arranca vacío y lo anterior queda guardado con su fecha
+  const op = GG.operativaDeVisita(stateM6.operativaPorCorral[corralId]);
+  if(stateM6.operativaPorCorral[corralId]) stateM6.operativaPorCorral[corralId] = op;
+  return op;
+}
+
+function pintarBotonesScore(scoreVal){
+  document.querySelectorAll('#scoreSelectorGrid .score-pill').forEach(btn => {
+    btn.classList.toggle('active', String(btn.dataset.score) === String(scoreVal));
+  });
+}
+
+function cargarInputsOperativosCorral(corral){
+  const op = getOperativaCorral(corral.id);
+  const sc = op.scoreComedero ?? '';
+  $('opScoreComedero').value = sc;
+  pintarBotonesScore(sc);
+
+  $('opAjusteOfertaPct').value = op.ajusteOfertaPct ?? '';
+  $('opPctRechazo').value = op.pctRechazo ?? '';
+  $('opFactorExterno').value = op.factorExterno ?? '';
+  $('opObsCorral').value = op.obs ?? '';
+
+  $('opScoreBosta').value = op.scoreBosta ?? '';
+  $('opPctRumia').value = op.pctRumia ?? '';
+  $('opSaludRuminal').value = op.saludRuminal ?? '';
+  $('opFrenteMetros').value = op.frenteMetros ?? '';
+  $('opCompetencia').value = op.competencia ?? '';
+  $('opEstadoComedero').value = op.estadoComedero ?? '';
+
+  const hayIndOpt = Boolean(op.scoreBosta || op.pctRumia || op.saludRuminal || op.frenteMetros || op.competencia || op.estadoComedero);
+  $('badgeIndicadoresOpt').className = hayIndOpt ? 'badge ok' : 'badge gray';
+  $('badgeIndicadoresOpt').textContent = hayIndOpt ? 'Cargado' : 'Opcional';
+
+  const psM5 = corral.pennStateM5 || {};
+  $('psEntSup').value = op.psEntSup ?? psM5.t19 ?? psM5.sup ?? '';
+  $('psEntMed').value = op.psEntMed ?? psM5.t8 ?? psM5.med ?? '';
+  $('psEntInf').value = op.psEntInf ?? psM5.t4 ?? psM5.inf ?? '';
+  $('psEntFon').value = op.psEntFon ?? psM5.pan ?? psM5.fon ?? '';
+
+  $('psPostSup').value = op.psPostSup ?? '';
+  $('psPostMed').value = op.psPostMed ?? '';
+  $('psPostInf').value = op.psPostInf ?? '';
+  $('psPostFon').value = op.psPostFon ?? '';
+}
+
+function leerInputsOperativosEnMemoria(corralId){
+  const prev = getOperativaCorral(corralId);
+  stateM6.operativaPorCorral[corralId] = Object.assign({}, prev, {
+    scoreComedero: $('opScoreComedero').value,
+    ajusteOfertaPct: $('opAjusteOfertaPct').value,
+    pctRechazo: $('opPctRechazo').value,
+    factorExterno: $('opFactorExterno').value,
+    obs: $('opObsCorral').value,
+    scoreBosta: $('opScoreBosta').value,
+    pctRumia: $('opPctRumia').value,
+    saludRuminal: $('opSaludRuminal').value,
+    frenteMetros: $('opFrenteMetros').value,
+    competencia: $('opCompetencia').value,
+    estadoComedero: $('opEstadoComedero').value,
+    psEntSup: $('psEntSup').value,
+    psEntMed: $('psEntMed').value,
+    psEntInf: $('psEntInf').value,
+    psEntFon: $('psEntFon').value,
+    psPostSup: $('psPostSup').value,
+    psPostMed: $('psPostMed').value,
+    psPostInf: $('psPostInf').value,
+    psPostFon: $('psPostFon').value
+  });
+  saveStateM6();
+}
+
+function getFactorOperativoMixerCorral(corralId){
+  const op = getOperativaCorral(corralId);
+  const ajustePct = 0; // la aplicación no propone cambiar la oferta: se usa lo formulado
+  const tomadaEnMixer = false;
+  return {
+    ajustePct,
+    tomadaEnMixer,
+    factorSugerido: 1 + (ajustePct / 100),
+    factorAplicadoMixer: tomadaEnMixer ? (1 + (ajustePct / 100)) : 1
+  };
+}
+
+function calcularMetricasOperativasCorral(corral){
+  const op = getOperativaCorral(corral.id);
+  const infoMix = getFactorOperativoMixerCorral(corral.id);
+  const ajustePct = infoMix.ajustePct;
+  const factorSugerido = infoMix.factorSugerido;
+
+  const formuladoMS = corral.totalCorralMS;
+  const formuladoTC = corral.totalCorralTC;
+  const sugeridoMS = formuladoMS * factorSugerido;
+  const sugeridoTC = formuladoTC * factorSugerido;
+  // Base del corral queda intacta; el ajuste se evalúa como alerta en Mixer
+  const ajustadoMS = infoMix.tomadaEnMixer ? sugeridoMS : formuladoMS;
+  const ajustadoTC = infoMix.tomadaEnMixer ? sugeridoTC : formuladoTC;
+  const cmsCabAjustado = corral.cabezas > 0 ? (ajustadoMS / corral.cabezas) : 0;
+
+  const frenteM = op.frenteMetros !== '' && op.frenteMetros !== undefined ? num(op.frenteMetros, null) : null;
+  const cmPorCabeza = (frenteM !== null && frenteM > 0 && corral.cabezas > 0) ? ((frenteM * 100) / corral.cabezas) : null;
+
+  return {
+    op, ajustePct, factor: 1, factorSugerido, tomadaEnMixer: infoMix.tomadaEnMixer,
+    formuladoMS, formuladoTC,
+    sugeridoMS, sugeridoTC,
+    ajustadoMS, ajustadoTC, cmsCabAjustado,
+    frenteM, cmPorCabeza
+  };
+}
+
+function renderVistaCorral(modelo){
+  const sel = $('selCorral');
+  if(!stateM6.corralSeleccionadoId || !modelo.corrales.some(c => c.id === stateM6.corralSeleccionadoId)){
+    stateM6.corralSeleccionadoId = modelo.corrales[0].id;
+  }
+  const optsHtml = modelo.corrales.map(c =>
+    `<option value="${esc(c.id)}" ${c.id === stateM6.corralSeleccionadoId ? 'selected' : ''}>${esc(c.nombre)} (${c.cabezas} cab. · ${fmt(c.totalKgMSCab,1)} kg MS/cab)</option>`
+  ).join('');
+  sel.innerHTML = optsHtml;
+  if($('selCorralMixer')) $('selCorralMixer').innerHTML = optsHtml;
+
+  const corral = modelo.corrales.find(c => c.id === stateM6.corralSeleccionadoId) || modelo.corrales[0];
+  cargarInputsOperativosCorral(corral);
+  actualizarCalculosYGraficosCorral(corral, modelo);
+}
+
+function actualizarCalculosYGraficosCorral(corral, modelo){
+  GGEntrega.dibujar(corral, modelo);
+  const met = calcularMetricasOperativasCorral(corral);
+  const mapGlobal = new Map(modelo.stockConsolidado.map(x => [x.key, x]));
+
+  const cfg = stateM6.mixerConfig;
+  const capUtil = num(cfg.capacidadKg, 0) * (num(cfg.llenadoPct, 90) / 100);
+  const mixersCorralDia = capUtil > 0 ? (met.ajustadoTC / capUtil) : 0;
+
+  const subRacion = met.ajustePct !== 0
+    ? `Alerta Mixer: ${fmt(met.sugeridoMS,0)} kg MS/d (${met.ajustePct > 0 ? '+' : ''}${fmt(met.ajustePct,1)}%) · ${met.tomadaEnMixer ? 'Tomada en Mixer' : 'Base intacta'}`
+    : `Formulación base intacta`;
+
+  $('kpisCorralBox').innerHTML = `
+    <div class="kpi-mini">
+      <div class="k-lbl">Rodeo (${esc(corral.origenM4)})</div>
+      <div class="k-val">${corral.cabezas} cab.</div>
+      <div class="k-sub">${esc(corral.categoria)} · PV ${fmt(corral.pesoVivo,0)} kg ${corral.litrosLeche > 0 ? '· ' + fmt(corral.litrosLeche,1) + ' L/d' : (corral.adpv > 0 ? '· GDP ' + fmt(corral.adpv,2) + ' kg/d' : '')}</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="k-lbl">Ración Formulada Base (Nutrición)</div>
+      <div class="k-val">${fmt(corral.totalKgMSCab,2)} kg MS/cab</div>
+      <div class="k-sub">${fmt(corral.totalKgTCCab,2)} kg TC/cab · ${subRacion}</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="k-lbl">Total Base Corral Diario</div>
+      <div class="k-val">${fmt(met.formuladoMS,0)} kg MS/d</div>
+      <div class="k-sub">${fmt(met.formuladoTC,0)} kg TC/día ${met.ajustePct !== 0 ? '· Sug. Mixer: ' + fmt(met.sugeridoMS,0) + ' kg MS' : ''}</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="k-lbl">Mixer Corral</div>
+      <div class="k-val">${capUtil > 0 ? fmt(mixersCorralDia,2) + ' mixer/d' : '—'}</div>
+      <div class="k-sub">${capUtil > 0 ? 'Cap. útil ' + fmt(capUtil,0) + ' kg TC' : 'Falta la capacidad del mixer'} · ${cfg.turnosDia} turno(s)</div>
+    </div>
+  `;
+
+  $('alertaImpactoMsBox').innerHTML = '';
+
+  const alertas = [];
+  if(modelo.clima.estado !== 'normal'){
+    alertas.push(`<div class="alerta-card warn"><div class="info"><h4>Clima</h4><p>${esc(modelo.clima.resumen)}</p></div></div>`);
+  }
+
+  let minAutonomiaCorral = Infinity;
+  let insumoCritico = null;
+
+  const tbody = $('tbodyDietaCorral');
+  if(!corral.lineasDieta.length){
+    tbody.innerHTML = '<tr><td colspan="10" class="muted">Sin dieta asignada en Nutrición.</td></tr>';
+  } else {
+    tbody.innerHTML = corral.lineasDieta.map(l => {
+      const g = mapGlobal.get(l.key);
+      const stockMS = g?.stockMS ?? null;
+      const consMSCorral = l.consumoCorralMS * met.factor;
+      const consTCCorral = l.consumoCorralTC * met.factor;
+      const autCorral = (stockMS !== null && consMSCorral > 0) ? (stockMS / consMSCorral) : null;
+      const autGlobal = g?.diasAutonomia ?? null;
+
+      if(autGlobal !== null && autGlobal < minAutonomiaCorral){
+        minAutonomiaCorral = autGlobal;
+        insumoCritico = l.nombre;
+      }
+
+      const badgeAut = autGlobal === null
+        ? '<span class="badge gray">Sin stock Forrajes</span>'
+        : (autGlobal < 10 ? `<span class="badge red">${fmt(autGlobal,0)} d</span>`
+          : (autGlobal < 25 ? `<span class="badge yellow">${fmt(autGlobal,0)} d</span>`
+            : `<span class="badge ok">${fmt(autGlobal,0)} d</span>`));
+
+      return `<tr>
+        <td><b>${esc(l.nombre)}</b></td>
+        <td><span class="badge ${l.esSubBalanceado ? 'blue' : 'gray'}">${esc(l.origenes.join(' + '))}</span></td>
+        <td class="num">${fmt(l.msPct,1)}%</td>
+        <td class="num">${fmt(l.kgMSCab * met.factor,2)}</td>
+        <td class="num">${fmt(l.kgTCCab * met.factor,2)}</td>
+        <td class="num"><b>${fmt(consMSCorral,1)}</b></td>
+        <td class="num">${fmt(consTCCorral,1)}</td>
+        <td class="num">${stockMS !== null ? fmt(stockMS,0) : '—'}</td>
+        <td class="num">${autCorral !== null ? fmt(autCorral,0) + ' d' : '—'}</td>
+        <td class="num">${badgeAut}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  if(isFinite(minAutonomiaCorral) && minAutonomiaCorral < 25){
+    alertas.push(`<div class="alerta-card ${minAutonomiaCorral < 10 ? 'danger' : 'warn'}">
+      <div class="info"><h4>🌾 Stock Limitante en Forrajes</h4><p><b>${esc(insumoCritico)}</b> tiene <b>${fmt(minAutonomiaCorral,0)} días</b> de autonomía global.</p></div>
+      <div class="valor">${fmt(minAutonomiaCorral,0)} DÍAS</div>
+    </div>`);
+  }
+
+  if(met.cmPorCabeza !== null && met.cmPorCabeza < 50){
+    alertas.push(`<div class="alerta-card warn">
+      <div class="info"><h4>📏 Frente de Comedero</h4><p><b>${fmt(met.cmPorCabeza,1)} cm/cab</b> (ref. habitual ≥ 55–70 cm en vacas / ≥ 35–45 cm en recría).</p></div>
+      <div class="valor">${fmt(met.cmPorCabeza,0)} cm</div>
+    </div>`);
+  }
+
+  if(met.op.pctRumia !== '' && met.op.pctRumia !== undefined && num(met.op.pctRumia, 100) < 50){
+    alertas.push(`<div class="alerta-card warn">
+      <div class="info"><h4>Rumia (${fmt(met.op.pctRumia,0)}%)</h4><p>Referencia: más del 50% de las vacas echadas rumiando.</p></div>
+      <div class="valor">${fmt(met.op.pctRumia,0)}%</div>
+    </div>`);
+  }
+
+  if(met.op.scoreBosta && (met.op.scoreBosta === '1' || met.op.scoreBosta === '2')){
+    alertas.push(`<div class="alerta-card warn">
+      <div class="info"><h4>Bosta blanda o líquida (Score ${esc(met.op.scoreBosta)})</h4><p>Dato observado en la visita.</p></div>
+      <div class="valor">SCORE ${esc(met.op.scoreBosta)}</div>
+    </div>`);
+  }
+
+  if(met.op.saludRuminal && met.op.saludRuminal !== 'optima'){
+    const mapSalud = {
+      riesgo_sara: 'Se marcó: riesgo de acidosis subaguda.',
+      fibra_baja: 'Se marcó: poca fibra efectiva.',
+      amonio_alto: 'Se marcó: exceso de amonio ruminal.'
+    };
+    alertas.push(`<div class="alerta-card warn">
+      <div class="info"><h4>🩺 Salud Ruminal</h4><p>${esc(mapSalud[met.op.saludRuminal] || met.op.saludRuminal)}</p></div>
+      
+    </div>`);
+  }
+
+  $('alertasCorralBox').innerHTML = alertas.length ? alertas.join('') : '<div class="alerta-card ok"><div class="info"><h4>✅ Sin valores fuera de referencia</h4><p>Según lo cargado.</p></div><div class="valor">OK</div></div>';
+
+  const scInfo = SCORE_INFO[String(met.op.scoreComedero)];
+  if(scInfo || met.ajustePct !== 0){
+    const tit = scInfo ? scInfo.titulo : 'Ajuste manual de lectura';
+    const txt = scInfo ? scInfo.texto : 'Ajuste cargado para este corral.';
+    $('resumenComederoCalc').innerHTML = `<div class="aviso-m1 warn" style="margin-bottom:0">
+      <div class="icono">🔔</div>
+      <div class="texto"><b>${esc(tit)}:</b> ${esc(txt)} ${met.ajustePct !== 0 ? `Se disparó alerta individual en <b>Mixer</b>: debería cargarse <b>${fmt(met.sugeridoMS,0)} kg MS/d</b> (${fmt(met.sugeridoTC,0)} kg TC/d) frente a la base de ${fmt(met.formuladoMS,0)} kg MS/d.` : ''}</div>
+    </div>`;
+  } else {
+    $('resumenComederoCalc').innerHTML = '';
+  }
+
+  const psCalc = evaluarPennState();
+  renderGraficosCorral(corral, met, psCalc, mapGlobal);
+}
+
+function evaluarPennState(){
+  const ent = [num($('psEntSup').value, NaN), num($('psEntMed').value, NaN), num($('psEntInf').value, NaN), num($('psEntFon').value, NaN)];
+  const post = [num($('psPostSup').value, NaN), num($('psPostMed').value, NaN), num($('psPostInf').value, NaN), num($('psPostFon').value, NaN)];
+  const idsDiff = ['psDiffSup', 'psDiffMed', 'psDiffInf', 'psDiffFon'];
+  const idsInterp = ['psInterpSup', 'psInterpMed', 'psInterpInf', 'psInterpFon'];
+
+  let hayPost = false;
+  for(let i=0; i<4; i++){
+    if(!isNaN(ent[i]) && !isNaN(post[i])){
+      hayPost = true;
+      const diff = post[i] - ent[i];
+      $(idsDiff[i]).innerHTML = `<b>${diff > 0 ? '+' : ''}${fmt(diff,1)}%</b>`;
+      let txt = 'Parejo';
+      if(i === 0 && diff >= 4) txt = '⚠️ Rechazo fibra larga';
+      else if(i === 0 && diff <= -4) txt = 'Mayor consumo fibra larga';
+      else if(i === 3 && diff <= -4) txt = '⚠️ Barrido de finos';
+      else if(i === 3 && diff >= 4) txt = 'Acumulación finos';
+      $(idsInterp[i]).textContent = txt;
+    } else {
+      $(idsDiff[i]).textContent = '—';
+      $(idsInterp[i]).textContent = '—';
+    }
+  }
+
+  const hayEnt = ent.some(v => !isNaN(v));
+  $('badgePennEstado').className = hayPost ? 'badge ok' : (hayEnt ? 'badge blue' : 'badge gray');
+  $('badgePennEstado').textContent = hayPost ? 'Formulado vs Post activo' : (hayEnt ? 'Formulado Nutrición' : 'Opcional');
+
+  const alertaBox = $('alertaPennStateBox');
+  if(hayPost && !isNaN(ent[0]) && !isNaN(post[0]) && (post[0] - ent[0]) >= 5){
+    alertaBox.innerHTML = `<div class="alerta-card warn" style="margin-bottom:0">
+      <div class="info"><h4>🔬 Selección de Fibra Larga</h4><p>Tamiz superior subió <b>+${fmt(post[0]-ent[0],1)} pts</b> en el sobrante, frente a lo formulado.</p></div>
+  
+    </div>`;
+  } else {
+    alertaBox.innerHTML = '';
+  }
+
+  return { ent, post, hayEnt, hayPost };
+}
+
+function renderGraficosCorral(corral, met, psCalc, mapGlobal){
+  if(typeof Chart === 'undefined') return;
+  destroyChart('consumoCorral');
+  destroyChart('composicionPct');
+  destroyChart('autonomiaCorral');
+  destroyChart('pennState');
+
+  const palette = ['#2F6B4F','#5B7C99','#8A6D35','#1F3A2E','#6E8FAB','#9B4A4A','#5F6B65'];
+  const labels = corral.lineasDieta.length ? corral.lineasDieta.map(l => l.nombre) : ['Sin dieta Nutrición'];
+
+  // 1. Barras agrupadas kg MS vs kg TC
+  const ctx1 = $('chartConsumoCorral')?.getContext('2d');
+  if(ctx1){
+    const dataMS = corral.lineasDieta.length ? corral.lineasDieta.map(l => Number((l.consumoCorralMS * met.factor).toFixed(1))) : [0];
+    const dataTC = corral.lineasDieta.length ? corral.lineasDieta.map(l => Number((l.consumoCorralTC * met.factor).toFixed(1))) : [0];
+    chartsRegistry.consumoCorral = new Chart(ctx1, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'kg MS/d', data: dataMS, backgroundColor: '#2F6B4F', borderRadius: 4 },
+          { label: 'kg TC/d', data: dataTC, backgroundColor: '#5B7C99', borderRadius: 4 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+  }
+
+  // 2. Dona participación % MS en la dieta
+  const ctx2 = $('chartComposicionPct')?.getContext('2d');
+  if(ctx2){
+    const dataPct = corral.lineasDieta.length && corral.totalKgMSCab > 0
+      ? corral.lineasDieta.map(l => Number(((l.kgMSCab / corral.totalKgMSCab) * 100).toFixed(1)))
+      : [100];
+    chartsRegistry.composicionPct = new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels,
+        datasets: [{
+          data: dataPct,
+          backgroundColor: corral.lineasDieta.length ? labels.map((_,i)=>palette[i % palette.length]) : ['#C7D0CA'],
+          borderWidth: 1
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } } }
+    });
+  }
+
+  // 3. Barras horizontales autonomía por insumo del corral
+  const ctx3 = $('chartAutonomiaCorral')?.getContext('2d');
+  if(ctx3){
+    const autVals = corral.lineasDieta.length
+      ? corral.lineasDieta.map(l => {
+          const g = mapGlobal.get(l.key);
+          return g && g.diasAutonomia !== null ? Math.min(180, Math.round(g.diasAutonomia)) : 0;
+        })
+      : [0];
+    chartsRegistry.autonomiaCorral = new Chart(ctx3, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Días autonomía',
+          data: autVals,
+          backgroundColor: autVals.map(v => v === 0 ? '#C7D0CA' : (v < 10 ? '#9B4A4A' : (v < 25 ? '#8A6D35' : '#2F6B4F'))),
+          borderRadius: 4
+        }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+    });
+  }
+
+  // 4. Gráfico Penn State (solo si hay datos cargados)
+  const cardPenn = $('cardGraficoPenn');
+  if(psCalc.hayEnt || psCalc.hayPost){
+    cardPenn.style.display = 'block';
+    const ctx4 = $('chartPennState')?.getContext('2d');
+    if(ctx4){
+      const ds = [];
+      if(psCalc.hayEnt) ds.push({ label: 'Formulado Nutrición (%)', data: psCalc.ent.map(v => isNaN(v) ? 0 : v), backgroundColor: '#5B7C99', borderRadius: 4 });
+      if(psCalc.hayPost) ds.push({ label: 'Post-Consumo (%)', data: psCalc.post.map(v => isNaN(v) ? 0 : v), backgroundColor: '#8A6D35', borderRadius: 4 });
+      chartsRegistry.pennState = new Chart(ctx4, {
+        type: 'bar',
+        data: { labels: ['Sup (>19mm)', 'Med (8–19mm)', 'Inf (4–8mm)', 'Fondo (<4mm)'], datasets: ds },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+    }
+  } else {
+    cardPenn.style.display = 'none';
+  }
+}
+
+/* ============================================================
+   RENDER TAB 2: CONSOLIDADO DE STOCK Forrajes
+   ============================================================ */
+function calcularRitmoRealPorInsumo(modelo){
+  const ritmoMap = new Map();
+  modelo.corrales.forEach(c => {
+    if(c.id === 'sin_corrales' || c.cabezas <= 0) return;
+    const infoMix = getFactorOperativoMixerCorral(c.id);
+    c.lineasDieta.forEach(l => {
+      const msReal = l.consumoCorralMS * infoMix.factorAplicadoMixer;
+      const eff = getMsEfectivoInsumo(l.key, l.msPct, l.ordenGrupo.paso, l.recursoM3?.categoria);
+      const tcReal = eff.ms > 0 ? (msReal / (eff.ms / 100)) : (l.consumoCorralTC * infoMix.factorAplicadoMixer);
+      const prev = ritmoMap.get(l.key) || { kgMSDia: 0, kgTCDia: 0 };
+      prev.kgMSDia += msReal;
+      prev.kgTCDia += tcReal;
+      ritmoMap.set(l.key, prev);
+    });
+  });
+  return ritmoMap;
+}
+
+function renderStockGlobal(modelo){
+  const ritmoMap = calcularRitmoRealPorInsumo(modelo);
+  const list = modelo.stockConsolidado.map(it => {
+    const rReal = ritmoMap.get(it.key);
+    const ritmoMSDia = rReal ? rReal.kgMSDia : it.totalKgMSDia;
+    const ritmoTCDia = rReal ? rReal.kgTCDia : it.totalKgTCDia;
+    const stockTC = (it.stockMS !== null && it.msPct > 0) ? (it.stockMS / (it.msPct / 100)) : null;
+    const diasAutReal = (it.stockMS !== null && ritmoMSDia > 0) ? (it.stockMS / ritmoMSDia) : it.diasAutonomia;
+    let fechaAgotReal = '—';
+    if(diasAutReal !== null && isFinite(diasAutReal)){
+      const d = new Date(getFechaVisita() + 'T12:00:00');
+      d.setDate(d.getDate() + Math.floor(diasAutReal));
+      fechaAgotReal = d.toISOString().slice(0,10);
+    }
+    return Object.assign({}, it, { stockTC, ritmoMSDia, ritmoTCDia, diasAutonomia: diasAutReal, fechaAgotamiento: fechaAgotReal });
+  });
+
+  const totalStockMS = list.reduce((s,x)=>s+(x.stockMS || 0), 0);
+  const totalStockTC = list.reduce((s,x)=>s+(x.stockTC || 0), 0);
+  const totalMSDia = list.reduce((s,x)=>s+x.ritmoMSDia, 0);
+  const totalTCDia = list.reduce((s,x)=>s+x.ritmoTCDia, 0);
+  const criticos = list.filter(x => x.diasAutonomia !== null && x.diasAutonomia < 15);
+  const minItem = list.filter(x => x.diasAutonomia !== null).sort((a,b)=>a.diasAutonomia - b.diasAutonomia)[0] || null;
+
+  // 0. RESUMEN GLOBAL, arriba de los corrales
+  const reales = modelo.corrales.filter(c => c.id !== 'sin_corrales');
+  const cab = reales.reduce((s, c) => s + c.cabezas, 0), comeMS = reales.reduce((s, c) => s + c.totalKgMSCab * c.cabezas, 0), comeTC = reales.reduce((s, c) => s + c.totalKgTCCab * c.cabezas, 0);
+  const conDias = list.filter(x => x.diasAutonomia !== null && isFinite(x.diasAutonomia)).sort((a, b) => a.diasAutonomia - b.diasAutonomia);
+  const mini = (t, v, u) => `<div class="kpi-mini"><div class="k-lbl">${t}</div><div class="k-val">${v}</div><div class="k-sub">${u}</div></div>`;
+  const sinRacion = reales.filter(c => !(c.totalKgMSCab > 0)).length;
+  $('balGlobalKpis').innerHTML = mini('Animales', fmt(cab, 0), reales.length + ' corrales' + (sinRacion ? ', ' + sinRacion + ' sin ración cargada' : ''))
+    + mini('Comida por día', fmt(comeMS, 0) + ' kg MS', fmt(comeTC, 0) + ' kg tal cual')
+    + mini('Comida guardada', fmt(totalStockMS / 1000, 1) + ' tn MS', fmt(totalStockTC / 1000, 1) + ' tn tal cual')
+    + mini('Primero que se termina', conDias.length ? fmt(conDias[0].diasAutonomia, 0) + ' días' : '—', conDias.length ? esc(conDias[0].nombre) : 'Sin consumo');
+  const comen = reales.filter(c => c.totalKgMSCab > 0);
+  Graf.dibujar('chartGlobalCorrales', 'bar', { labels: comen.map(c => c.nombre), datasets: [{ label: 'kg MS por día', data: comen.map(c => Math.round(c.totalKgMSCab * c.cabezas)), backgroundColor: Graf.UNO }] }, { horizontal: true });
+  Graf.dibujar('chartGlobalDias', 'bar', { labels: conDias.slice(0, 8).map(x => x.nombre), datasets: [{ label: 'días', data: conDias.slice(0, 8).map(x => Math.round(x.diasAutonomia)), backgroundColor: '#5B7C99' }] }, { horizontal: true });
+
+  // 1. RESUMEN
+  $('kpisGlobalesBox').innerHTML = `
+    <div class="kpi-mini"><div class="k-lbl">Stock Total (Forrajes)</div><div class="k-val">${fmt(totalStockMS,0)} kg MS</div><div class="k-sub">${fmt(totalStockTC,0)} kg Tal Cual · ${modelo.inventarioM3.length} recursos</div></div>
+    <div class="kpi-mini"><div class="k-lbl">Ritmo Real Mixer / Día</div><div class="k-val">${fmt(totalMSDia,0)} kg MS/d</div><div class="k-sub">${fmt(totalTCDia,0)} kg TC/día</div></div>
+    <div class="kpi-mini"><div class="k-lbl">Recurso Limitante</div><div class="k-val" style="font-size:16px">${minItem ? esc(minItem.nombre) : '—'}</div><div class="k-sub">${minItem ? fmt(minItem.diasAutonomia,0) + ' días autonomía real' : 'Sin consumo'}</div></div>
+    <div class="kpi-mini"><div class="k-lbl">Alertas &lt; 15 días</div><div class="k-val">${criticos.length}</div><div class="k-sub">Punto de reorden crítico</div></div>
+  `;
+
+  // 2. GRÁFICOS (INMEDIATAMENTE DEBAJO DEL RESUMEN)
+  if(typeof Chart !== 'undefined'){
+    destroyChart('autonomiaGlobal');
+    destroyChart('stockCategoria');
+    destroyChart('stockVsDemanda');
+
+    const conAut = list.filter(x => x.diasAutonomia !== null && isFinite(x.diasAutonomia));
+    const ctx1 = $('chartAutonomiaGlobal')?.getContext('2d');
+    if(ctx1){
+      chartsRegistry.autonomiaGlobal = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: conAut.length ? conAut.map(x => x.nombre) : ['Sin consumo activo'],
+          datasets: [{
+            label: 'Días autonomía',
+            data: conAut.length ? conAut.map(x => Math.min(365, Math.round(x.diasAutonomia))) : [0],
+            backgroundColor: conAut.map(x => x.diasAutonomia < 10 ? '#9B4A4A' : (x.diasAutonomia < 25 ? '#8A6D35' : '#2F6B4F')),
+            borderRadius: 4
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    // Dona Stock por Categoría Forrajes
+    const catMap = new Map();
+    list.forEach(it => {
+      if(it.stockMS !== null && it.stockMS > 0){
+        catMap.set(it.categoria, (catMap.get(it.categoria) || 0) + it.stockMS);
+      }
+    });
+    const ctx2 = $('chartStockCategoria')?.getContext('2d');
+    if(ctx2){
+      const cLabels = catMap.size ? Array.from(catMap.keys()) : ['Sin stock'];
+      const cVals = catMap.size ? Array.from(catMap.values()).map(v => Math.round(v)) : [1];
+      chartsRegistry.stockCategoria = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: cLabels,
+          datasets: [{ data: cVals, backgroundColor: ['#2F6B4F','#5B7C99','#8A6D35','#1F3A2E','#5F6B65'], borderWidth: 1 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } } }
+      });
+    }
+
+    // Stock actual vs Demanda 30 días (kg MS)
+    const activos = list.filter(x => x.stockMS !== null || x.totalKgMSDia > 0).slice(0, 8);
+    const ctx3 = $('chartStockVsDemanda')?.getContext('2d');
+    if(ctx3){
+      chartsRegistry.stockVsDemanda = new Chart(ctx3, {
+        type: 'bar',
+        data: {
+          labels: activos.length ? activos.map(x => x.nombre) : ['Sin datos'],
+          datasets: [
+            { label: 'Stock Forrajes (kg MS)', data: activos.length ? activos.map(x => Math.round(x.stockMS || 0)) : [0], backgroundColor: '#5B7C99', borderRadius: 4 },
+            { label: 'Demanda 30d (kg MS)', data: activos.length ? activos.map(x => Math.round(x.totalKgMSDia * 30)) : [0], backgroundColor: '#8A6D35', borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+    }
+  }
+
+  // 3. ALERTAS
+  $('alertasStockGlobalBox').innerHTML = criticos.length
+    ? criticos.map(c => `
+      <div class="alerta-card ${c.diasAutonomia < 7 ? 'danger' : 'warn'}">
+        <div class="info"><h4>⚠️ ${esc(c.nombre)}</h4><p>Stock: <b>${fmt(c.stockMS,0)} kg MS</b> · Consumo: <b>${fmt(c.totalKgMSDia,1)} kg MS/d</b> (${esc(c.corrales.join(', '))}) · Agota: <b>${esc(c.fechaAgotamiento)}</b>.</p></div>
+        <div class="valor">${fmt(c.diasAutonomia,0)} DÍAS</div>
+      </div>
+    `).join('')
+    : '<div class="alerta-card ok"><div class="info"><h4>✅ Reservas con autonomía &gt; 15 días</h4><p>Sin alertas de agotamiento inmediato.</p></div><div class="valor">OK</div></div>';
+
+  // 4. DESGLOSE (AL FINAL)
+  const tbody = $('tbodyStockGlobal');
+  if(!list.length){
+    tbody.innerHTML = '<tr><td colspan="12" class="muted">Sin recursos en Forrajes ni dietas en Nutrición.</td></tr>';
+  } else {
+    tbody.innerHTML = list.map(it => {
+      const est = it.diasAutonomia === null
+        ? '<span class="badge gray">Sin consumo</span>'
+        : (it.diasAutonomia < 10 ? '<span class="badge red">Crítico</span>'
+          : (it.diasAutonomia < 25 ? '<span class="badge yellow">Atención</span>'
+            : '<span class="badge ok">OK</span>'));
+      return `<tr>
+        <td><b>${esc(it.nombre)}</b></td>
+        <td><span class="badge gray">${esc(it.categoria)}</span></td>
+        <td class="muted">${it.corrales.length ? esc(it.corrales.join(', ')) : '—'}</td>
+        <td class="num">${fmt(it.msPct,1)}%</td>
+        <td class="num">${it.stockTC !== null ? fmt(it.stockTC,0) : 'No inv.'}</td>
+        <td class="num">${it.stockMS !== null ? fmt(it.stockMS,0) : 'No inv.'}</td>
+        <td class="num">${fmt(it.totalKgMSDia,1)}</td>
+        <td class="num"><b>${fmt(it.ritmoMSDia,1)}</b></td>
+        <td class="num">${fmt(it.ritmoTCDia,1)}</td>
+        <td class="num"><b>${it.diasAutonomia !== null ? fmt(it.diasAutonomia,0) + ' d' : '—'}</b></td>
+        <td>${esc(it.fechaAgotamiento)}</td>
+        <td>${est}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+/* ============================================================
+   RENDER TAB 3: MIXER Y RACIONES POR CORRAL
+   ============================================================ */
+let ultimoPlanMixerGenerado = null;
+
+function renderMixer(modelo){
+  const cfg = stateM6.mixerConfig;
+    // Antes el clima cambiaba solo la materia seca: se deshace lo que haya quedado puesto así
+  if(cfg.climaAutoAplicadoKey){
+    if(String(cfg.climaAutoAplicadoKey).endsWith('_' + cfg.ajusteManual)) cfg.ajusteManual = 0;
+    cfg.climaAutoAplicadoKey = '';
+    saveStateM6();
+  }
+
+  $('mixCapacidadKg').value = cfg.capacidadKg;
+  $('mixLlenadoPct').value = cfg.llenadoPct;
+  $('mixTurnosDia').value = cfg.turnosDia;
+  $('mixAjusteManual').value = cfg.ajusteManual ?? 0;
+  if($('mixAlcanceClima')) $('mixAlcanceClima').value = cfg.alcanceClima || 'silos_y_pasturas';
+  if($('wrapAlcancePuntual')){
+    $('wrapAlcancePuntual').classList.toggle('hidden', (cfg.alcanceClima || 'silos_y_pasturas') !== 'puntual');
+  }
+  $('mixCargadoReal').value = cfg.cargadoReal ?? '';
+  $('mixTiempoMin').value = cfg.tiempoMin ?? '';
+  $('mixEstadoMecanico').value = cfg.estadoMecanico || 'ok';
+  $('mixNotaOp').value = cfg.notaOp ?? '';
+
+  if($('selCorralMixer')){
+    $('selCorralMixer').value = stateM6.corralSeleccionadoId || modelo.corrales[0]?.id || '';
+  }
+  if($('btnToggleVistaMixer')){
+    $('btnToggleVistaMixer').textContent = stateM6.verTodosMixers ? 'Vista: Todos los Corrales' : 'Vista: Corral Activo';
+  }
+
+  const capMax = num(cfg.capacidadKg, 0);
+  const llenado = num(cfg.llenadoPct, 90);
+  const capUtil = capMax * (llenado / 100);
+  const turnos = Math.max(1, num(cfg.turnosDia, 2));
+  const deltaMsManual = num(cfg.ajusteManual, 0);
+
+  // Poblar selector de calculadora de % MS con los ingredientes activos
+  const selCalc = $('calcMsInsumo');
+  if(selCalc){
+    const prevVal = selCalc.value;
+    const ingMap = new Map();
+    modelo.corrales.forEach(c => (c.lineasMixer || []).forEach(l => {
+      if(!ingMap.has(l.key)) ingMap.set(l.key, l);
+    }));
+    selCalc.innerHTML = ingMap.size
+      ? Array.from(ingMap.values()).map(l => {
+          const eff = getMsEfectivoInsumo(l.key, l.msPct, l.ordenGrupo.paso);
+          return `<option value="${esc(l.key)}" data-msbase="${l.msPct}">${esc(l.nombre)} (Base: ${fmt(l.msPct,1)}% · Actual: ${fmt(eff.ms,1)}%)</option>`;
+        }).join('')
+      : '<option value="">Sin ingredientes activos</option>';
+    if(prevVal && Array.from(selCalc.options).some(o => o.value === prevVal)) selCalc.value = prevVal;
+    const selPunt = $('mixRecursoPuntual');
+    if(selPunt){
+      selPunt.innerHTML = ingMap.size
+        ? Array.from(ingMap.values()).map(l => `<option value="${esc(l.key)}" ${cfg.recursoPuntual === l.key ? 'selected' : ''}>${esc(l.nombre)}</option>`).join('')
+        : '<option value="">Sin recursos</option>';
+      if(!cfg.recursoPuntual && ingMap.size){
+        cfg.recursoPuntual = Array.from(ingMap.keys())[0];
+      }
+    }
+  }
+
+  const corralesMostrar = stateM6.verTodosMixers
+    ? modelo.corrales.filter(c => c.lineasDieta.length && c.cabezas > 0)
+    : modelo.corrales.filter(c => c.id === stateM6.corralSeleccionadoId && c.lineasDieta.length && c.cabezas > 0);
+
+  const alertas = [];
+  if(deltaMsManual !== 0){
+    alertas.push(`<div class="alerta-card info-card">
+      <div class="info"><h4>Cambio de % MS cargado</h4><p><b>${deltaMsManual > 0 ? '+' : ''}${deltaMsManual}% MS</b> aplicado a forrajes y silajes en la carga.</p></div>
+      <div class="valor">${deltaMsManual > 0 ? '+' : ''}${deltaMsManual}% MS</div>
+    </div>`);
+  }
+
+  const enPie = new Map();
+  if(!cfg.sinEstimarPastura) corralesMostrar.forEach(c => (c.lineasMixer || []).forEach(l => { if(pasturaEnPie(l.key)) enPie.set(l.key, l); }));
+  enPie.forEach((l, key) => {
+    const p = pasturaEnPie(key), cambio = p.ms ? (p.medida / p.ms - 1) * 100 : 0, dia = f => f.split("-").reverse().join("/");
+    if(p.medidaHoy || p.ms === p.medida || (stateM6.msOverridePorInsumo || {})[key] || deltaMsManual) return;
+    alertas.push(`<div class="alerta-card info-card"><div class="info"><h4>${esc(p.nombre)}: materia seca ${p.ms ? "estimada por la lluvia" : "sin estimar"}</h4>
+      <p>${p.ms ? `Medida el ${dia(p.fechaMedida)}: <b>${fmt(p.medida,1)}%</b> (${p.antes}). Estimada para esta visita: <b>${fmt(p.ms,1)}%</b> (${p.ahora}). Para llegar a los kilos de materia seca formulados, el corte en kilos verdes cambia <b>${cambio > 0 ? "+" : ""}${fmt(cambio,0)}%</b>.` : `Se usa la medida, <b>${fmt(p.medida,1)}%</b>: ${esc(p.falta)}.`}</p></div>
+      <div class="valor">${p.ms ? fmt(p.ms,1) + "% MS" : ""}</div></div>`);
+  });
+  if($("mixEstimarPastura")) $("mixEstimarPastura").checked = !cfg.sinEstimarPastura;
+
+  const overridesActivos = Object.keys(stateM6.msOverridePorInsumo || {}).length;
+  if(overridesActivos > 0){
+    alertas.push(`<div class="alerta-card info-card">
+      <div class="info"><h4>🧪 % MS Medido Aplicado (${overridesActivos} insumo/s)</h4><p>La carga en kg TC se recalculó automáticamente según el % MS real medido.</p></div>
+      <div class="valor">MS REAL</div>
+    </div>`);
+  }
+
+  let totalMSDiaMostrar = 0;
+  let totalTCDiaMostrar = 0;
+  let totalTCDiaBaseMostrar = 0;
+  let totalMixersDiaMostrar = 0;
+  let detalleHtml = '';
+  const planExport = [];
+
+  corralesMostrar.forEach(c => {
+    const infoMix = getFactorOperativoMixerCorral(c.id);
+    const factorOferta = infoMix.factorAplicadoMixer;
+
+    const pasosMap = new Map();
+    let corralMSDia = 0;
+    let corralTCDia = 0;
+    let corralTCBaseDia = 0;
+
+    c.lineasMixer.forEach(l => {
+      const eff = getMsEfectivoInsumo(l.key, l.msPct, l.ordenGrupo.paso, l.recursoM3?.categoria);
+      const kgMS = l.consumoCorralMS * factorOferta;
+      const kgTCBase = l.consumoCorralTC * factorOferta;
+      const kgTC = eff.ms > 0 ? (kgMS / (eff.ms / 100)) : kgTCBase;
+
+      corralMSDia += kgMS;
+      corralTCDia += kgTC;
+      corralTCBaseDia += kgTCBase;
+
+      const pKey = l.ordenGrupo.paso;
+      if(!pasosMap.has(pKey)){
+        pasosMap.set(pKey, { paso: pKey, label: l.ordenGrupo.label, items: [] });
+      }
+      pasosMap.get(pKey).items.push({
+        key: l.key,
+        nombre: l.nombre,
+        msBase: l.msPct,
+        msTrabajo: eff.ms,
+        modificado: eff.modificado,
+        origenMod: eff.origenMod,
+        kgMS,
+        kgTCBase,
+        kgTC,
+        diffClimaTcTurno: (kgTC - kgTCBase) / turnos
+      });
+    });
+
+    totalMSDiaMostrar += corralMSDia;
+    totalTCDiaMostrar += corralTCDia;
+    totalTCDiaBaseMostrar += corralTCBaseDia;
+
+    const kgPorTurno = corralTCDia / turnos;
+    const mixersPorTurno = capUtil > 0 ? (kgPorTurno / capUtil) : 0;
+    const mixersDia = mixersPorTurno * turnos;
+    totalMixersDiaMostrar += mixersDia;
+
+    const bachadasPorTurno = Math.max(1, Math.ceil(mixersPorTurno));
+    const kgPorBachada = kgPorTurno / bachadasPorTurno;
+    const pctLlenadoRealBachada = capMax > 0 ? (kgPorBachada / capMax) * 100 : 0;
+
+    if(mixersPorTurno > 0 && mixersPorTurno < 0.35){
+      alertas.push(`<div class="alerta-card warn">
+        <div class="info"><h4>🚜 Carga Chica en ${esc(c.nombre)}</h4><p><b>${fmt(kgPorTurno,0)} kg TC/turno</b> (${fmt(pctLlenadoRealBachada,0)}% del mixer).</p></div>
+        <div class="valor">${fmt(mixersPorTurno,2)} mixer</div>
+      </div>`);
+    }
+
+    const pasosOrdenados = Array.from(pasosMap.values()).sort((a,b) => a.paso - b.paso);
+    planExport.push({
+      corral: c.nombre,
+      cabezas: c.cabezas,
+      turnos,
+      bachadasPorTurno,
+      kgPorTurno,
+      kgPorBachada,
+      corralMSDia,
+      corralTCDia,
+      pasos: pasosOrdenados
+    });
+
+    detalleHtml += `<div class="card" style="background:var(--bg-alt);margin-bottom:14px">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <div>
+          <h3 style="margin:0">🐄 ${esc(c.nombre)} · ${c.cabezas} cab.</h3>
+          <div class="muted" style="font-size:12px">
+            Total día: <b>${fmt(corralMSDia,0)} kg MS</b> · <b>${fmt(corralTCDia,0)} kg TC</b>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <span class="badge blue">${capUtil > 0 ? fmt(mixersDia,2) + ' mixers/d (' + fmt(mixersPorTurno,2) + '/turno)' : 'Falta la capacidad del mixer'}</span>
+          <div class="muted" style="font-size:11px;margin-top:3px">${capUtil > 0 ? `<b>${bachadasPorTurno} bachada(s)/turno de ${fmt(kgPorBachada,0)} kg TC</b> (${fmt(pctLlenadoRealBachada,0)}% mixer)` : ''}</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Orden</th>
+              <th>Ingrediente</th>
+              <th class="num">% MS (Editable)</th>
+              <th class="num">Total (kg MS / kg TC)</th>
+              <th class="num">Carg p/ Turno (kg TC)</th>
+              <th class="num">Por Bachada (kg TC)</th>
+              <th class="num">Cambio por % MS (kg TC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pasosOrdenados.map(p => p.items.map((it, idx) => {
+              const tcTurno = it.kgTC / turnos;
+              const tcBachada = tcTurno / bachadasPorTurno;
+              const diffTxt = Math.abs(it.diffClimaTcTurno) >= 0.5
+                ? `<span class="badge ${it.diffClimaTcTurno > 0 ? 'blue' : 'yellow'}">${it.diffClimaTcTurno > 0 ? '+' : ''}${fmt(it.diffClimaTcTurno,0)} kg TC</span>`
+                : '<span class="muted">0 kg</span>';
+              return `<tr>
+                <td>${idx === 0 ? `<b>${esc(p.label)}</b>` : ''}</td>
+                <td><b>${esc(it.nombre)}</b></td>
+                <td class="num">
+                  <input type="number" step="0.5" min="10" max="99" class="ms-inline-input" data-ms-key="${esc(it.key)}" value="${fmt(it.msTrabajo,1).replace(',','.')}" title="Base: ${fmt(it.msBase,1)}% MS">
+                </td>
+                <td class="num">${fmt(it.kgMS,0)} MS / <b>${fmt(it.kgTC,0)} TC</b></td>
+                <td class="num"><b>${fmt(tcTurno,0)} kg</b></td>
+                <td class="num"><b>${fmt(tcBachada,0)} kg</b></td>
+                <td class="num">${diffTxt}</td>
+              </tr>`;
+            }).join('')).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  });
+
+  ultimoPlanMixerGenerado = {
+    fecha: getFechaVisita(),
+    capMax, llenado, capUtil, turnos,
+    totalMSDiaMostrar, totalTCDiaMostrar, totalMixersDiaMostrar,
+    notaOp: cfg.notaOp || '',
+    corrales: planExport
+  };
+
+  // Cartel lateral Mixer por corral
+  const diffTcTotal = totalTCDiaMostrar - totalTCDiaBaseMostrar;
+  $('cartelResumenMixer').innerHTML = `
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--green)">Resumen Mixer (${stateM6.verTodosMixers ? 'Todos los Corrales' : 'Corral Activo'})</div>
+    <div class="mixer-cartel-row"><span>Capacidad útil (${llenado}%)</span><b>${capUtil > 0 ? fmt(capUtil,0) + ' kg TC' : 'Falta cargarla'}</b></div>
+    <div class="mixer-cartel-row"><span>Demanda MS / día</span><b>${fmt(totalMSDiaMostrar,0)} kg MS</b></div>
+    <div class="mixer-cartel-row"><span>Carga total / día</span><b>${fmt(totalTCDiaMostrar,0)} kg TC</b></div>
+    <div class="mixer-cartel-row"><span>Carga por turno (${turnos}/d)</span><b>${fmt(totalTCDiaMostrar / turnos,0)} kg TC</b></div>
+    <div class="mixer-cartel-row"><span>Cambio por % MS</span><b>${Math.abs(diffTcTotal) >= 1 ? (diffTcTotal > 0 ? '+' : '') + fmt(diffTcTotal,0) + ' kg TC/d' : '0 kg TC'}</b></div>
+    <div class="mixer-cartel-row"><span>Mixers necesarios / día</span><b>${capUtil > 0 ? fmt(totalMixersDiaMostrar,2) + ' (' + Math.ceil(totalMixersDiaMostrar) + ' bach.)' : '—'}</b></div>
+  `;
+
+  // Recomendación clima Clima
+  const recBox = $('recomendacionClimaMixerBox');
+  if(modelo.clima.estado !== 'normal'){
+    recBox.innerHTML = `<div class="aviso-m1 warn" style="margin-bottom:0">
+      <div class="icono">🌦️</div>
+      <div class="texto"><b>Clima:</b> ${esc(modelo.clima.resumen)}</div>
+    </div>`;
+  } else {
+    recBox.innerHTML = `<div class="aviso-m1" style="margin-bottom:0">
+      <div class="icono">☀️</div>
+      <div class="texto"><b>Clima:</b> ${esc(modelo.clima.resumen)}</div>
+    </div>`;
+  }
+
+  // Render alertas individuales de lectura de comedero por corral (separadas de clima)
+  const alertasComederoHtml = [];
+  modelo.corrales.forEach(c => {
+    if(c.id === 'sin_corrales' || !c.lineasDieta.length) return;
+    const metC = calcularMetricasOperativasCorral(c);
+    if(metC.ajustePct !== 0 || (metC.op.scoreComedero !== '' && metC.op.scoreComedero !== undefined && String(metC.op.scoreComedero) !== '1')){
+      const scObj = SCORE_INFO[String(metC.op.scoreComedero)];
+      const scTit = scObj ? scObj.titulo : 'Lectura de Comedero';
+      const signo = metC.ajustePct > 0 ? '+' : '';
+      alertasComederoHtml.push(`
+        <div class="alerta-comedero-item ${metC.tomadaEnMixer ? 'aplicada' : ''}">
+          <div class="info">
+            <h4>🐄 ${esc(c.nombre)} — ${esc(scTit)}</h4>
+            <p>${scObj ? esc(scObj.texto) + " " : ""}Formulado: ${fmt(metC.formuladoMS,0)} kg MS por día${metC.op.obs ? ' · ' + esc(metC.op.obs) : ''}</p>
+          </div>
+        </div>
+      `);
+    }
+  });
+  if($('alertasComederoMixerBox')){
+    $('alertasComederoMixerBox').innerHTML = alertasComederoHtml.length
+      ? alertasComederoHtml.join('')
+      : '<div class="alerta-card ok" style="margin-bottom:0"><div class="info"><h4>✅ Sin lecturas fuera de referencia</h4><p>Según lo cargado.</p></div></div>';
+  }
+
+  // Comparativo en Control de Balanza
+  const boxBalComp = $('resumenBalanzaComparativo');
+  if(boxBalComp){
+    if(cfg.cargadoReal !== '' && totalTCDiaMostrar > 0){
+      const cargado = num(cfg.cargadoReal, 0);
+      const desvioPct = ((cargado - totalTCDiaMostrar) / totalTCDiaMostrar) * 100;
+      const cls = Math.abs(desvioPct) >= 10 ? 'danger' : (Math.abs(desvioPct) >= 5 ? 'warn' : 'ok');
+      boxBalComp.innerHTML = `<div class="alerta-card ${cls}" style="margin-bottom:0">
+        <div class="info"><h4>⚖️ Auditoría de Balanza</h4><p>Cargado real: <b>${fmt(cargado,0)} kg TC</b> vs. Planificado en mixer: <b>${fmt(totalTCDiaMostrar,0)} kg TC</b> (Diferencia: <b>${cargado - totalTCDiaMostrar >= 0 ? '+' : ''}${fmt(cargado - totalTCDiaMostrar,0)} kg TC</b>).</p></div>
+        <div class="valor">${desvioPct > 0 ? '+' : ''}${fmt(desvioPct,1)}%</div>
+      </div>`;
+      if(Math.abs(desvioPct) >= 5){
+        alertas.push(`<div class="alerta-card ${Math.abs(desvioPct) >= 10 ? 'danger' : 'warn'}">
+          <div class="info"><h4>⚖️ Desvío de Balanza</h4><p>Cargado: <b>${fmt(cargado,0)} kg TC</b> vs. Planificado: <b>${fmt(totalTCDiaMostrar,0)} kg TC</b> (${desvioPct > 0 ? '+' : ''}${fmt(desvioPct,1)}%).</p></div>
+          <div class="valor">${desvioPct > 0 ? '+' : ''}${fmt(desvioPct,1)}%</div>
+        </div>`);
+      }
+    } else {
+      boxBalComp.innerHTML = '';
+    }
+  }
+
+  if(cfg.tiempoMin !== ''){
+    const tMin = num(cfg.tiempoMin, 0);
+    if(tMin < 3 || tMin > 7){
+      alertas.push(`<div class="alerta-card warn">
+        <div class="info"><h4>⏱️ Tiempo de Mezclado (Referencia: 3 a 6 min)</h4><p>Registrado: <b>${fmt(tMin,1)} min</b>.</p></div>
+        <div class="valor">${fmt(tMin,1)} min</div>
+      </div>`);
+    }
+  }
+
+  if(cfg.estadoMecanico && cfg.estadoMecanico !== 'ok'){
+    alertas.push(`<div class="alerta-card warn">
+      <div class="info"><h4>🔧 Mecánica Mixer</h4><p>${cfg.estadoMecanico === 'desgaste' ? 'Cuchillas gastadas (fibra larga).' : 'Sobrepicado (fibra muy fina).'}</p></div>
+      
+    </div>`);
+  }
+
+  $('alertasMixerBox').innerHTML = alertas.length ? alertas.join('') : '<div class="alerta-card ok"><div class="info"><h4>✅ Carga de Mixer en Rango</h4><p>Sin desvíos operativos.</p></div><div class="valor">OK</div></div>';
+  $('detalleMixersCorrales').innerHTML = detalleHtml || '<div class="muted">Sin corrales con dieta activa en Nutrición.</div>';
+
+  // Listeners para edición directa de % MS por fila
+  document.querySelectorAll('.ms-inline-input').forEach(inp => {
+    inp.addEventListener('change', e => {
+      const k = e.target.dataset.msKey;
+      const v = num(e.target.value, NaN);
+      if(!k || isNaN(v) || v < 10 || v > 99) return;
+      stateM6.msOverridePorInsumo[k] = v;
+      saveStateM6();
+      const modAct = construirModeloIntegrado();
+      renderMixer(modAct);
+    });
+  });
+
+  renderGraficosMixer(planExport, capMax);
+  renderMezcladora(modelo);
+}
+
+function renderGraficosMixer(planExport, capMax){
+  if(typeof Chart === 'undefined') return;
+  destroyChart('cargaMixer');
+  destroyChart('ocupacionMixer');
+
+  // 1. Carga kg TC por turno por ingrediente (agregado de los corrales visibles)
+  const ingTurnoMap = new Map();
+  planExport.forEach(p => {
+    p.pasos.forEach(step => {
+      step.items.forEach(it => {
+        ingTurnoMap.set(it.nombre, (ingTurnoMap.get(it.nombre) || 0) + (it.kgTC / p.turnos));
+      });
+    });
+  });
+
+  const ctx1 = $('chartCargaMixer')?.getContext('2d');
+  if(ctx1){
+    const labels1 = ingTurnoMap.size ? Array.from(ingTurnoMap.keys()) : ['Sin carga'];
+    const vals1 = ingTurnoMap.size ? Array.from(ingTurnoMap.values()).map(v => Math.round(v)) : [0];
+    chartsRegistry.cargaMixer = new Chart(ctx1, {
+      type: 'bar',
+      data: {
+        labels: labels1,
+        datasets: [{ label: 'kg TC / Turno', data: vals1, backgroundColor: '#2F6B4F', borderRadius: 4 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+  }
+
+  // 2. Ocupación % del mixer por bachada de cada corral
+  const ctx2 = $('chartOcupacionMixer')?.getContext('2d');
+  if(ctx2){
+    const labels2 = planExport.length ? planExport.map(p => p.corral) : ['Sin corrales'];
+    const vals2 = planExport.length && capMax > 0 ? planExport.map(p => Math.round((p.kgPorBachada / capMax) * 100)) : [0];
+    chartsRegistry.ocupacionMixer = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: labels2,
+        datasets: [{
+          label: '% Ocupación Mixer por Bachada',
+          data: vals2,
+          backgroundColor: vals2.map(v => v < 35 ? '#8A6D35' : (v > 95 ? '#9B4A4A' : '#5B7C99')),
+          borderRadius: 4
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 110 } } }
+    });
+  }
+}
+
+/* ============================================================
+   EXPORTAR PLANILLA AL MIXERO (WHATSAPP / PDF)
+   ============================================================ */
+function generarTextoWhatsAppMixer(){
+  const p = ultimoPlanMixerGenerado;
+  if(!p || !p.corrales.length) return 'Sin planilla de carga activa.';
+  const { est } = leerM1();
+  const estNombre = est ? (est.name || est.nombre || 'Establecimiento') : 'Establecimiento';
+
+  const lines = [];
+  lines.push(`*PLANILLA DE CARGA MIXER — GestionGanaderaEM*`);
+  lines.push(`📍 *${estNombre}* | 📅 ${p.fecha}`);
+  lines.push(`🚜 Mixer: ${p.capUtil > 0 ? fmt(p.capMax,0) + ' kg TC (útil ' + fmt(p.capUtil,0) + ' kg)' : 'capacidad sin cargar'} | Turnos: ${p.turnos}/día`);
+  lines.push(`----------------------------------------`);
+
+  p.corrales.forEach(c => {
+    lines.push(`\n🐄 *${c.corral}* (${c.cabezas} cab.)`);
+    lines.push(`• Total día: *${fmt(c.corralTCDia,0)} kg TC* (${fmt(c.corralMSDia,0)} kg MS)`);
+    lines.push(p.capUtil > 0 ? `• Por turno: *${c.bachadasPorTurno} bachada(s) de ${fmt(c.kgPorBachada,0)} kg TC*` : `• Por turno: *${fmt(c.kgPorBachada,0)} kg TC* (sin dividir en bachadas: falta la capacidad del mixer)`);
+    lines.push(p.capUtil > 0 ? `*Orden de carga (en kg TC por bachada):*` : `*Orden de carga (en kg TC de todo el turno):*`);
+    c.pasos.forEach(step => {
+      step.items.forEach(it => {
+        const kgBach = (it.kgTC / c.turnos) / c.bachadasPorTurno;
+        lines.push(`  ${step.paso}° ${it.nombre} (${fmt(it.msTrabajo,1)}% MS): *${fmt(kgBach,0)} kg TC*`);
+      });
+    });
+  });
+
+  textoMezcladora().forEach(t => lines.push(t));
+
+  if(p.notaOp){
+    lines.push(`\n📝 *Nota:* ${p.notaOp}`);
+  }
+  return lines.join('\n');
+}
+
+function abrirModalWhatsAppMixer(){
+  const txt = generarTextoWhatsAppMixer();
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  const box = document.createElement('div');
+  box.className = 'modal-box';
+  box.innerHTML = `
+    <h3 style="margin:0 0 10px">📲 Instrucciones al Mixero (WhatsApp)</h3>
+    <div class="wpp-preview" id="wppTextPreview">${esc(txt)}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button type="button" class="secondary" id="btnCerrarWpp">Cerrar</button>
+      <button type="button" class="blue" id="btnCopiarWpp">📋 Copiar texto</button>
+      <a class="badge ok" style="padding:9px 14px;text-decoration:none;font-size:13px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Abrir WhatsApp</a>
+    </div>
+  `;
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  box.querySelector('#btnCerrarWpp').onclick = () => document.body.removeChild(ov);
+  box.querySelector('#btnCopiarWpp').onclick = async () => {
+    try{
+      await navigator.clipboard.writeText(txt);
+      box.querySelector('#btnCopiarWpp').textContent = '✅ Copiado';
+    }catch(_){}
+  };
+}
+
+/* ============================================================
+   EVENTOS Y SINCRONIZACIÓN
+   ============================================================ */
+function renderTodo(){
+  renderTopbar();
+  const modelo = construirModeloIntegrado();
+  const { est } = leerM1();
+  const estNombre = est ? (est.name || est.nombre || 'Establecimiento') : 'Sin establecimiento en Campo';
+
+  const corralesReales = modelo.corrales.filter(c => c.id !== 'sin_corrales');
+  const totalCabezas = corralesReales.reduce((s,c)=>s+c.cabezas, 0);
+
+  $('avisoContextoBox').innerHTML = '';
+  renderVistaCorral(modelo);
+  renderStockGlobal(modelo);
+  renderMixer(modelo);
+}
+
+$('selCorral')?.addEventListener('change', e => {
+  stateM6.corralSeleccionadoId = e.target.value;
+  saveStateM6();
+  renderTodo();
+});
+
+$('selCorralMixer')?.addEventListener('change', e => {
+  stateM6.corralSeleccionadoId = e.target.value;
+  stateM6.verTodosMixers = false;
+  saveStateM6();
+  renderTodo();
+});
+
+$('btnToggleVistaMixer')?.addEventListener('click', () => {
+  stateM6.verTodosMixers = !stateM6.verTodosMixers;
+  saveStateM6();
+  const modAct = construirModeloIntegrado();
+  renderMixer(modAct);
+});
+
+// Selección rápida de Score de Comedero
+document.querySelectorAll('#scoreSelectorGrid .score-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const sc = btn.dataset.score;
+    $('opScoreComedero').value = sc;
+    pintarBotonesScore(sc);
+    const info = SCORE_INFO[sc];
+    const modelo = construirModeloIntegrado();
+    const corral = modelo.corrales.find(c => c.id === stateM6.corralSeleccionadoId) || modelo.corrales[0];
+    leerInputsOperativosEnMemoria(corral.id);
+    const modAct = construirModeloIntegrado();
+    const corAct = modAct.corrales.find(c => c.id === corral.id) || modAct.corrales[0];
+    actualizarCalculosYGraficosCorral(corAct, modAct);
+  });
+});
+
+// Auto-guardar cambios operativos por corral
+[
+  'opAjusteOfertaPct','opPctRechazo','opFactorExterno','opObsCorral',
+  'opScoreBosta','opPctRumia','opSaludRuminal','opFrenteMetros','opCompetencia','opEstadoComedero',
+  'psEntSup','psEntMed','psEntInf','psEntFon','psPostSup','psPostMed','psPostInf','psPostFon'
+].forEach(id => {
+  const handler = () => {
+    const modelo = construirModeloIntegrado();
+    const corral = modelo.corrales.find(c => c.id === stateM6.corralSeleccionadoId) || modelo.corrales[0];
+    leerInputsOperativosEnMemoria(corral.id);
+    const modAct = construirModeloIntegrado();
+    const corAct = modAct.corrales.find(c => c.id === corral.id) || modAct.corrales[0];
+    actualizarCalculosYGraficosCorral(corAct, modAct);
+    renderMixer(modAct);
+  };
+  $(id)?.addEventListener('input', handler);
+  $(id)?.addEventListener('change', handler);
+});
+
+window.toggleTomarAlertaComederoMixer = function(corralId){
+  if(!stateM6.alertasComederoAplicadas) stateM6.alertasComederoAplicadas = {};
+  stateM6.alertasComederoAplicadas[corralId] = !stateM6.alertasComederoAplicadas[corralId];
+  saveStateM6();
+  renderTodo();
+};
+
+// Inputs del Mixer
+['mixCapacidadKg','mixLlenadoPct','mixTurnosDia','mixAjusteManual','mixAlcanceClima','mixRecursoPuntual','mixCargadoReal','mixTiempoMin','mixEstadoMecanico','mixNotaOp'].forEach(id => {
+  const handler = () => {
+    stateM6.mixerConfig = Object.assign({}, stateM6.mixerConfig, {
+      capacidadKg: $('mixCapacidadKg').value,
+      llenadoPct: num($('mixLlenadoPct').value, 90),
+      turnosDia: num($('mixTurnosDia').value, 2),
+      ajusteManual: num($('mixAjusteManual').value, 0),
+      alcanceClima: $('mixAlcanceClima') ? $('mixAlcanceClima').value : 'silos_y_pasturas',
+      recursoPuntual: $('mixRecursoPuntual') ? $('mixRecursoPuntual').value : '',
+      cargadoReal: $('mixCargadoReal').value,
+      tiempoMin: $('mixTiempoMin').value,
+      estadoMecanico: $('mixEstadoMecanico').value,
+      notaOp: $('mixNotaOp').value
+    });
+    saveStateM6();
+    const modAct = construirModeloIntegrado();
+    renderMixer(modAct);
+    renderStockGlobal(modAct);
+  };
+  $(id)?.addEventListener('input', handler);
+  $(id)?.addEventListener('change', handler);
+});
+
+$("mixEstimarPastura")?.addEventListener("change", e => {
+  stateM6.mixerConfig.sinEstimarPastura = !e.target.checked;
+  saveStateM6();
+  renderTodo();
+});
+GGLluvia.actualizar().then(hay => { if(hay) renderTodo(); });
+
+// Calculadora directa de % MS medida en silo/reserva
+$('btnAplicarCalcMs')?.addEventListener('click', () => {
+  const key = $('calcMsInsumo')?.value;
+  const hum = num($('calcMsHum')?.value, 0);
+  const seco = num($('calcMsSeco')?.value, 0);
+  if(!key || hum <= 0 || seco <= 0 || seco > hum){
+    $('resCalcMsSilo').innerHTML = '<span style="color:var(--danger)">Verificá peso húmedo y peso seco (seco ≤ húmedo).</span>';
+    return;
+  }
+  const msReal = Number(((seco / hum) * 100).toFixed(1));
+  stateM6.msOverridePorInsumo[key] = msReal;
+  saveStateM6();
+  $('resCalcMsSilo').innerHTML = `✅ % MS calculado: <b>${fmt(msReal,1)}%</b> — aplicado a la planilla del mixer.`;
+  const modAct = construirModeloIntegrado();
+  renderMixer(modAct);
+});
+
+$('btnResetMsMedidos')?.addEventListener('click', () => {
+  stateM6.msOverridePorInsumo = {};
+  stateM6.mixerConfig.ajusteManual = 0;
+  saveStateM6();
+  const modAct = construirModeloIntegrado();
+  renderMixer(modAct);
+});
+
+$('btnExportarWppMixer')?.addEventListener('click', abrirModalWhatsAppMixer);
+$('btnImprimirPdfMixer')?.addEventListener('click', () => window.print());
+
+$('btnLimpiarOperativaCorral')?.addEventListener('click', async () => {
+  if(await agroConfirm('¿Limpiar los datos operativos de este corral?')){
+    // Lo pesado en otras visitas se conserva
+    const opAct = getOperativaCorral(stateM6.corralSeleccionadoId), entregas = Object.assign({}, opAct.entregas);
+    delete entregas[getFechaVisita()];
+    stateM6.operativaPorCorral[stateM6.corralSeleccionadoId] = { entregas, fecha: opAct.fecha, porFecha: opAct.porFecha };
+    saveStateM6();
+    renderTodo();
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if(!localStorage.getItem(FECHA_GLOBAL_KEY)){
+    localStorage.setItem(FECHA_GLOBAL_KEY, hoyISO());
+  }
+  renderTodo();
+});
+
+window.addEventListener('storage', e => {
+  if([
+    FECHA_GLOBAL_KEY, STORAGE_M1, CTX_KEY, STORAGE_M2, INFORME_M2,
+    CLAVES.FORRAJE_STOCKS, CLAVES.FORRAJE_V23, CLAVES.FORRAJE,
+    CLAVES.RODEO, CLAVES.NUTRICION, CLAVES.NUTRICION_PUENTE
+  ].includes(e.key)){
+    renderTodo();
+  }
+});
+</script>
+</body>
+</html>

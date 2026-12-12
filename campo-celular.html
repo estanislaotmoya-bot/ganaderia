@@ -1,0 +1,364 @@
+﻿<!DOCTYPE html>
+<html lang="es" data-solo>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2B3E50">
+<title>Cargar en el campo — GestionGanaderaEM</title>
+<link rel="icon" href="comun/logo-cabeza.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="comun/logo-cabeza.png">
+<link rel="stylesheet" href="comun/base.css">
+<style>
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--text,#1F2925);line-height:1.4;background:var(--bg,#F4F3EF);font-size:16px;-webkit-tap-highlight-color:transparent}
+.cel{max-width:560px;margin:0 auto;padding:12px 14px 90px}
+.cab{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cab img{width:34px;height:34px}
+.cab h1{font-size:18px;margin:0;flex:1}
+.cab a{font-size:13px;color:var(--text-muted)}
+.caja{background:var(--bg-card,#fff);border:1px solid var(--border,#DDD);border-radius:12px;padding:14px;margin-bottom:12px}
+.caja h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--text-muted);margin:10px 0 4px}
+input,select,textarea{width:100%;box-sizing:border-box;font-size:17px;padding:11px 12px;border:1px solid var(--border-hi,#BBB);border-radius:9px;background:#fff;font-family:inherit}
+textarea{min-height:84px;resize:vertical}
+.grande{display:block;width:100%;font-size:17px;padding:15px;border-radius:11px;margin:8px 0;border:0;background:var(--green,#2E5E4E);color:#fff;font-weight:600;font-family:inherit}
+.grande.claro{background:var(--bg-card,#fff);color:var(--text,#222);border:1px solid var(--border-hi,#BBB)}
+.grande:disabled{opacity:.5}
+.fila{display:flex;gap:8px}.fila>*{flex:1}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tipos button{font-size:15px;padding:13px 8px;border-radius:10px;border:1px solid var(--border-hi,#BBB);background:#fff;font-family:inherit}
+.tipos button.si{background:var(--green,#2E5E4E);color:#fff;border-color:transparent}
+.chico{font-size:13px;color:var(--text-muted)}
+.fotos{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fotos img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--border,#DDD)}
+.reg{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border,#DDD)}
+.reg:first-child{border-top:0}
+.reg img{width:58px;height:58px;object-fit:cover;border-radius:8px}
+.reg div{flex:1;font-size:14px}
+.reg button{font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-hi,#BBB);background:#fff}
+.estado{font-size:14px;padding:9px 11px;border-radius:9px;background:var(--bg-alt,#EEE);margin-top:8px}
+.grabando{background:#9B2C2C!important;color:#fff!important}
+svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:10px;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="cel">
+  <div class="cab">
+    <img src="comun/logo-cabeza.png" alt="">
+    <h1>Cargar en el campo</h1>
+    <a href="app.html">Ir a la aplicación</a>
+  </div>
+
+  <div class="caja">
+    <label for="campo" style="margin-top:0">Campo</label>
+    <select id="campo"></select>
+    <input id="campoOtro" placeholder="Nombre del campo" hidden>
+    <div class="chico" id="campoNota" style="margin-top:6px"></div>
+  </div>
+
+  <!-- Inicio -->
+  <section id="vInicio">
+    <button class="grande" data-ir="vMuestra">Nueva muestra</button>
+    <button class="grande" data-ir="vPotrero">Dibujar potrero con GPS</button>
+    <button class="grande claro" data-ir="vLista" id="btnLista">Lo cargado</button>
+    <button class="grande claro" data-ir="vPasar">Pasar a la notebook</button>
+    <p class="chico">Funciona sin señal: todo queda guardado en este celular hasta que lo pases a la notebook.</p>
+  </section>
+
+  <!-- Muestra -->
+  <section id="vMuestra" hidden>
+    <div class="caja">
+      <h2>¿Qué vas a cargar?</h2>
+      <div class="tipos" id="tipos"></div>
+    </div>
+    <div class="caja" id="formMuestra" hidden>
+      <label for="mLugar" id="mLugarEt" style="margin-top:0">Lugar</label>
+      <input id="mLugar" list="lugares" autocomplete="off">
+      <datalist id="lugares"></datalist>
+      <div id="mCampos"></div>
+      <label for="mTexto">Observación (escribí o dictá)</label>
+      <textarea id="mTexto"></textarea>
+      <div class="fila">
+        <button class="grande claro" id="btnDictar" type="button">Dictar</button>
+        <button class="grande claro" id="btnAudio" type="button">Grabar audio</button>
+      </div>
+      <div class="chico" id="audioNota"></div>
+      <label class="grande claro" style="text-align:center;color:var(--text,#222);margin-top:4px">Sacar foto
+        <input type="file" accept="image/*" capture="environment" id="mFoto" hidden multiple>
+      </label>
+      <div class="fotos" id="mFotos"></div>
+      <div class="estado" id="mGps">Buscando dónde estás…</div>
+      <button class="grande" id="btnGuardar" type="button">Guardar muestra</button>
+      <button class="grande claro" data-ir="vInicio" type="button">Cancelar</button>
+    </div>
+  </section>
+
+  <!-- Potrero -->
+  <section id="vPotrero" hidden>
+    <div class="caja">
+      <h2>Dibujar potrero con GPS</h2>
+      <label for="pNombre" style="margin-top:0">Nombre del potrero</label>
+      <input id="pNombre" placeholder="Ej.: Potrero 3">
+      <p class="chico">Recorré el borde caminando o en la camioneta. El celular marca un punto cada 10 metros. También podés parar en cada esquina y tocar "Marcar esquina".</p>
+      <div class="fila">
+        <button class="grande" id="btnCaminar" type="button">Empezar a recorrer</button>
+        <button class="grande claro" id="btnEsquina" type="button">Marcar esquina</button>
+      </div>
+      <button class="grande claro" id="btnDeshacer" type="button">Borrar el último punto</button>
+      <div class="estado" id="pEstado">0 puntos.</div>
+      <svg class="boceto" id="pBoceto" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"></svg>
+      <button class="grande" id="btnPotrero" type="button" disabled>Terminar y guardar</button>
+      <button class="grande claro" id="btnPotreroCancelar" type="button">Cancelar</button>
+    </div>
+  </section>
+
+  <!-- Lista -->
+  <section id="vLista" hidden>
+    <div class="caja">
+      <h2>Lo cargado en este celular</h2>
+      <div id="lista"></div>
+    </div>
+    <button class="grande claro" data-ir="vInicio">Volver</button>
+  </section>
+
+  <!-- Pasar -->
+  <section id="vPasar" hidden>
+    <div class="caja">
+      <h2>Pasar a la notebook</h2>
+      <p class="chico" id="pasarNota"></p>
+      <button class="grande" id="btnEnviar" type="button">Enviar el archivo</button>
+      <button class="grande claro" id="btnBajar" type="button">Guardar el archivo en el celular</button>
+      <p class="chico">En la notebook: Campo, "Lo cargado con el celular", botón "Traer archivo del celular". Lo que ya pasaste no se repite.</p>
+      <button class="grande claro" id="btnLimpiar" type="button">Borrar del celular lo ya pasado</button>
+    </div>
+    <button class="grande claro" data-ir="vInicio">Volver</button>
+  </section>
+</div>
+
+<script src="comun/base.js"></script>
+<script src="comun/celular-datos.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hoyTexto = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const avisar = m => alert(m);
+
+// ---------- Campo ----------
+const m1 = GG.leer(CLAVES.CAMPO) || {}, campos = Array.isArray(m1.establishments) ? m1.establishments : [];
+const ULTIMO = 'gg_celular_campo';
+function armarCampos(){
+  const s = $('campo'), ult = localStorage.getItem(ULTIMO);
+  s.innerHTML = campos.map(e => `<option value="${esc(e.id)}">${esc(e.name || 'Campo')}</option>`).join('') + '<option value="__otro">Otro campo (escribir el nombre)</option>';
+  s.value = campos.some(e => e.id === ult) ? ult : (campos[0] ? campos[0].id : '__otro');
+  cambioCampo();
+}
+function cambioCampo(){
+  const otro = $('campo').value === '__otro';
+  $('campoOtro').hidden = !otro;
+  $('campoNota').textContent = campos.length ? '' : 'Este celular todavía no tiene los campos de la notebook. Escribí el nombre; al pasarlo, en la notebook elegís a qué campo va.';
+  if(!otro) localStorage.setItem(ULTIMO, $('campo').value);
+  armarLugares();
+}
+function campoElegido(){
+  const v = $('campo').value;
+  if(v === '__otro') return { estId: null, estNombre: $('campoOtro').value.trim() || 'Sin nombre' };
+  const e = campos.find(x => x.id === v);
+  return { estId: v, estNombre: e ? e.name : '' };
+}
+function armarLugares(){
+  const { estId } = campoElegido();
+  const lotes = (m1.lots || []).filter(l => l.establishmentId === estId).map(l => l.name).filter(Boolean);
+  $('lugares').innerHTML = [...new Set(lotes)].map(n => `<option value="${esc(n)}">`).join('');
+}
+$('campo').onchange = cambioCampo;
+
+// ---------- Pantallas ----------
+function ir(id){
+  ['vInicio', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'].forEach(v => $(v).hidden = v !== id);
+  if(id === 'vMuestra') empezarMuestra();
+  if(id === 'vLista') dibujarLista();
+  if(id === 'vPasar') prepararPasar();
+  if(id === 'vInicio') contar();
+  scrollTo(0, 0);
+}
+document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
+async function contar(){
+  const l = await GGCelular.todos(), nuevos = l.filter(r => !r.exportado).length;
+  $('btnLista').textContent = 'Lo cargado (' + l.length + (nuevos ? ', ' + nuevos + ' sin pasar' : '') + ')';
+}
+
+// ---------- GPS ----------
+const gpsOk = 'geolocation' in navigator;
+function dondeEstoy(){
+  return new Promise(ok => {
+    if(!gpsOk) return ok(null);
+    navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude, prec: Math.round(p.coords.accuracy) }),
+      () => ok(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+  });
+}
+
+// ---------- Muestra ----------
+let tipo = null, fotos = [], audio = null, lugarGps = null;
+$('tipos').innerHTML = Object.entries(GGCelular.TIPOS).map(([k, t]) => `<button type="button" data-tipo="${k}">${esc(t.nombre)}</button>`).join('');
+$('tipos').querySelectorAll('button').forEach(b => b.onclick = () => elegirTipo(b.dataset.tipo));
+function empezarMuestra(){
+  tipo = null; fotos = []; audio = null; lugarGps = null;
+  $('formMuestra').hidden = true;
+  $('tipos').querySelectorAll('button').forEach(b => b.classList.remove('si'));
+  $('mTexto').value = ''; $('mLugar').value = ''; $('mFotos').innerHTML = ''; $('audioNota').textContent = '';
+  $('mGps').textContent = gpsOk ? 'Buscando dónde estás…' : 'Este celular no da la ubicación.';
+  dondeEstoy().then(g => { lugarGps = g; $('mGps').textContent = g ? 'Lugar marcado (precisión ' + g.prec + ' m).' : 'Sin ubicación: se guarda igual, sin el punto en el mapa.'; });
+}
+function elegirTipo(k){
+  tipo = k;
+  const t = GGCelular.TIPOS[k];
+  $('tipos').querySelectorAll('button').forEach(b => b.classList.toggle('si', b.dataset.tipo === k));
+  $('mLugarEt').textContent = t.lugar;
+  $('mCampos').innerHTML = t.campos.map(([c, n, f]) => `<label for="c_${c}">${esc(n)}</label><input id="c_${c}" ${f === 'num' ? 'inputmode="decimal"' : ''}>`).join('');
+  $('formMuestra').hidden = false;
+  $('mLugar').focus();
+}
+$('mFoto').onchange = async e => {
+  for(const f of e.target.files){
+    try { const d = await GGCelular.achicarFoto(f); fotos.push(d); $('mFotos').insertAdjacentHTML('beforeend', `<img src="${d}" alt="">`); }
+    catch(_){ avisar('No se pudo leer una foto.'); }
+  }
+  e.target.value = '';
+};
+
+// Dictado: si el celular convierte la voz en texto, se escribe en la observación
+const Reconocer = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(!Reconocer) $('btnDictar').hidden = true;
+$('btnDictar').onclick = () => {
+  const r = new Reconocer(); r.lang = 'es-AR'; r.interimResults = false;
+  const b = $('btnDictar'); b.classList.add('grabando'); b.textContent = 'Escuchando…';
+  r.onresult = ev => { const t = [...ev.results].map(x => x[0].transcript).join(' '); $('mTexto').value = ($('mTexto').value + ' ' + t).trim(); };
+  r.onerror = ev => { if(ev.error === 'network') avisar('Para pasar la voz a texto este celular necesita señal. Usá "Grabar audio" o el micrófono del teclado.'); };
+  r.onend = () => { b.classList.remove('grabando'); b.textContent = 'Dictar'; };
+  r.start();
+};
+// Audio: se guarda tal cual, para escucharlo en la notebook
+let grabador = null, trozos = [];
+if(!window.MediaRecorder || !navigator.mediaDevices) $('btnAudio').hidden = true;
+$('btnAudio').onclick = async () => {
+  const b = $('btnAudio');
+  if(grabador){ grabador.stop(); return; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+    trozos = []; grabador = new MediaRecorder(st);
+    grabador.ondataavailable = e => trozos.push(e.data);
+    grabador.onstop = async () => {
+      st.getTracks().forEach(t => t.stop());
+      audio = await GGCelular.aTexto(new Blob(trozos, { type: grabador.mimeType || 'audio/webm' }));
+      grabador = null; b.classList.remove('grabando'); b.textContent = 'Grabar otro audio';
+      $('audioNota').textContent = 'Audio guardado.';
+    };
+    grabador.start(); b.classList.add('grabando'); b.textContent = 'Parar audio';
+  } catch(_){ avisar('El celular no dejó usar el micrófono.'); }
+};
+$('btnGuardar').onclick = async () => {
+  if(!tipo) return;
+  const t = GGCelular.TIPOS[tipo], valores = {};
+  t.campos.forEach(([c, , f]) => { const v = $('c_' + c).value.trim(); if(v !== '') valores[c] = f === 'num' ? Number(v.replace(',', '.')) : v; });
+  for(const [c, n, f] of t.campos) if(f === 'num' && c in valores && !isFinite(valores[c])){ avisar('Revisá "' + n + '": no es un número.'); return; }
+  const texto = $('mTexto').value.trim(), lugar = $('mLugar').value.trim();
+  if(!Object.keys(valores).length && !texto && !fotos.length && !audio){ avisar('La muestra está vacía: cargá un dato, una observación, una foto o un audio.'); return; }
+  const ahora = new Date();
+  try {
+    await GGCelular.guardar(Object.assign(campoElegido(), { id: GGCelular.nuevoId(), tipo, lugar, valores, texto, fotos, audio, gps: lugarGps, fecha: hoyTexto(), hora: ahora.toTimeString().slice(0, 5), creado: ahora.toISOString() }));
+  } catch(_){ avisar('No se pudo guardar: el celular no tiene lugar. Pasá lo cargado a la notebook y borralo del celular.'); return; }
+  ir('vInicio');
+};
+
+// ---------- Potrero con GPS ----------
+let puntos = [], siguiendo = null;
+function dibujarPotrero(){
+  const ha = GGCelular.hectareas(puntos);
+  let per = 0; for(let i = 1; i < puntos.length; i++) per += GGCelular.metros(puntos[i - 1], puntos[i]);
+  if(puntos.length > 2) per += GGCelular.metros(puntos[puntos.length - 1], puntos[0]);
+  $('pEstado').textContent = puntos.length + ' puntos' + (puntos.length > 2 ? ' · ' + ha.toFixed(2).replace('.', ',') + ' ha · borde ' + Math.round(per) + ' m' : '') + (siguiendo ? ' · recorriendo…' : '');
+  $('btnPotrero').disabled = puntos.length < 3;
+  if(!puntos.length){ $('pBoceto').innerHTML = ''; return; }
+  const la = puntos.map(p => p[0]), lo = puntos.map(p => p[1]), k = Math.cos(la[0] * Math.PI / 180);
+  const x0 = Math.min(...lo) * k, y1 = Math.max(...la), w = Math.max(Math.max(...lo) * k - x0, Math.max(...la) - Math.min(...la), 1e-6);
+  const xy = puntos.map(p => [5 + (p[1] * k - x0) / w * 90, 5 + (y1 - p[0]) / w * 90]);
+  $('pBoceto').innerHTML = `<polygon points="${xy.map(p => p.join(',')).join(' ')}" fill="rgba(46,94,78,.25)" stroke="#2E5E4E" stroke-width="1"/>` + xy.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="1.2" fill="#2E5E4E"/>`).join('');
+}
+function agregar(lat, lon){ puntos.push([lat, lon]); dibujarPotrero(); }
+$('btnCaminar').onclick = () => {
+  if(!gpsOk) return avisar('Este celular no da la ubicación.');
+  if(siguiendo !== null){ navigator.geolocation.clearWatch(siguiendo); siguiendo = null; $('btnCaminar').textContent = 'Seguir recorriendo'; dibujarPotrero(); return; }
+  siguiendo = navigator.geolocation.watchPosition(p => {
+    if(p.coords.accuracy > 25) { $('pEstado').textContent = 'Esperando mejor señal de GPS (precisión ' + Math.round(p.coords.accuracy) + ' m)…'; return; }
+    const n = [p.coords.latitude, p.coords.longitude];
+    if(!puntos.length || GGCelular.metros(puntos[puntos.length - 1], n) >= 10) agregar(n[0], n[1]);
+  }, () => avisar('No se pudo leer el GPS. Revisá que la ubicación esté prendida.'), { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  $('btnCaminar').textContent = 'Pausar'; dibujarPotrero();
+};
+$('btnEsquina').onclick = async () => {
+  $('pEstado').textContent = 'Leyendo el GPS…';
+  const g = await dondeEstoy();
+  if(!g) return avisar('No se pudo leer el GPS.');
+  if(g.prec > 30) avisar('La precisión es baja (' + g.prec + ' m). El punto se marcó igual.');
+  agregar(g.lat, g.lon);
+};
+$('btnDeshacer').onclick = () => { puntos.pop(); dibujarPotrero(); };
+function salirPotrero(){ if(siguiendo !== null) navigator.geolocation.clearWatch(siguiendo); siguiendo = null; puntos = []; $('btnCaminar').textContent = 'Empezar a recorrer'; $('pNombre').value = ''; dibujarPotrero(); ir('vInicio'); }
+$('btnPotreroCancelar').onclick = () => { if(!puntos.length || confirm('¿Descartar el potrero dibujado?')) salirPotrero(); };
+$('btnPotrero').onclick = async () => {
+  const nombre = $('pNombre').value.trim();
+  if(!nombre){ avisar('Poné el nombre del potrero.'); $('pNombre').focus(); return; }
+  const ahora = new Date();
+  await GGCelular.guardar(Object.assign(campoElegido(), { id: GGCelular.nuevoId(), tipo: 'potrero', lugar: nombre, puntos: puntos.slice(), ha: Math.round(GGCelular.hectareas(puntos) * 100) / 100, valores: {}, texto: '', fotos: [], fecha: hoyTexto(), hora: ahora.toTimeString().slice(0, 5), creado: ahora.toISOString() }));
+  salirPotrero();
+};
+
+// ---------- Lista ----------
+const nombreTipo = r => r.tipo === 'potrero' ? 'Potrero (GPS)' : (GGCelular.TIPOS[r.tipo] || {}).nombre || r.tipo;
+function resumen(r){
+  if(r.tipo === 'potrero') return String(r.ha).replace('.', ',') + ' ha, ' + r.puntos.length + ' puntos';
+  const t = GGCelular.TIPOS[r.tipo] || { campos: [] };
+  return t.campos.filter(([c]) => c in (r.valores || {})).map(([c, n]) => n.replace(/ \(.*\)/, '') + ': ' + String(r.valores[c]).replace('.', ',')).join(' · ');
+}
+async function dibujarLista(){
+  const l = await GGCelular.todos();
+  $('lista').innerHTML = l.length ? l.map(r => `<div class="reg">${r.fotos && r.fotos[0] ? `<img src="${r.fotos[0]}" alt="">` : ''}
+    <div><b>${esc(nombreTipo(r))}</b>${r.lugar ? ' · ' + esc(r.lugar) : ''}<br><span class="chico">${esc(r.estNombre)} · ${r.fecha.split('-').reverse().join('/')} ${esc(r.hora)}${r.exportado ? ' · pasado' : ''}${r.audio ? ' · con audio' : ''}</span>
+    ${resumen(r) ? '<br>' + esc(resumen(r)) : ''}${r.texto ? '<br><i>' + esc(r.texto) + '</i>' : ''}</div>
+    <button data-borrar="${esc(r.id)}">Borrar</button></div>`).join('') : '<p class="chico">Todavía no cargaste nada.</p>';
+  $('lista').querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => { if(confirm('¿Borrar esta carga del celular?')){ await GGCelular.borrar(b.dataset.borrar); dibujarLista(); } });
+}
+
+// ---------- Pasar a la notebook ----------
+async function prepararPasar(){
+  const l = await GGCelular.todos(), n = l.filter(r => !r.exportado).length;
+  $('pasarNota').textContent = n ? 'Hay ' + n + ' cargas sin pasar.' : 'Todo lo cargado ya se pasó. Podés mandar el archivo igual: en la notebook no se repite.';
+  $('btnEnviar').hidden = !(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.json', { type: 'application/json' })] }));
+}
+async function armarArchivo(){
+  const obj = await GGCelular.exportar(false);
+  const nombre = 'celular-' + hoyTexto() + '-' + new Date().toTimeString().slice(0, 5).replace(':', '') + '.json';
+  return { obj, archivo: new File([JSON.stringify(obj)], nombre, { type: 'application/json' }) };
+}
+$('btnEnviar').onclick = async () => {
+  const { obj, archivo } = await armarArchivo();
+  try { await navigator.share({ files: [archivo], title: 'Datos del campo' }); await GGCelular.marcarExportados(obj.registros.map(r => r.id)); prepararPasar(); }
+  catch(e){ if(e.name !== 'AbortError') avisar('No se pudo enviar. Probá con "Guardar el archivo en el celular".'); }
+};
+$('btnBajar').onclick = async () => {
+  const { obj, archivo } = await armarArchivo();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(archivo); a.download = archivo.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  await GGCelular.marcarExportados(obj.registros.map(r => r.id)); prepararPasar();
+};
+$('btnLimpiar').onclick = async () => {
+  const ya = (await GGCelular.todos()).filter(r => r.exportado);
+  if(!ya.length) return avisar('No hay nada pasado para borrar.');
+  if(!confirm('¿Borrar del celular ' + ya.length + ' cargas ya pasadas? Revisá antes que estén en la notebook.')) return;
+  for(const r of ya) await GGCelular.borrar(r.id);
+  prepararPasar();
+};
+
+armarCampos(); contar();
+</script>
+</body>
+</html>

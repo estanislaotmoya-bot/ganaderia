@@ -1,0 +1,103 @@
+/* GestionGanaderaEM — menú lateral común a todas las pantallas */
+aside.sidebar.gg-menu{background:#1F3A2E;color:#E0E5E1;display:flex;flex-direction:column;overflow-y:auto}
+.gg-menu a.sidebar-brand{padding:18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.08);text-decoration:none}
+.gg-menu .sidebar-brand .brand-logo{width:58px;height:58px;flex-shrink:0;display:block;border:0;border-radius:50%}
+.gg-menu .sidebar-brand h1{margin:0;font-size:14px;font-weight:700;color:#FFF;line-height:1.2}
+.gg-menu .sidebar-brand small{display:block;font-size:11px;color:#94A39A;margin-top:3px;font-weight:500}
+.gg-menu .sidebar-nav{flex:1;padding:14px 12px}
+.gg-menu .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:#E0E5E1;text-decoration:none;font-size:13px;margin-bottom:2px}
+.gg-menu .nav-item:hover{background:#2A4B3D}
+.gg-menu .nav-item.active{background:#2F6B4F;color:#FFF;font-weight:600}
+.gg-menu .nav-icon{font-size:16px;width:20px;text-align:center}
+
+/* Celular: logo chico y menú en una fila que se desliza */
+@media(max-width:700px){
+  aside.sidebar.gg-menu{position:relative;width:100%;height:auto;overflow:visible}
+  .gg-menu a.sidebar-brand{padding:10px 14px}
+  .gg-menu .sidebar-brand .brand-logo{width:40px;height:40px}
+  .gg-menu .sidebar-nav{display:flex;overflow-x:auto;padding:8px 10px;gap:4px}
+  .gg-menu .nav-item{flex:0 0 auto;white-space:nowrap;padding:10px 12px;margin:0}
+  .main .content{max-width:100vw;min-width:0}
+}
+
+/* Informe en pantalla chica (no afecta la impresión) */
+@media screen and (max-width:700px){
+  .main{min-width:0;max-width:100vw}
+  .topbar{height:auto;min-height:56px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+  .topbar-actions{flex-wrap:wrap}
+  .informe-preview .logo{flex-wrap:wrap}
+  .informe-preview table{display:block;overflow-x:auto;max-width:100%}
+}
+/* Pestañas que llevan de Campo a Clima y viceversa */
+a.tab.gg-tab{text-decoration:none;display:inline-block}
+
+/* Barra de arriba: la misma en todas las pantallas (ver comun/arriba.js) */
+.main .topbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;height:auto;min-height:58px;padding:8px 20px}
+.main .topbar-title{font-size:15px;font-weight:600}
+.main .topbar-spacer{flex:1}
+.main .topbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.main .est-selector{display:flex;flex-direction:row;gap:6px;align-items:center}
+.main .est-selector .est-label{margin:0;font-size:11px;color:#5F6B65;text-transform:uppercase;letter-spacing:.5px;font-weight:700;white-space:nowrap}
+.main .est-selector select,.main .est-selector input[type="date"]{width:auto;min-width:130px;height:32px;border:1px solid #E0E5E1;background:#FFF;color:#1F2925;font-family:inherit;padding:6px 10px;font-size:12px;font-weight:400;border-radius:8px}
+.main .est-selector select{min-width:185px}
+html.gg-dentro{scrollbar-gutter:stable}
+.main .topbar-clock{display:block;width:150px;font-size:12px;color:#5F6B65;text-align:right;white-space:nowrap}
+
+/* Dictado por voz y lectura de fotos: ocultos hasta que estén listos */
+.btn-magic,#btnVoz,#btnFoto{display:none!important}
+
+.desglose-bal-box{overflow-x:auto}
+
+/* El mapa queda por debajo de la barra de arriba, el menú y las ventanas */
+.leaflet-container{isolation:isolate;z-index:0}
+
+/* Iconos de línea */
+.gg-menu .nav-icon svg{width:24px;height:24px;display:block}
+.gg-ico{display:inline-block;vertical-align:-.18em;margin-right:.35em}
+.gg-ico svg{width:1.15em;height:1.15em;display:block}
+.gg-ico-tilde{color:#16A34A}.gg-ico-aviso{color:#B7791F}
+button .gg-ico,a .gg-ico{color:inherit}
+.gg-punto{display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-right:.4em}
+#ggPantalla,#ggSistema{background:none;border:0;font-family:inherit;cursor:pointer}
+.gg-zona{margin-top:12px}.gg-zona>summary{cursor:pointer;font-size:13px;font-weight:600}
+
+/* Computadora: barra finita igual en todas las pantallas y contenido más chico */
+@media screen and (min-width:701px){
+  aside.sidebar.gg-menu{width:76px;overflow:hidden auto;scrollbar-width:none}
+  .gg-menu a.sidebar-brand{padding:10px 0;justify-content:center}
+  .gg-menu a.sidebar-brand>div{display:none}
+  .gg-menu .sidebar-brand .brand-logo{width:54px;height:54px}
+  .gg-menu .sidebar-nav{padding:8px 5px}
+  .gg-menu .nav-item{flex-direction:column;gap:3px;padding:8px 2px;margin-bottom:2px;font-size:11px;line-height:1.15;text-align:center;width:100%}
+  .gg-menu .nav-icon{width:auto}
+  #ggPantalla,#ggSistema{width:66px;margin:0 5px 8px;color:#94A39A;font-size:10px}
+  .main{zoom:.88;margin-left:calc(76px / .88);min-height:calc(100vh / .88)}
+  .main .map-box{zoom:calc(1 / .88)} /* el mapa va a tamaño real para que el mouse apunte bien */
+  .main .content{padding:16px 20px;max-width:none}
+  .main .topbar{min-height:50px;height:auto;padding:5px 20px}
+}
+@media(max-width:700px){#ggPantalla{display:none}.gg-menu .nav-icon svg{width:18px;height:18px}}
+
+/* Adentro de app.html la barra está afuera */
+.gg-dentro aside.gg-menu{display:none!important}
+@media screen{.gg-dentro .main{margin-left:0!important}}
+.gg-menu .sidebar-brand .brand-logo{background:#FFF}
+.gg-menu .nav-item.active{box-shadow:inset 3px 0 0 #B08D57}
+
+/* Cada sistema con su color en la barra: tambo verde (arriba), cría azul acero, feedlot gris carbón */
+html.gg-sis-cria aside.sidebar.gg-menu{background:#2B3E50;color:#DDE4EA}
+html.gg-sis-cria .gg-menu .nav-item{color:#DDE4EA}
+html.gg-sis-cria .gg-menu .nav-item:hover{background:#3A5268}
+html.gg-sis-cria .gg-menu .nav-item.active{background:#4A6A85}
+html.gg-sis-cria .gg-menu .sidebar-brand small,html.gg-sis-cria #ggPantalla,html.gg-sis-cria #ggSistema{color:#A3B3C2}
+/* En cría los botones y marcas de cada pantalla toman el azul de la barra (el verde de "bien" no cambia) */
+html.gg-sis-cria{--bg-sidebar:#2B3E50;--green:#4A6A85;--green-hi:#5A7C98;--green-light:#E4EBF1}
+html.gg-sis-feedlot aside.sidebar.gg-menu{background:#262624;color:#E2E1DC}
+html.gg-sis-feedlot .gg-menu .nav-item{color:#E2E1DC}
+html.gg-sis-feedlot .gg-menu .nav-item:hover{background:#35342F}
+html.gg-sis-feedlot .gg-menu .nav-item.active{background:#45443F}
+html.gg-sis-feedlot .gg-menu .sidebar-brand small,html.gg-sis-feedlot #ggPantalla,html.gg-sis-feedlot #ggSistema{color:#A8A69E}
+/* En feedlot los botones y marcas toman el gris de la barra */
+html.gg-sis-feedlot{--bg-sidebar:#262624;--green:#45443F;--green-hi:#57564F;--green-light:#ECEBE7}
+/* Textos que son solo de tambo: no se ven en feedlot ni en cría */
+html.gg-sis-feedlot .gg-solo-tambo,html.gg-sis-cria .gg-solo-tambo{display:none!important}

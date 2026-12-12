@@ -1,0 +1,14 @@
+{
+  "name": "GestionGanaderaEM - Cargar en el campo",
+  "short_name": "Ganadería",
+  "start_url": "campo-celular.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F3EF",
+  "theme_color": "#2B3E50",
+  "lang": "es",
+  "icons": [
+    { "src": "comun/logo-cabeza.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "comun/icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
