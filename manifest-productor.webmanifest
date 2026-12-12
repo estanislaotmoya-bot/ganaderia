@@ -1,0 +1,14 @@
+{
+  "name": "GestionGanaderaEM - Resultados",
+  "short_name": "Resultados",
+  "start_url": "productor.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F3EF",
+  "theme_color": "#1F3A2E",
+  "lang": "es",
+  "icons": [
+    { "src": "comun/logo-cabeza.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "comun/icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

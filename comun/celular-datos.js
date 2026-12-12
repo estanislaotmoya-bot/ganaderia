@@ -35,8 +35,21 @@ const GGCelular = (function(){
     silo:     { nombre: 'Silo', lugar: 'Silo', campos: [['ancho', 'Ancho (m)', 'num'], ['alto', 'Alto (m)', 'num'], ['largo', 'Largo (m)', 'num']] },
     lluvia:   { nombre: 'Lluvia', lugar: 'Pluviómetro', campos: [['mm', 'Milímetros', 'num']] },
     agua:     { nombre: 'Agua', lugar: 'Bebedero o aguada', campos: [['estado', 'Cómo está (limpio, sucio, poca agua…)', 'txt']] },
+    mixer:    { nombre: 'Lo que carga el mixer', lugar: 'Mixer o tanda', campos: [['alimento', 'Alimento', 'txt'], ['kg', 'Kilos cargados', 'num']] },
+    pesada:   { nombre: 'Pesada del corral', lugar: 'Corral', campos: [['cabezas', 'Cabezas pesadas', 'num'], ['kgTotal', 'Kilos totales', 'num'], ['kgCab', 'Peso promedio (kg)', 'num']] },
+    tacto:    { nombre: 'Tacto', lugar: 'Rodeo o lote', campos: [['tactadas', 'Vientres tactados', 'num'], ['prenadas', 'Preñadas', 'num'], ['cabeza', 'Cabeza (preñez temprana)', 'num'], ['cuerpo', 'Cuerpo', 'num'], ['cola', 'Cola', 'num']] },
+    destete:  { nombre: 'Peso al destete', lugar: 'Rodeo o lote', campos: [['terneros', 'Terneros pesados', 'num'], ['kgCab', 'Peso promedio (kg)', 'num']] },
+    aguada:   { nombre: 'Aguada', lugar: 'Aguada o represa', campos: [['estado', 'Cómo está (llena, baja, sucia…)', 'txt']] },
     nota:     { nombre: 'Nota libre', lugar: 'Dónde', campos: [] }
   };
+
+  // Qué se carga en cada módulo de cada sistema ('potrero' = dibujar con GPS)
+  const CARGAS = {
+    tambo:   { inicio: ['potrero', 'lluvia', 'nota'], forraje: ['silo', 'pasto', 'agua', 'nota'], rodeo: ['cc', 'nota'], balance: ['mixer', 'comedero', 'bosta', 'nota'] },
+    feedlot: { inicio: ['potrero', 'lluvia', 'nota'], forraje: ['silo', 'agua', 'nota'], rodeofeed: ['pesada', 'nota'], balance: ['mixer', 'comedero', 'bosta', 'nota'] },
+    cria:    { inicio: ['potrero', 'pasto', 'lluvia', 'nota'], pasturas: ['aguada', 'nota'], rodeocria: ['cc', 'tacto', 'destete', 'nota'] }
+  };
+  const NOMBRE_POTRERO = { tambo: 'Dibujar lote o corral con GPS', feedlot: 'Dibujar corral con GPS', cria: 'Dibujar potrero con GPS' };
 
   // Superficie de un polígono de puntos GPS [lat, lon], en hectáreas (esfera, igual criterio que el mapa de Campo)
   function hectareas(p){
@@ -88,5 +101,5 @@ const GGCelular = (function(){
   }
   const aTexto = blob => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(blob); });
 
-  return { TIPOS, todos, guardar, borrar, nuevoId, hectareas, metros, exportar, marcarExportados, importar, achicarFoto, aTexto };
+  return { TIPOS, CARGAS, NOMBRE_POTRERO, todos, guardar, borrar, nuevoId, hectareas, metros, exportar, marcarExportados, importar, achicarFoto, aTexto };
 })();
