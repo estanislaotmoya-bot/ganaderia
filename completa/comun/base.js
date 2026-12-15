@@ -126,9 +126,11 @@ const GG = {
     const m4 = GG.leer(CLAVES.RODEO), est = GG.establecimiento();
     if(!m4 || typeof m4 !== 'object' || !est) return m4;
     const mio = x => !x.establishmentId || x.establishmentId === est.id, lista = l => Array.isArray(l) ? l : [];
+    // Los corrales de tambo viejos no tienen anotado el campo: en feedlot no se toman (tiene su propio Rodeo)
+    const corralMio = x => GG.campoDeFeedlot(est) ? x.establishmentId === est.id : mio(x);
     const ajenos = new Set(lista(m4.animales).filter(a => !mio(a)).map(a => a.id));
     return Object.assign({}, m4, {
-      corralesNRC: lista(m4.corralesNRC).filter(mio), corrales: lista(m4.corrales).filter(mio),
+      corralesNRC: lista(m4.corralesNRC).filter(mio), corrales: lista(m4.corrales).filter(corralMio),
       animales: lista(m4.animales).filter(mio), registros: lista(m4.registros).filter(r => !ajenos.has(r.animalId))
     });
   },

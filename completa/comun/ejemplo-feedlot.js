@@ -22,8 +22,17 @@
 
     // Rodeo: corrales simulados con ingreso, pesadas, bajas y una salida
     const corrales = GGFeedRodeo.ejemplo();
+    // Plata de cada tropa y precios de venta: inventados
+    const PLATA = { "Corral 1": 4900, "Corral 2": 4700, "Corral 3": 4300, "Corral 4": 4200, "Corral 6": 4100 };
+    corrales.forEach(c => {
+      const gd = monto => ({ monto, unidad: "cabdia" });
+      c.margen = { compra: PLATA[c.nombre], gCompra: 5, pesoSalida: 440, sanidad: gd(60), personal: gd(250), otros: gd(150) };
+      if(c.nombre === "Corral 4") c.margen.pesoSalida = 500;
+      if(c.nombre === "Corral 2") c.margen.parcial = 1800000;
+      if(c.nombre === "Corral 6") Object.assign(c.margen, { pesoSalida: null, venta: 4000, comida: 39000000 });
+    });
     const fr = GG.leer(CLAVES.FEEDLOT_RODEO) || {};
-    fr[EST] = { corrales, elegido: corrales[0].id };
+    fr[EST] = { corrales, elegido: corrales[0].id, venta: { gVenta: 5, desbaste: 4, precios: { Ternero: 4800, Novillito: 4400, Vaquillona: 4200, Novillo: 4100 } } };
     poner(CLAVES.FEEDLOT_RODEO, fr);
 
     // Nutrición: una ración de terminación por corral encerrado (maíz, silo, expeller y núcleo, en kg tal cual)

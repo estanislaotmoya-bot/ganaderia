@@ -3367,6 +3367,12 @@ document.addEventListener('DOMContentLoaded', () => {
   try { renderPruebasTeoricas(); } catch(e){ console.error('renderPruebasTeoricas:', e); }
   try { renderListaCorrales(); } catch(e){ console.error('renderListaCorrales:', e); }
 
+  // Si una ración de este campo todavía no pasó a Balance (por ejemplo, recién cargada o recuperada), se pasa sola
+  try {
+    const puente = GG.leer(STORAGE_KEY_M6_BRIDGE) || {}, campo = getEstablecimientoActivo().id;
+    if((data.categorias || []).some(c => c.establishmentId === campo && !puente[c.corralM4Id || c.id])) saveData();
+  } catch(e){ console.error("puente a Balance:", e); }
+
   // Refresco automático en cascada si Campo, Clima, Forrajes o Rodeo cambian en otra pestaña
   window.addEventListener('storage', (ev) => {
     const clavesCascada = [

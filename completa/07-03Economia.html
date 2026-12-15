@@ -173,6 +173,7 @@ button.mini{padding:4px 8px;font-size:11px}
 <script src="comun/flujo.js"></script>
 <script src="comun/arriba.js"></script>
 <script src="comun/feedlot-rodeo.js"></script>
+<script src="comun/feedlot-margen.js"></script>
 </head>
 <body>
 
@@ -205,7 +206,10 @@ button.mini{padding:4px 8px;font-size:11px}
       <button class="tab active" data-tab="pestana2">Resumen</button>
       <button class="tab" data-tab="pestana1">Costos y precios</button>
       <button class="tab" data-tab="pestana3">Comederos</button>
+      <button class="tab hidden" data-tab="margenTropa" id="tabMargen">Margen bruto</button>
     </div>
+
+    <section id="margenTropa" class="hidden"></section>
 
     <!-- PESTAÑA 1 -->
     <section id="pestana1" class="hidden">
@@ -2490,7 +2494,11 @@ function renderTodo(){
   renderPestana2();
   renderPestana3();
   publicarPuenteM7();
-  if(GG.esFeedlot()) ocultarLecheEnFeedlot();
+  if(GG.esFeedlot()){
+    ocultarLecheEnFeedlot();
+    $("tabMargen").classList.remove("hidden");
+    GGMargenFeed.dibujar($("margenTropa"), calcularCorralesEconomicos());
+  }
 }
 
 document.querySelectorAll('.tab').forEach(btn => {
