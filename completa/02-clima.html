@@ -1,0 +1,1808 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GestionGanaderaEM — Clima</title>
+<script src="libs/xlsx.full.min.js"></script>
+<script src="libs/tesseract.min.js"></script>
+<script src="libs/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#F6F7F4; --bg-alt:#F0F3EF; --bg-card:#FFFFFF; --bg-input:#FFFFFF;
+  --bg-sidebar:#1F3A2E; --bg-sidebar-hover:#2A4B3D;
+  --text:#1F2925; --text-secondary:#2B3833; --text-muted:#5F6B65;
+  --text-sidebar:#E0E5E1; --text-sidebar-muted:#94A39A;
+  --border:#E0E5E1; --border-hi:#C7D0CA;
+  --green:#2F6B4F; --green-hi:#3D7C5F; --green-light:#E6EFEA; --green-dark:#1F3A2E;
+  --blue:#4A6B6F; --blue-hi:#5F8286; --blue-light:#E4ECEC;
+  --ok:#2F6B4F; --ok-light:#E6EFEA;
+  --warn:#8A6D35; --warn-light:#F4EEE2;
+  --danger:#9B4A4A; --danger-light:#F0E4E4;
+  --neutral:#5F6B65; --neutral-light:#E0E5E1;
+  --shadow-sm:0 1px 2px 0 rgba(31,41,37,0.05);
+  --shadow-md:0 4px 6px -1px rgba(31,41,37,0.1);
+  --radius:8px; --radius-lg:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh}
+.hidden{display:none !important;}
+
+/* SIDEBAR */
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:260px;background:var(--bg-sidebar);color:var(--text-sidebar);display:flex;flex-direction:column;z-index:100;overflow-y:auto}
+.sidebar-brand{padding:20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.sidebar-brand .brand-logo{width:46px;height:46px;flex-shrink:0;display:block}
+.sidebar-brand h1{margin:0;font-size:14px;font-weight:700;color:#FFFFFF;line-height:1.2;letter-spacing:.2px}
+.sidebar-sub{font-size:11px;color:var(--text-sidebar-muted);margin-top:2px}
+.sidebar-nav{flex:1;padding:16px 12px}
+.nav-section{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-sidebar-muted);padding:12px 12px 6px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius);color:var(--text-sidebar);text-decoration:none;font-size:13px;margin-bottom:2px;transition:background .15s;cursor:pointer}
+.nav-item:hover{background:var(--bg-sidebar-hover)}
+.nav-item.active{background:var(--green);color:#FFFFFF;font-weight:600}
+.nav-item .nav-icon{font-size:16px;width:20px;text-align:center}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;color:var(--text-sidebar-muted)}
+
+/* MAIN */
+.main{margin-left:260px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{min-height:60px;background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:8px 24px;gap:14px;position:sticky;top:0;z-index:50;flex-wrap:wrap}
+.topbar-title{font-size:15px;font-weight:600;color:var(--text)}
+.topbar-spacer{flex:1}
+.topbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.topbar-clock{font-size:12px;color:var(--text-muted);text-align:right;white-space:nowrap}
+.content{flex:1;padding:20px 24px;max-width:1500px;width:100%;margin:0 auto}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:6px 6px 0;overflow-x:auto;margin-bottom:0}
+.tab{background:transparent;border:0;color:var(--text-muted);padding:10px 18px;border-radius:var(--radius) var(--radius) 0 0;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;font-family:inherit;transition:all .15s}
+.tab:hover{color:var(--text);background:var(--bg-alt)}
+.tab.active{color:var(--green);background:var(--bg-card);border-bottom-color:var(--green)}
+.tabs + section{padding-top:16px}
+
+/* CARDS & FORM */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.card h2{margin:0 0 12px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--text);flex-wrap:wrap}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:5px;font-weight:600}
+input,select,textarea{width:100%;padding:9px 11px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg-input);color:var(--text);font-size:13px;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green-hi);box-shadow:0 0 0 3px rgba(47,107,79,.12)}
+textarea{resize:vertical;min-height:56px}
+
+/* DESPLEGABLE COMPLETO INICIAL */
+details.compact-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+details.compact-panel > summary{list-style:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:10px}
+details.compact-panel > summary::-webkit-details-marker{display:none}
+details.compact-panel[open] > summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+
+/* BUTTONS */
+button{border:0;border-radius:var(--radius);padding:9px 14px;background:var(--green);color:#FFFFFF;cursor:pointer;font-size:13px;font-weight:500;font-family:inherit;transition:all .15s}
+button:hover:not(:disabled){background:var(--green-hi)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.secondary{background:var(--bg-card);color:var(--text);border:1px solid var(--border)}
+button.secondary:hover:not(:disabled){background:var(--bg-alt);border-color:var(--border-hi)}
+button.blue{background:var(--blue)} button.blue:hover:not(:disabled){background:var(--blue-hi)}
+button.danger{background:var(--danger)} button.danger:hover:not(:disabled){background:#7F3C3C}
+button.small{padding:6px 11px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* BADGES, ALERTAS Y KPIS */
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--green-light);color:var(--green);font-size:11px;font-weight:600}
+.badge.gray{background:var(--bg-alt);color:var(--text-muted)}
+.badge.yellow{background:var(--warn-light);color:var(--warn)}
+.badge.red{background:var(--danger-light);color:var(--danger)}
+.badge.blue{background:var(--blue-light);color:var(--blue)}
+.badge.ok{background:var(--ok-light);color:var(--ok)}
+
+.aviso-m1{background:var(--green-light);border:1px solid #CFDED6;border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.aviso-m1 .icono{font-size:18px}
+.aviso-m1 .texto{flex:1;font-size:13px;color:var(--text-secondary)}
+.aviso-m1 .texto b{color:var(--green)}
+.aviso-m1.warn{background:var(--warn-light);border-color:#E0D6B8}
+.aviso-m1.warn .texto b{color:var(--warn)}
+
+.alerta-card{background:var(--bg-card);border-left:4px solid var(--border-hi);border-radius:var(--radius);padding:12px 15px;margin-bottom:10px;box-shadow:var(--shadow-sm);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.alerta-card.ok{border-left-color:var(--ok);background:var(--ok-light)}
+.alerta-card.warn{border-left-color:var(--warn);background:var(--warn-light)}
+.alerta-card.danger{border-left-color:var(--danger);background:var(--danger-light)}
+.alerta-card.info-card{border-left-color:var(--blue);background:var(--blue-light)}
+.alerta-card .info{flex:1;min-width:220px}
+.alerta-card h4{margin:0 0 3px;font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.alerta-card p{margin:0;font-size:12px;color:var(--text-secondary)}
+.alerta-card .valor{font-size:16px;font-weight:800;white-space:nowrap}
+.alerta-card.ok .valor{color:var(--ok)}
+.alerta-card.warn .valor{color:var(--warn)}
+.alerta-card.danger .valor{color:var(--danger)}
+.alerta-card.info-card .valor{color:var(--blue)}
+
+.kpi-mini{background:var(--bg-alt);border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px}
+.kpi-mini .k-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:600}
+.kpi-mini .k-val{font-size:18px;font-weight:700;color:var(--text);margin-top:2px}
+.kpi-mini .k-sub{font-size:12px;color:var(--text-secondary);margin-top:2px}
+
+.accion-lista{margin:0;padding-left:18px;font-size:13px;color:var(--text-secondary)}
+.accion-lista li{margin-bottom:5px}
+
+.chart-wrap{position:relative;height:320px;width:100%;margin-top:10px}
+
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid var(--border);text-align:left;font-size:12px;white-space:nowrap}
+th{color:var(--text-muted);font-weight:600;background:var(--bg-alt)}
+.muted{color:var(--text-muted)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(31,41,37,.5);display:flex;align-items:center;justify-content:center;z-index:5000;padding:20px}
+.modal-box{background:var(--bg-card);border-radius:var(--radius-lg);padding:24px;max-width:540px;width:100%;box-shadow:var(--shadow-md);max-height:88vh;overflow-y:auto;position:relative}
+.modal-box .msg{margin-bottom:16px;line-height:1.55;white-space:pre-line;font-size:14px;color:var(--text-secondary)}
+.modal-box input{margin-bottom:14px}
+
+/* SELECTOR TOPBAR */
+.est-selector{display:flex;gap:6px;align-items:center}
+.est-selector select,.est-selector input[type="date"]{padding:6px 10px;font-size:12px;width:auto}
+.est-selector select{min-width:170px}
+
+/* RESPONSIVE */
+@media(max-width:900px){.sidebar{width:220px}.main{margin-left:220px}}
+@media(max-width:700px){
+  .sidebar{width:100%;position:relative;height:auto}
+  .main{margin-left:0}
+  .topbar{padding:8px 16px;flex-wrap:wrap;height:auto;min-height:60px}
+  .content{padding:16px}
+  .topbar-clock{display:none}
+  .card{padding:14px}
+  .grid,.grid-2,.grid-4{grid-template-columns:1fr}
+  .est-selector{flex-direction:column;align-items:stretch}
+  .est-selector select,.est-selector input[type="date"]{min-width:0;width:100%}
+  .chart-wrap{height:250px}
+}
+</style>
+<link rel="icon" href="comun/logo-cabeza.png">
+<link rel="stylesheet" href="comun/base.css">
+<script src="comun/base.js"></script>
+<script src="comun/iconos.js"></script>
+<script src="comun/flujo.js"></script>
+<script src="comun/arriba.js"></script>
+<script src="comun/lluvia.js"></script>
+<script src="comun/especies.js"></script>
+<script src="comun/cria-clima.js"></script>
+</head>
+<body>
+
+<aside class="sidebar gg-menu" data-modulo="inicio"></aside>
+<script>GG.dibujarMenu();</script>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">Campo · Clima</div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <div class="est-selector">
+        <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700">Establecimiento</span>
+        <select id="estActivoTopbar" disabled>
+          <option>Cargando...</option>
+        </select>
+      </div>
+      <div class="est-selector">
+        <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700">Visita</span>
+        <input type="date" id="fechaVisitaGlobal" title="Fecha global de visita">
+      </div>
+    </div>
+    <div class="topbar-clock" id="clock"></div>
+  </div>
+
+  <div class="content">
+    <!-- SOLO 2 PESTAÑAS: PRINCIPAL Y IMPORTACIÓN DE DATOS -->
+    <div class="tabs">
+      <a class="tab gg-tab" href="index.html">🏡 Campo</a>
+      <button class="tab active" data-tab="graficos">📈 Clima, Gráficos, Alertas y Pronóstico</button>
+      <button class="tab" data-tab="manual">📥 Importación y Mis Datos</button>
+    </div>
+
+    <!-- ============================ PESTAÑA 1: PRINCIPAL ============================ -->
+    <section id="graficos">
+      <div id="avisoM1"></div>
+
+      <!-- DESPLEGABLE INICIAL: ESTACIÓN + TODAS LAS TOLERANCIAS COMPLETAS -->
+      <details class="compact-panel">
+        <summary>
+          <span>🧭 Estación SMN/Ref y Tolerancias Completas</span>
+          <span class="badge blue" id="resumenEstacionTol">SMN + Tolerancias</span>
+        </summary>
+
+        <div class="grid-2" style="margin-bottom:14px">
+          <div>
+            <label>Provincia (Estación SMN/Ref)</label>
+            <select id="filtroProv">
+              <option value="">Todas</option>
+              <option>Salta</option><option>Jujuy</option><option>Tucumán</option>
+              <option>Santiago del Estero</option><option>Catamarca</option><option>La Rioja</option>
+            </select>
+          </div>
+          <div>
+            <label>Estación SMN / Referencia</label>
+            <select id="grafLocalidadSMN"></select>
+          </div>
+        </div>
+        <div id="sugerenciaEstacionBox" style="margin-bottom:14px"></div>
+
+        <div class="grid-2">
+          <div>
+            <h3>🌱 Tolerancias Agronómicas</h3>
+            <div class="grid-2">
+              <div><label>Helada Agronómica (°C)</label><input id="tolHeladaAgro" type="number" step="0.1" value="2"></div>
+              <div><label>Helada Real (°C)</label><input id="tolHeladaReal" type="number" step="0.1" value="0"></div>
+              <div><label>Calor Extremo (°C Máx)</label><input id="tolCalorMax" type="number" step="0.1" value="35"></div>
+              <div><label>Lluvia Fuerte (mm/24h)</label><input id="tolLluviaFuerte" type="number" step="1" value="30"></div>
+              <div><label>Sequía (días sin lluvia)</label><input id="tolSequia" type="number" step="1" value="15"></div>
+              <div><label>Época</label>
+                <select id="tolEpoca">
+                  <option value="auto">Automático (mes)</option>
+                  <option value="humeda">Húmeda</option>
+                  <option value="seca">Seca</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3>🐄 Confort Bovino (ITH)</h3>
+            <div class="grid-2">
+              <div><label>Enfoque</label>
+                <select id="tolEnfoqueBovino">
+                  <option value="tambo">Tambo</option>
+                  <option value="carne">Carne / Recría / Cría</option>
+                  <option value="mixto">Mixto</option>
+                </select>
+              </div>
+              <div><label>ITH Alerta</label><input id="tolIthAlerta" type="number" step="1" value="72"></div>
+              <div><label>ITH Severo</label><input id="tolIthSevero" type="number" step="1" value="79"></div>
+              <div><label>T° Mín. Nocturna (°C)</label><input id="tolTempNocturna" type="number" step="0.5" value="21"></div>
+              <div><label>Sombra</label>
+                <select id="tolSombra">
+                  <option value="buena">Buena</option>
+                  <option value="parcial">Parcial</option>
+                  <option value="nula">Sin sombra</option>
+                </select>
+              </div>
+              <div><label>HR Referencia (%)</label><input id="tolHumedadRef" type="number" step="1" min="10" max="100" value="65"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:14px">
+          <button class="secondary" id="btnActualizarClima">🔄 Actualizar Pronóstico</button>
+        </div>
+      </details>
+
+      <!-- GRÁFICOS PROTAGONISTAS CON TODAS LAS COMBINACIONES -->
+      <div class="card">
+        <h2>📈 Gráficos Climáticos (Semanal · Mensual · Anual / Campaña + Pronóstico)</h2>
+        <div class="grid">
+          <div>
+            <label>Escala</label>
+            <select id="grafEscala">
+              <option value="mensual">Mensual (12 meses)</option>
+              <option value="semanal">Semanal (7d rec. + 7d pron.)</option>
+              <option value="anual">Anual / Campaña (acumulado/prom.)</option>
+            </select>
+          </div>
+          <div>
+            <label>Período (Año / Campaña)</label>
+            <select id="grafAnio"></select>
+          </div>
+          <div>
+            <label>Variable</label>
+            <select id="grafTipo">
+              <option value="lluvia">🌧️ Lluvia (mm)</option>
+              <option value="tmax">🌡️ T° Máxima (°C)</option>
+              <option value="tmin">🌡️ T° Mínima (°C)</option>
+              <option value="ith">🐄 ITH (Índice Térmico)</option>
+              <option value="balance_ms">🌱 Balance Hídrico y % MS</option>
+            </select>
+          </div>
+          <div>
+            <label>Series</label>
+            <select id="grafModo">
+              <option value="todas">Campo + Pronóstico + SMN</option>
+              <option value="campo_pron">Campo + Pronóstico</option>
+              <option value="campo">Solo Campo</option>
+              <option value="pronostico">Solo Pronóstico</option>
+              <option value="smn">Solo SMN / Histórico</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="canvasPrincipal"></canvas>
+        </div>
+        <div id="grafLluvia" class="muted" style="margin-top:8px;font-size:12px"></div>
+      </div>
+
+      <div class="card">
+        <h2>❄️ Térmico e ITH</h2>
+        <div class="chart-wrap">
+          <canvas id="canvasTermico"></canvas>
+        </div>
+        <div id="heladasGrafico" class="muted" style="margin-top:8px;font-size:12px"></div>
+      </div>
+
+      <!-- ALERTAS + PRONÓSTICO ABAJO EN LA MISMA PESTAÑA PRINCIPAL -->
+      <div class="grid-2">
+        <div class="card" style="margin-bottom:0">
+          <h2>🚦 Alertas <span class="badge blue" id="badgeFuenteAlertas">Origen</span></h2>
+          <div id="alertasBox"></div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <h2>📅 Pronóstico 7 Días <span class="badge gray" id="infoFuenteClima">Sin consulta</span></h2>
+          <div id="weatherBox"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>🌱 Balance Hídrico (30d) y Campaña (Jul–Jun)</h2>
+        <div id="balanceHidricoBox"></div>
+        <div id="recomendacionesCalorBox" style="margin-top:12px"></div>
+      </div>
+
+    </section>
+
+    <!-- ============================ PESTAÑA 2: IMPORTACIÓN Y MIS DATOS ============================ -->
+    <section id="manual" class="hidden">
+      <div class="card">
+        <h2>📄 Importación Excel / CSV (mm, T° máx, T° mín, T° med, HR %, intensidad y observación opcionales)</h2>
+        <div class="row">
+          <button class="blue" id="btnDescargarPlantilla">📥 Plantilla</button>
+          <button class="secondary" id="btnDescargarEjemplo">📥 Ejemplo NOA</button>
+          <button id="btnImportarPlanilla">📄 Importar Excel/CSV</button>
+          <input type="file" id="archivoPlanilla" accept=".csv,.txt,.xlsx,.xls" style="display:none">
+          <button class="danger small" id="btnBorrarImportados">🗑️ Borrar importados</button>
+        </div>
+        <div id="avisosImportacion" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <h2>✏️ Registro de Campo</h2>
+        <div class="grid">
+          <div><label>Tipo</label>
+            <select id="tipoCarga"><option value="dia">Por día</option><option value="mes">Por mes</option><option value="evento">Por evento</option></select>
+          </div>
+          <div><label>Fecha</label><input id="fechaManual" type="date"></div>
+          <div><label>Lluvia (mm)</label><input id="mmManual" type="number" step="0.1" placeholder="15"></div>
+          <div><label>Intensidad (opcional)</label>
+            <select id="intensidadLluvia">
+              <option value="moderada">Moderada</option>
+              <option value="intensa">Intensa / Escorrentía</option>
+              <option value="llovizna">Llovizna / Rocío</option>
+            </select>
+          </div>
+          <div><label>Observación (opcional)</label><input id="obsManual" placeholder="Opcional"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button id="saveManual">💾 Guardar registro</button>
+          <button class="blue" id="btnVoz">🎤 Voz</button>
+          <button class="blue" id="btnFoto">📷 Foto</button>
+        </div>
+        <div id="vozFeedback" class="muted" style="margin-top:8px;font-size:12px"></div>
+      </div>
+
+      <div class="card">
+        <h2>📋 Registros Cargados</h2>
+        <div id="notaRegistros" class="muted" style="margin-bottom:10px;font-size:12px">Sin registros.</div>
+        <div id="selectorAnios" class="row" style="margin-bottom:12px"></div>
+        <div id="manualList" class="muted" style="font-size:13px">Sin registros.</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   GESTIONGANADERAEM — Clima CLIMA (v13.9)
+   ============================================================ */
+
+const STORAGE_KEY = CLAVES.CLIMA;
+const STORAGE_KEY_M1 = CLAVES.CAMPO;
+const CTX_KEY = CLAVES.CONTEXTO;
+const FECHA_GLOBAL_KEY = CLAVES.FECHA_VISITA;
+const INFORME_KEY = CLAVES.CLIMA_INFORME;
+
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+const $ = id => document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function num(v,d=0){if(v===undefined||v===null||v===''||isNaN(Number(v)))return d;return Number(v)}
+function fmt(n,d=1){if(n===null||n===undefined||isNaN(Number(n)))return '—';return Number(n).toLocaleString('es-AR',{maximumFractionDigits:d,minimumFractionDigits:d})}
+function uid(){return 'id_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)}
+
+function hoyISO(){
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - off*60000);
+  return local.toISOString().slice(0,10);
+}
+
+setInterval(()=>{
+  const c=$('clock');
+  if(c)c.textContent=new Date().toLocaleString('es-AR',{dateStyle:'medium',timeStyle:'short'});
+},1000);
+
+function agroModal(opts){
+  return new Promise(resolve=>{
+    const ov=document.createElement('div');ov.className='modal-overlay';
+    const box=document.createElement('div');box.className='modal-box';
+    box.innerHTML='<div class="msg">'+esc(opts.message)+'</div>';
+    let inp=null;
+    if(opts.type==='prompt'){inp=document.createElement('input');inp.value=opts.defaultValue||'';box.appendChild(inp)}
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:flex-end;margin-top:16px';
+    function close(v){document.body.removeChild(ov);resolve(v)}
+    if(opts.type!=='alert'){
+      const c=document.createElement('button');c.className='secondary';c.textContent='Cancelar';
+      c.onclick=()=>close(opts.type==='confirm'?false:null);row.appendChild(c);
+    }
+    const ok=document.createElement('button');ok.textContent='Aceptar';
+    ok.onclick=()=>{if(opts.type==='confirm')close(true);else if(opts.type==='prompt')close(inp.value.trim());else close(true)};
+    row.appendChild(ok);box.appendChild(row);ov.appendChild(box);document.body.appendChild(ov);
+    if(inp){inp.focus();inp.select();inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok.click()}})}
+  });
+}
+const agroAlert=m=>agroModal({type:'alert',message:m});
+const agroConfirm=m=>agroModal({type:'confirm',message:m});
+
+const CRIA_CLIMA = sessionStorage.getItem('gg_sistema') === 'cria';
+function defaultTolerancias(){
+  return {
+    heladaAgro: 2,
+    heladaReal: 0,
+    calorMax: 35,
+    lluviaFuerte: 30,
+    sequiaDias: 15,
+    epoca: 'auto',
+    // Cría: umbrales de ganado de carne (Livestock Weather Safety Index, LCI 1970: alerta 75, peligro 79). Tambo: 72 y 79.
+    enfoqueBovino: CRIA_CLIMA ? 'carne' : 'tambo',
+    ithAlerta: CRIA_CLIMA ? 75 : 72,
+    ithSevero: 79,
+    tempNocturna: 21,
+    sombra: 'buena',
+    humedadRef: 65
+  };
+}
+
+let data = loadData();
+function loadData(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+    return {
+      establecimientoId: raw.establecimientoId || null,
+      registros: Array.isArray(raw.registros) ? raw.registros : [],
+      planillasAnuales: Array.isArray(raw.planillasAnuales) ? raw.planillasAnuales : [],
+      tolerancias: Object.assign(defaultTolerancias(), raw.tolerancias || {}),
+      ultimoPronostico: raw.ultimoPronostico || null,
+      historicoSeleccionado: raw.historicoSeleccionado || null
+    };
+  }catch(e){
+    return {
+      establecimientoId:null,
+      registros:[],
+      planillasAnuales:[],
+      tolerancias:defaultTolerancias(),
+      ultimoPronostico:null,
+      historicoSeleccionado:null
+    };
+  }
+}
+function saveData(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function leerM1(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY_M1);
+    if(!raw) return { est: null, lista: [] };
+    const m1 = JSON.parse(raw);
+    const lista = m1.establishments || m1.establecimientos || [];
+    let activoId = m1.activeEstId || m1.estActivoId;
+    try{
+      const ctx = JSON.parse(localStorage.getItem(CTX_KEY)||'{}');
+      if(ctx.estActivoId) activoId = ctx.estActivoId;
+    }catch(_){}
+    const est = lista.find(e => e.id === activoId) || lista[0] || null;
+    return { est, lista };
+  }catch(e){
+    return { est: null, lista: [] };
+  }
+}
+
+function extraerCoordsEstablecimiento(est){
+  if(!est || typeof est !== 'object') return null;
+  const lat = est.lat ?? est.latitude ?? est.center?.lat ?? (Array.isArray(est.coords) ? est.coords[0] : null);
+  const lon = est.lon ?? est.lng ?? est.longitude ?? est.center?.lng ?? (Array.isArray(est.coords) ? est.coords[1] : null);
+  if(lat === null || lat === undefined || lon === null || lon === undefined || isNaN(Number(lat)) || isNaN(Number(lon))) return null;
+  return { lat: Number(lat), lon: Number(lon) };
+}
+
+function distanciaKm(lat1, lon1, lat2, lon2){
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function getFechaVisita(){
+  const g = localStorage.getItem(FECHA_GLOBAL_KEY);
+  if(g && /^\d{4}-\d{2}-\d{2}$/.test(g)) return g;
+  return hoyISO();
+}
+
+function setFechaVisitaGlobal(fechaStr){
+  if(!fechaStr || !/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) return;
+  localStorage.setItem(FECHA_GLOBAL_KEY, fechaStr);
+  if($('fechaVisitaGlobal') && $('fechaVisitaGlobal').value !== fechaStr){
+    $('fechaVisitaGlobal').value = fechaStr;
+  }
+  if($('fechaManual')){
+    $('fechaManual').value = fechaStr;
+  }
+  recalcularTodoEnVivo();
+}
+
+function renderTopbarM1(){
+  const { est, lista } = leerM1();
+  const sel = $('estActivoTopbar');
+  const aviso = $('avisoM1');
+  const fechaRef = getFechaVisita();
+
+  if($('fechaVisitaGlobal') && !$('fechaVisitaGlobal').value){
+    $('fechaVisitaGlobal').value = fechaRef;
+  }
+  if($('fechaManual') && !$('fechaManual').value){
+    $('fechaManual').value = fechaRef;
+  }
+
+  if(!lista.length){
+    sel.innerHTML = '<option value="">Sin establecimiento</option>';
+    sel.disabled = true;
+    if(aviso){
+      aviso.innerHTML = `<div class="aviso-m1 warn">
+        <div class="icono">⚠️</div>
+        <div class="texto"><b>Sin establecimiento activo.</b> Configurá uno en <a href="index.html" style="color:var(--warn);font-weight:700">Inicio</a> · Visita: <b>${esc(fechaRef)}</b>.</div>
+      </div>`;
+    }
+    return;
+  }
+
+  if(aviso){
+    const zonaTxt = est.zona || est.zonaAgroclimatica || est.location || 'NOA';
+    const smnTxt = data.historicoSeleccionado?.nombre ? ` · SMN: <b>${esc(data.historicoSeleccionado.nombre)}</b>` : '';
+    aviso.innerHTML = `<div class="aviso-m1">
+      <div class="icono">📍</div>
+      <div class="texto">Campo: <b>${esc(est.name || est.nombre || 'Establecimiento')}</b> (${esc(zonaTxt)}) · Visita: <b>${esc(fechaRef)}</b>${smnTxt}</div>
+    </div>`;
+  }
+
+  sel.disabled = false;
+  sel.innerHTML = lista.map(e => {
+    const label = e.name || e.nombre || 'Establecimiento';
+    return `<option value="${esc(e.id)}" ${e.id === est?.id ? 'selected' : ''}>${esc(label)}</option>`;
+  }).join('');
+}
+
+$('estActivoTopbar')?.addEventListener('change', (e) => {
+  const val = e.target.value;
+  if(!val) return;
+  try{
+    const m1 = JSON.parse(localStorage.getItem(STORAGE_KEY_M1) || '{}');
+    if('activeEstId' in m1) m1.activeEstId = val;
+    else m1.estActivoId = val;
+    localStorage.setItem(STORAGE_KEY_M1, JSON.stringify(m1));
+    const ctx = JSON.parse(localStorage.getItem(CTX_KEY) || '{}');
+    ctx.estActivoId = val;
+    localStorage.setItem(CTX_KEY, JSON.stringify(ctx));
+    renderTopbarM1();
+    renderSugerenciaEstacion();
+    cargarClima();
+  }catch(err){}
+});
+
+$('fechaVisitaGlobal')?.addEventListener('change', (e) => {
+  if(e.target.value) setFechaVisitaGlobal(e.target.value);
+});
+
+/* TABS (2 PESTAÑAS) */
+document.querySelectorAll('.tab[data-tab]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('section').forEach(x => x.classList.add('hidden'));
+    const target = $(b.dataset.tab);
+    if(target) target.classList.remove('hidden');
+
+    if(b.dataset.tab === 'graficos'){
+      poblarSelectorEstaciones();
+      poblarFiltrosGraficos();
+      renderGraficos();
+    }
+    if(b.dataset.tab === 'manual'){
+      renderRegistrosManuales();
+    }
+  });
+});
+
+/* CÁLCULOS CLIMÁTICOS Y BALANCE HÍDRICO ÚNICO */
+let cacheBalanceHidrico = null;
+
+function calcularITH(tempC, rhPct){
+  const t = num(tempC, NaN);
+  const rh = Math.min(100, Math.max(5, num(rhPct, 65)));
+  if(isNaN(t)) return null;
+  return (0.81 * t) + (rh / 100) * (t - 14.4) + 46.4;
+}
+
+function getEpocaEfectiva(fechaStr){
+  const tol = data.tolerancias;
+  if(tol.epoca === 'humeda' || tol.epoca === 'seca') return tol.epoca;
+  const mes = Number((fechaStr || hoyISO()).slice(5,7));
+  return (mes >= 10 || mes <= 4) ? 'humeda' : 'seca';
+}
+
+function getCampanaLabel(fechaStr){
+  const f = fechaStr || hoyISO();
+  const anio = Number(f.slice(0,4));
+  const mes = Number(f.slice(5,7));
+  const inicio = mes >= 7 ? anio : anio - 1;
+  return `${inicio}/${String(inicio+1).slice(-2)}`;
+}
+
+function getAcumuladoCampana(fechaStr){
+  const f = fechaStr || hoyISO();
+  const anio = Number(f.slice(0,4));
+  const mes = Number(f.slice(5,7));
+  const inicio = mes >= 7 ? anio : anio - 1;
+  const desde = `${inicio}-07-01`;
+  const hasta = `${inicio+1}-06-30`;
+  const mm = data.registros.reduce((acc, r) => {
+    if(r.fecha && r.fecha >= desde && r.fecha <= hasta) return acc + num(r.mm, 0);
+    return acc;
+  }, 0);
+  return { label: `${inicio}/${String(inicio+1).slice(-2)}`, desde, hasta, mm };
+}
+
+function getRegistrosUltimosDias(dias, fechaRef){
+  const ref = new Date((fechaRef || hoyISO()) + 'T12:00:00');
+  const desde = new Date(ref.getTime() - dias * 86400000);
+  return data.registros.filter(r => {
+    if(!r.fecha) return false;
+    const f = new Date(r.fecha + 'T12:00:00');
+    return !isNaN(f.getTime()) && f >= desde && f <= ref;
+  });
+}
+
+function calcularBalanceYGuiaPasturas(forzarRecalculo = false){
+  if(!forzarRecalculo && cacheBalanceHidrico && cacheBalanceHidrico.fechaRef === getFechaVisita()){
+    return cacheBalanceHidrico;
+  }
+
+  const fechaRef = getFechaVisita();
+  const ult30 = getRegistrosUltimosDias(30, fechaRef);
+  const ult7 = getRegistrosUltimosDias(7, fechaRef);
+  const ult14 = getRegistrosUltimosDias(14, fechaRef);
+  const campana = getAcumuladoCampana(fechaRef);
+
+  const factorInt = int => int === 'intensa' ? 0.65 : (int === 'llovizna' ? 0.8 : 0.9);
+  const mm30Bruto = ult30.reduce((acc,r) => acc + num(r.mm,0), 0);
+  const mm30Efectivo = ult30.reduce((acc,r) => acc + num(r.mm,0) * factorInt(r.intensidad), 0);
+  const mm7 = ult7.reduce((acc,r) => acc + num(r.mm,0), 0);
+  const mm14 = ult14.reduce((acc,r) => acc + num(r.mm,0), 0);
+
+  const epoca = getEpocaEfectiva(fechaRef);
+  const tMaxPron = pronosticoPropio()?.diario?.temperature_2m_max?.[0]
+    ?? data.historicoSeleccionado?.tmax?.[Number(fechaRef.slice(5,7))-1]
+    ?? (epoca === 'humeda' ? 30 : 22);
+  const etoDiaria = Math.max(1.5, Math.min(6.5, (num(tMaxPron,25) - 10) * 0.21));
+  const eto30 = etoDiaria * 30;
+  const balance30 = mm30Efectivo - eto30;
+
+  let diasSinLluvia = 0;
+  const refDate = new Date(fechaRef + 'T12:00:00');
+  for(let i=0; i<30; i++){
+    const dCheck = new Date(refDate.getTime() - i*86400000).toISOString().slice(0,10);
+    const mmDia = data.registros.filter(r => r.fecha === dCheck).reduce((s,x)=>s+num(x.mm,0),0);
+    if(mmDia < 2) diasSinLluvia++;
+    else break;
+  }
+
+  const deficitCritico = balance30 < -55 || diasSinLluvia >= data.tolerancias.sequiaDias;
+  const excesoReciente = mm7 >= 25;
+
+  let msEstRango = '18–24 % MS';
+  let estadoPastura = 'Equilibrado';
+  let lecturaNutricional = 'Valor orientativo, sin medir.';
+
+  if(excesoReciente){
+    msEstRango = '14–18 % MS';
+    estadoPastura = 'Lluvia reciente (% MS bajo)';
+    lecturaNutricional = 'Valor orientativo, sin medir.';
+  } else if(deficitCritico){
+    msEstRango = '29–38 % MS';
+    estadoPastura = 'Déficit hídrico (% MS alto)';
+    lecturaNutricional = 'Valor orientativo, sin medir.';
+  } else if(balance30 < -20){
+    msEstRango = '23–30 % MS';
+    estadoPastura = 'Ajuste hídrico';
+    lecturaNutricional = 'Valor orientativo, sin medir.';
+  }
+
+  cacheBalanceHidrico = {
+    fechaRef, epoca, campana, mm30Bruto, mm30Efectivo, mm7, mm14,
+    etoDiaria, eto30, balance30, diasSinLluvia, deficitCritico, excesoReciente,
+    msEstRango, estadoPastura, lecturaNutricional
+  };
+  return cacheBalanceHidrico;
+}
+
+// Cada campo tiene su pronóstico: el de otro campo no sirve
+const pronosticoPropio = () => {
+  const p = data.ultimoPronostico, e = GG.establecimiento();
+  return p && !(p.estId && e && p.estId !== e.id) ? p : null;
+};
+let pronosticoActual = pronosticoPropio();
+
+async function cargarClima(){
+  const { est } = leerM1();
+  const wBox = $('weatherBox');
+  const badgeFuente = $('infoFuenteClima');
+
+  const coords = extraerCoordsEstablecimiento(est);
+  if(!coords){
+    recalcularTodoEnVivo();
+    return;
+  }
+
+  if(wBox) wBox.innerHTML = '<div class="muted">Consultando Open-Meteo...</div>';
+
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&past_days=7&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=auto`;
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+
+    pronosticoActual = {
+      actual: json.current,
+      diario: json.daily,
+      fuente: 'Open-Meteo',
+      estId: GG.establecimiento()?.id || null,
+      actualizado: new Date().toISOString()
+    };
+    data.ultimoPronostico = pronosticoActual;
+    saveData();
+
+    if(badgeFuente){
+      badgeFuente.className = 'badge ok';
+      badgeFuente.textContent = 'Open-Meteo';
+    }
+    recalcularTodoEnVivo();
+  } catch(err) {
+    if(badgeFuente){
+      badgeFuente.className = 'badge yellow';
+      badgeFuente.textContent = 'Offline / Local';
+    }
+    recalcularTodoEnVivo();
+  }
+}
+
+function renderAlertas(bhInput){
+  const box = $('alertasBox');
+  const badge = $('badgeFuenteAlertas');
+  if(!box) return;
+
+  const t = data.tolerancias;
+  const bh = bhInput || calcularBalanceYGuiaPasturas();
+  const d = pronosticoActual?.diario;
+  const smnNombre = data.historicoSeleccionado?.nombre || 'SMN NOA';
+
+  let html = '';
+  if(d && Array.isArray(d.time)){
+    if(badge) badge.textContent = `Campo (${fmt(bh.mm7)}mm/7d) + Pronóstico + Balance`;
+
+    const startIdx = d.time.length > 7 ? 7 : 0;
+    const sliceMax = d.temperature_2m_max.slice(startIdx, startIdx + 7);
+    const sliceMin = d.temperature_2m_min.slice(startIdx, startIdx + 7);
+    const sliceRain = d.precipitation_sum.slice(startIdx, startIdx + 7);
+    const pastRain = d.time.length > 7 ? d.precipitation_sum.slice(0, 7).reduce((a,b)=>a+num(b,0),0) : bh.mm7;
+
+    const minTemp = Math.min(...sliceMin.map(v=>num(v,99)));
+    const maxTemp = Math.max(...sliceMax.map(v=>num(v,-99)));
+    const maxLluvia = Math.max(...sliceRain.map(v=>num(v,0)));
+    const sumaLluvia7d = sliceRain.reduce((a,b)=>a+num(b,0),0);
+
+    const rhActual = pronosticoActual?.actual?.relative_humidity_2m ?? t.humedadRef;
+    const ithMax = calcularITH(maxTemp, rhActual);
+    const alertaHelada = minTemp <= t.heladaAgro;
+    const heladaSevera = minTemp <= t.heladaReal;
+    const alertaCalor = maxTemp >= t.calorMax;
+    const alertaIth = ithMax !== null && ithMax >= t.ithAlerta;
+    const ithCritico = ithMax !== null && ithMax >= t.ithSevero;
+    const alertaLluvia = maxLluvia >= t.lluviaFuerte;
+
+    html += `<div class="alerta-card ${heladaSevera ? 'danger' : (alertaHelada ? 'warn' : 'ok')}">
+      <div class="info"><h4>❄️ Heladas <span class="badge blue">Pronóstico</span></h4><p>Mín: <b>${fmt(minTemp)}°C</b> · Agro ${t.heladaAgro}°C / Real ${t.heladaReal}°C</p></div>
+      <div class="valor">${heladaSevera ? 'HELADA' : (alertaHelada ? 'RIESGO' : 'OK')}</div>
+    </div>`;
+
+    html += `<div class="alerta-card ${ithCritico ? 'danger' : ((alertaCalor || alertaIth) ? 'warn' : 'ok')}">
+      <div class="info"><h4>🔥 Calor e ITH <span class="badge blue">Pronóstico</span></h4><p>Máx: <b>${fmt(maxTemp)}°C</b> (${t.calorMax}°C) · ITH: <b>${ithMax !== null ? fmt(ithMax,0) : '—'}</b> (≥${t.ithAlerta} / ≥${t.ithSevero})</p></div>
+      <div class="valor">${ithCritico ? 'SEVERO' : ((alertaCalor || alertaIth) ? 'ALERTA' : 'OK')}</div>
+    </div>`;
+
+    html += `<div class="alerta-card ${alertaLluvia ? 'warn' : 'ok'}">
+      <div class="info"><h4>🌧️ Lluvia <span class="badge blue">Pronóstico</span> <span class="badge gray">Campo</span></h4><p>Máx 24h: <b>${fmt(maxLluvia)} mm</b> (${t.lluviaFuerte} mm) · Pron 7d: <b>${fmt(sumaLluvia7d)} mm</b> · Campo 7d: <b>${fmt(bh.mm7)} mm</b> (Rec 7d: ${fmt(pastRain)} mm)</p></div>
+      <div class="valor">${alertaLluvia ? 'ALERTA' : 'OK'}</div>
+    </div>`;
+  } else {
+    if(badge) badge.textContent = `Campo + Balance + ${smnNombre}`;
+    html += `<div class="alerta-card info-card">
+      <div class="info"><h4>📡 Sin pronóstico activo <span class="badge gray">Campo + ${esc(smnNombre)}</span></h4><p>Campo 7d: <b>${fmt(bh.mm7)} mm</b> · Sin lluvia ≥2mm: <b>${bh.diasSinLluvia}d</b></p></div>
+      <div class="valor">LOCAL</div>
+    </div>`;
+  }
+
+  const impactoClase = bh.deficitCritico ? 'danger' : (bh.balance30 < -20 || bh.excesoReciente ? 'warn' : 'ok');
+  const impactoEstado = bh.deficitCritico ? 'DÉFICIT' : (bh.excesoReciente ? 'LLUVIA' : (bh.balance30 < -20 ? 'AJUSTE' : 'OK'));
+  html += `<div class="alerta-card ${impactoClase}">
+    <div class="info"><h4>🌱 Balance Hídrico 30d <span class="badge gray">Campo + ETo</span></h4><p>Balance: <b>${fmt(bh.balance30)} mm</b> · Sin lluvia: <b>${bh.diasSinLluvia}d</b> (${t.sequiaDias}d) · % MS: <b>${esc(bh.msEstRango)}</b></p></div>
+    <div class="valor">${impactoEstado}</div>
+  </div>`;
+
+  box.innerHTML = html;
+}
+
+function renderPronostico7Dias(){
+  const box = $('weatherBox');
+  if(!box) return;
+  const d = pronosticoActual?.diario;
+  if(!d || !Array.isArray(d.time)){
+    box.innerHTML = '<div class="muted">Sin datos de pronóstico diario.</div>';
+    return;
+  }
+  const startIdx = d.time.length > 7 ? 7 : 0;
+  const rhRef = pronosticoActual?.actual?.relative_humidity_2m ?? data.tolerancias.humedadRef;
+  let html = '<div class="grid-4">';
+  for(let i = startIdx; i < Math.min(d.time.length, startIdx + 7); i++){
+    const fechaStr = d.time[i];
+    const fechaObj = new Date(fechaStr + 'T12:00:00');
+    const diaStr = fechaObj.toLocaleDateString('es-AR', {weekday: 'short', day: 'numeric', month: 'short'});
+    const tMax = num(d.temperature_2m_max[i], 0);
+    const tMin = num(d.temperature_2m_min[i], 0);
+    const lluvia = num(d.precipitation_sum[i], 0);
+    const ith = calcularITH(tMax, rhRef);
+    const ithBadge = ith >= data.tolerancias.ithSevero ? 'red' : (ith >= data.tolerancias.ithAlerta ? 'yellow' : 'ok');
+
+    html += `<div class="card" style="margin:0;padding:10px;text-align:center">
+      <div style="font-size:12px;font-weight:700;text-transform:capitalize">${esc(diaStr)}</div>
+      <div style="font-size:13px;margin-top:4px"><b>${fmt(tMax,0)}°</b> / ${fmt(tMin,0)}°C</div>
+      <div style="font-size:12px;color:var(--blue);margin-top:3px;font-weight:600">🌧️ ${fmt(lluvia,1)} mm</div>
+      <div style="margin-top:5px"><span class="badge ${ithBadge}">ITH ${ith !== null ? fmt(ith,0) : '—'}</span></div>
+    </div>`;
+  }
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+function renderRecomendacionesYBalance(bhInput){
+  const recBox = $('recomendacionesCalorBox');
+  const bhBox = $('balanceHidricoBox');
+  const bh = bhInput || calcularBalanceYGuiaPasturas();
+  const tol = data.tolerancias;
+  const d = pronosticoActual?.diario;
+  const startIdx = d && d.time.length > 7 ? 7 : 0;
+  const maxTemp = d ? Math.max(...d.temperature_2m_max.slice(startIdx, startIdx + 7).map(v=>num(v,-99))) : 28;
+  const minTemp = d ? Math.min(...d.temperature_2m_min.slice(startIdx, startIdx + 7).map(v=>num(v,99))) : 14;
+  const lluvia7d = d ? d.precipitation_sum.slice(startIdx, startIdx + 7).reduce((a,b)=>a+num(b,0),0) : 0;
+  const ithEst = calcularITH(maxTemp, pronosticoActual?.actual?.relative_humidity_2m ?? tol.humedadRef);
+
+  if(bhBox){
+    bhBox.innerHTML = `<div class="grid-4">
+      <div class="kpi-mini"><div class="k-lbl">Lluvia 30d (Bruta / Ef.)</div><div class="k-val">${fmt(bh.mm30Bruto)} / ${fmt(bh.mm30Efectivo)} mm</div><div class="k-sub">7d: ${fmt(bh.mm7)} mm · Camp ${esc(bh.campana.label)}: ${fmt(bh.campana.mm)} mm</div></div>
+      <div class="kpi-mini"><div class="k-lbl">Balance Hídrico 30d</div><div class="k-val">${fmt(bh.balance30)} mm</div><div class="k-sub">ETo ~${fmt(bh.etoDiaria)} mm/d (${fmt(bh.eto30)} mm/30d)</div></div>
+      <div class="kpi-mini"><div class="k-lbl">% MS Orientativo</div><div class="k-val" style="font-size:15px">${esc(bh.msEstRango)}</div><div class="k-sub">Sin lluvia ≥2mm: ${bh.diasSinLluvia} días</div></div>
+      <div class="kpi-mini"><div class="k-lbl">Pastura</div><div class="k-val" style="font-size:15px">${esc(bh.estadoPastura)}</div><div class="k-sub">${esc(bh.lecturaNutricional)}</div></div>
+    </div>`;
+  }
+
+  // Solo dato y referencia
+  const recs = [
+    `<b>Calor:</b> ITH ${ithEst !== null ? fmt(ithEst, 0) : "—"} (referencia de alerta: ${tol.ithAlerta}), máxima ${fmt(maxTemp)} °C (referencia: ${tol.calorMax} °C), mínima ${fmt(minTemp)} °C.`,
+    `<b>Lluvia pronosticada en 7 días:</b> ${fmt(lluvia7d)} mm. <b>Días sin lluvia:</b> ${bh.diasSinLluvia}.`
+  ];
+
+  if(recBox){
+    recBox.innerHTML = `<ul class="accion-lista">${recs.map(r => `<li>${r}</li>`).join('')}</ul>`;
+  }
+}
+
+function recalcularTodoEnVivo(){
+  const bh = calcularBalanceYGuiaPasturas(true);
+  guardarClimaInforme(bh);
+  renderTopbarM1();
+  renderSugerenciaEstacion();
+  renderAlertas(bh);
+  renderPronostico7Dias();
+  renderRecomendacionesYBalance(bh);
+  if($('resumenEstacionTol')){
+    const estNom = data.historicoSeleccionado?.nombre || 'NOA';
+    $('resumenEstacionTol').textContent = `${estNom} · ITH ≥${data.tolerancias.ithAlerta} · Calor ≥${data.tolerancias.calorMax}°C`;
+  }
+  if(!$('graficos')?.classList.contains('hidden')){
+    poblarSelectorEstaciones();
+    poblarFiltrosGraficos();
+    renderGraficos(bh);
+  }
+  if(!$('manual')?.classList.contains('hidden')){
+    renderRegistrosManuales();
+  }
+}
+
+/* TOLERANCIAS COMPLETAS */
+function cargarToleranciasUI(){
+  const t = data.tolerancias;
+  if($('tolHeladaAgro')) $('tolHeladaAgro').value = t.heladaAgro;
+  if($('tolHeladaReal')) $('tolHeladaReal').value = t.heladaReal;
+  if($('tolCalorMax')) $('tolCalorMax').value = t.calorMax;
+  if($('tolLluviaFuerte')) $('tolLluviaFuerte').value = t.lluviaFuerte;
+  if($('tolSequia')) $('tolSequia').value = t.sequiaDias;
+  if($('tolEpoca')) $('tolEpoca').value = t.epoca || 'auto';
+  if($('tolEnfoqueBovino')) $('tolEnfoqueBovino').value = t.enfoqueBovino || 'tambo';
+  if($('tolIthAlerta')) $('tolIthAlerta').value = t.ithAlerta ?? 72;
+  if($('tolIthSevero')) $('tolIthSevero').value = t.ithSevero ?? 79;
+  if($('tolTempNocturna')) $('tolTempNocturna').value = t.tempNocturna ?? 21;
+  if($('tolSombra')) $('tolSombra').value = t.sombra || 'buena';
+  if($('tolHumedadRef')) $('tolHumedadRef').value = t.humedadRef ?? 65;
+}
+
+['tolHeladaAgro','tolHeladaReal','tolCalorMax','tolLluviaFuerte','tolSequia','tolEpoca','tolEnfoqueBovino','tolIthAlerta','tolIthSevero','tolTempNocturna','tolSombra','tolHumedadRef'].forEach(id => $(id)?.addEventListener('change', ()=>{
+  // Al cambiar el enfoque, el umbral de alerta pasa al de referencia si seguía en el del otro enfoque
+  const enf = $('tolEnfoqueBovino')?.value, al = $('tolIthAlerta');
+  if(al && enf === 'carne' && num(al.value, 72) === 72) al.value = 75;
+  if(al && enf === 'tambo' && num(al.value, 75) === 75) al.value = 72;
+  data.tolerancias = {
+    heladaAgro: num($('tolHeladaAgro').value, 2),
+    heladaReal: num($('tolHeladaReal').value, 0),
+    calorMax: num($('tolCalorMax').value, 35),
+    lluviaFuerte: num($('tolLluviaFuerte').value, 30),
+    sequiaDias: num($('tolSequia').value, 15),
+    epoca: $('tolEpoca')?.value || 'auto',
+    enfoqueBovino: $('tolEnfoqueBovino')?.value || 'tambo',
+    ithAlerta: num($('tolIthAlerta')?.value, 72),
+    ithSevero: num($('tolIthSevero')?.value, 79),
+    tempNocturna: num($('tolTempNocturna')?.value, 21),
+    sombra: $('tolSombra')?.value || 'buena',
+    humedadRef: num($('tolHumedadRef')?.value, 65)
+  };
+  saveData();
+  recalcularTodoEnVivo();
+}));
+
+$('btnActualizarClima')?.addEventListener('click', () => cargarClima());
+
+/* VOZ, FOTO Y CARGA MANUAL */
+$('btnVoz')?.addEventListener('click', () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ agroAlert('Dictado por voz no soportado en este navegador.'); return; }
+  const rec = new SR(); rec.lang = 'es-AR';
+  rec.onstart = () => { $('vozFeedback').textContent = '🎤 Escuchando...'; };
+  rec.onerror = (e) => { $('vozFeedback').textContent = 'Error: ' + e.error; };
+  rec.onresult = (e) => {
+    const text = e.results[0][0].transcript;
+    $('vozFeedback').textContent = '📝 "' + text + '"';
+    const match = text.match(/(\d+(?:[.,]\d+)?)/);
+    if(match){
+      $('mmManual').value = match[1].replace(',', '.');
+      if(!$('fechaManual').value) $('fechaManual').value = getFechaVisita();
+    }
+  };
+  rec.start();
+});
+
+$('btnFoto')?.addEventListener('click', () => {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*'; input.capture = 'environment';
+  input.onchange = async e => {
+    const file = e.target.files[0]; if(!file) return;
+    $('vozFeedback').textContent = '📸 Procesando OCR...';
+    try {
+      const result = await Tesseract.recognize(file, 'eng');
+      const text = result.data.text;
+      $('vozFeedback').textContent = '📝 ' + text.trim();
+      const match = text.match(/(\d+(?:[.,]\d+)?)/);
+      if(match){
+        $('mmManual').value = match[1].replace(',', '.');
+        if(!$('fechaManual').value) $('fechaManual').value = getFechaVisita();
+      } else {
+        agroAlert('Sin número detectado en la imagen.');
+      }
+    } catch(err) { agroAlert('No se pudo leer la foto. Esta función necesita internet: cargá el dato a mano.'); }
+  };
+  input.click();
+});
+
+$('saveManual')?.addEventListener('click', () => {
+  const fecha = $('fechaManual').value || getFechaVisita();
+  const mm = $('mmManual').value !== '' ? parseFloat($('mmManual').value) : null;
+  if(mm === null || isNaN(mm)){ agroAlert('Ingresá mm.'); return; }
+
+  data.registros.push({
+    id: uid(),
+    estId: GG.establecimiento()?.id || null,
+    fecha,
+    mm,
+    tmax: null,
+    tmin: null,
+    tmed: null,
+    hr: null,
+    tipo: $('tipoCarga').value,
+    intensidad: $('intensidadLluvia')?.value || 'moderada',
+    obs: $('obsManual').value
+  });
+  saveData();
+  $('mmManual').value = ''; $('obsManual').value = '';
+  renderRegistrosManuales();
+  recalcularTodoEnVivo();
+});
+
+let anioFiltroManual = 'TODOS';
+
+function renderRegistrosManuales(){
+  const list = $('manualList');
+  const nota = $('notaRegistros');
+  const selAnios = $('selectorAnios');
+  if(!list) return;
+
+  if(!data.registros.length){
+    if(nota) nota.textContent = 'Sin registros.';
+    if(selAnios) selAnios.innerHTML = '';
+    list.innerHTML = '<div class="muted">Sin registros.</div>';
+    return;
+  }
+
+  const anios = Array.from(new Set(data.registros.map(r => String(r.fecha || '').slice(0,4)).filter(Boolean))).sort().reverse();
+  if(selAnios){
+    selAnios.innerHTML = `<button class="small ${anioFiltroManual==='TODOS'?'':'secondary'}" onclick="filtrarAnioManual('TODOS')">Todos (${data.registros.length})</button>` +
+      anios.map(a => `<button class="small ${anioFiltroManual===a?'':'secondary'}" onclick="filtrarAnioManual('${a}')">${a}</button>`).join('');
+  }
+
+  const filtrados = anioFiltroManual === 'TODOS'
+    ? data.registros
+    : data.registros.filter(r => String(r.fecha || '').startsWith(anioFiltroManual));
+
+  const totalMm = filtrados.reduce((s,r) => s + num(r.mm,0), 0);
+  const camp = getAcumuladoCampana(getFechaVisita());
+  if(nota) nota.textContent = `${filtrados.length} registro(s) · Lluvia filtro: ${fmt(totalMm)} mm · Campaña ${camp.label}: ${fmt(camp.mm)} mm.`;
+
+  let html = '<div style="overflow-x:auto"><table><tr><th>Fecha</th><th>Campaña</th><th>Origen</th><th>mm</th><th>T° Máx</th><th>T° Mín</th><th>HR %</th><th>Obs</th><th></th></tr>';
+  filtrados.slice().reverse().forEach(r => {
+    html += `<tr>
+      <td>${esc(r.fecha || '—')}</td>
+      <td><span class="badge blue">${esc(getCampanaLabel(r.fecha || getFechaVisita()))}</span></td>
+      <td><span class="badge gray">${esc(r.tipo || 'dia')}</span></td>
+      <td><b>${r.mm !== null && r.mm !== undefined && r.mm !== '' ? fmt(r.mm) : '—'}</b></td>
+      <td>${r.tmax !== null && r.tmax !== undefined && r.tmax !== '' ? fmt(r.tmax) + '°' : '—'}</td>
+      <td>${r.tmin !== null && r.tmin !== undefined && r.tmin !== '' ? fmt(r.tmin) + '°' : '—'}</td>
+      <td>${r.hr !== null && r.hr !== undefined && r.hr !== '' ? fmt(r.hr,0) + '%' : '—'}</td>
+      <td class="muted">${esc(r.obs || '')}</td>
+      <td><button class="danger small" onclick="borrarRegistro('${r.id}')">X</button></td>
+    </tr>`;
+  });
+  html += '</table></div>';
+  list.innerHTML = html;
+}
+
+window.filtrarAnioManual = function(anio){
+  anioFiltroManual = anio;
+  renderRegistrosManuales();
+};
+
+window.borrarRegistro = function(id){
+  data.registros = data.registros.filter(r => r.id !== id);
+  saveData();
+  renderRegistrosManuales();
+  recalcularTodoEnVivo();
+};
+
+$('btnBorrarImportados')?.addEventListener('click', async () => {
+  const cant = data.registros.filter(r => r.tipo === 'importado').length;
+  if(!cant){ agroAlert('No hay registros importados.'); return; }
+  if(await agroConfirm(`¿Borrar ${cant} registro(s) importados?`)){
+    data.registros = data.registros.filter(r => r.tipo !== 'importado');
+    saveData();
+    renderRegistrosManuales();
+    recalcularTodoEnVivo();
+  }
+});
+
+/* PLANILLAS EXCEL / CSV CON CAMPOS OPCIONALES */
+function descargarXLSX(filas, nombreArchivo, nombreHoja){
+  if(typeof XLSX === 'undefined'){
+    agroAlert('Librería XLSX no cargada.');
+    return;
+  }
+  const ws = XLSX.utils.aoa_to_sheet(filas);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, nombreHoja || 'Clima');
+  XLSX.writeFile(wb, nombreArchivo);
+}
+
+$('btnDescargarPlantilla')?.addEventListener('click', () => {
+  descargarXLSX([
+    ['Fecha', 'mm', 'T_Max', 'T_Min', 'T_Med', 'HR_pct', 'Intensidad', 'Observacion'],
+    [getFechaVisita(), 12.5, 29.0, 16.5, '', 65, '', '']
+  ], 'plantilla_clima_gestionganaderaem.xlsx', 'Clima');
+});
+
+$('btnDescargarEjemplo')?.addEventListener('click', () => {
+  descargarXLSX([
+    ['Fecha', 'mm', 'T_Max', 'T_Min', 'T_Med', 'HR_pct', 'Intensidad', 'Observacion'],
+    ['2026-01-12', 28.0, 31.5, 18.2, 24.5, 72, '', ''],
+    ['2026-02-04', '', 33.8, 19.4, '', 60, 'moderada', ''],
+    ['2026-03-19', 16.0, '', '', '', '', '', 'Solo lluvia']
+  ], 'ejemplo_clima_noa.xlsx', 'Ejemplo_NOA');
+});
+
+$('btnImportarPlanilla')?.addEventListener('click', () => $('archivoPlanilla').click());
+
+function parsearFechaCelda(val){
+  if(val === null || val === undefined || val === '') return null;
+  if(val instanceof Date && !isNaN(val.getTime())){
+    return val.toISOString().slice(0,10);
+  }
+  if(typeof val === 'number' && val > 20000 && val < 90000){
+    const dt = new Date((val - 25569) * 86400000);
+    if(!isNaN(dt.getTime())) return dt.toISOString().slice(0,10);
+  }
+  const s = String(val).trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if(/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s)){
+    const p = s.split('/');
+    const d = p[0].padStart(2,'0');
+    const m = p[1].padStart(2,'0');
+    const y = p[2].length === 2 ? '20' + p[2] : p[2];
+    return `${y}-${m}-${d}`;
+  }
+  return null;
+}
+
+function parsearNumeroOpcional(val){
+  if(val === null || val === undefined || val === '') return null;
+  if(typeof val === 'number') return isNaN(val) ? null : val;
+  const clean = String(val).replace(',', '.').trim();
+  if(clean === '' || !/^-?\d+(\.\d+)?$/.test(clean)) return null;
+  const n = Number(clean);
+  return isNaN(n) ? null : n;
+}
+
+$('archivoPlanilla')?.addEventListener('change', (e) => {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    try {
+      const dataArr = new Uint8Array(evt.target.result);
+      const workbook = XLSX.read(dataArr, {type: 'array'});
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, {header: 1});
+      if(!rows.length) { agroAlert('Planilla vacía.'); return; }
+
+      const headers = (rows[0] || []).map(h => String(h || '').toLowerCase().trim());
+      const idxFecha = headers.findIndex(h => h.includes('fecha') || h === 'date');
+      const idxMm = headers.findIndex(h => h === 'mm' || h.includes('lluvia') || h.includes('pp') || h.includes('precip'));
+      const idxTmax = headers.findIndex(h => h.includes('tmax') || h.includes('t_max') || h.includes('max'));
+      const idxTmin = headers.findIndex(h => h.includes('tmin') || h.includes('t_min') || h.includes('min'));
+      const idxTmed = headers.findIndex(h => h.includes('tmed') || h.includes('t_med') || h.includes('med'));
+      const idxHr = headers.findIndex(h => h.includes('hr') || h.includes('hum') || h.includes('%'));
+      const idxInt = headers.findIndex(h => h.includes('intens'));
+      const idxObs = headers.findIndex(h => h.includes('obs') || h.includes('nota') || h.includes('coment'));
+
+      const tieneEncabezado = [idxFecha, idxMm, idxTmax, idxTmin, idxTmed, idxHr, idxInt, idxObs].some(i => i >= 0);
+      const startRow = tieneEncabezado ? 1 : 0;
+
+      let importados = 0;
+      for(let i = startRow; i < rows.length; i++){
+        const row = rows[i];
+        if(!row || !row.length) continue;
+
+        let fecha = idxFecha >= 0 ? parsearFechaCelda(row[idxFecha]) : null;
+        let mm = idxMm >= 0 ? parsearNumeroOpcional(row[idxMm]) : null;
+        let tmax = idxTmax >= 0 ? parsearNumeroOpcional(row[idxTmax]) : null;
+        let tmin = idxTmin >= 0 ? parsearNumeroOpcional(row[idxTmin]) : null;
+        let tmed = idxTmed >= 0 ? parsearNumeroOpcional(row[idxTmed]) : null;
+        let hr = idxHr >= 0 ? parsearNumeroOpcional(row[idxHr]) : null;
+        let intensidad = (idxInt >= 0 && row[idxInt] !== undefined && row[idxInt] !== null && String(row[idxInt]).trim() !== '')
+          ? String(row[idxInt]).trim() : 'moderada';
+        let obs = (idxObs >= 0 && row[idxObs] !== undefined && row[idxObs] !== null && String(row[idxObs]).trim() !== '')
+          ? String(row[idxObs]).trim() : '';
+
+        if(!tieneEncabezado){
+          row.forEach((cell, cIdx) => {
+            if(!fecha){ const f = parsearFechaCelda(cell); if(f){ fecha = f; return; } }
+            const n = parsearNumeroOpcional(cell);
+            if(n !== null){
+              if(mm === null && cIdx === 1) mm = n;
+              else if(tmax === null && cIdx === 2) tmax = n;
+              else if(tmin === null && cIdx === 3) tmin = n;
+              else if(tmed === null && cIdx === 4) tmed = n;
+              else if(hr === null && cIdx === 5) hr = n;
+            } else if(typeof cell === 'string' && cell.trim().length > 0){
+              obs = obs ? `${obs} · ${cell.trim()}` : cell.trim();
+            }
+          });
+        }
+
+        const tieneAlgunDato = mm !== null || tmax !== null || tmin !== null || tmed !== null || hr !== null || obs !== '';
+        if(fecha || tieneAlgunDato){
+          data.registros.push({
+            id: uid(),
+            estId: GG.establecimiento()?.id || null,
+            fecha: fecha || getFechaVisita(),
+            mm,
+            tmax,
+            tmin,
+            tmed,
+            hr,
+            tipo: 'importado',
+            intensidad,
+            obs
+          });
+          importados++;
+        }
+      }
+
+      const avisos = $('avisosImportacion');
+      if(importados > 0){
+        saveData();
+        renderRegistrosManuales();
+        recalcularTodoEnVivo();
+        if(avisos) avisos.innerHTML = `<div class="aviso-m1"><div class="icono">✅</div><div class="texto"><b>${importados} fila(s) importadas</b> desde <b>${esc(file.name)}</b>.</div></div>`;
+      } else {
+        if(avisos) avisos.innerHTML = `<div class="aviso-m1 warn"><div class="icono">⚠️</div><div class="texto">Sin filas válidas en <b>${esc(file.name)}</b>.</div></div>`;
+      }
+    } catch(err) { agroAlert('Error al importar planilla: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file); e.target.value = '';
+});
+
+/* CLIMATOLOGÍA HISTÓRICA SMN / LOCALIDADES NOA */
+const LOCALIDADES_NOA = [
+  {nombre:'Salta Capital',prov:'Salta',zona:'Valle de Lerma',lat:-24.79,lon:-65.41, pp:[158,138,105,36,8,3,2,4,12,44,82,135], tmax:[28.6,27.5,25.8,23.2,20.8,19.4,19.8,22.4,25.2,27.4,28.5,28.8], tmin:[17.3,16.5,15.3,12.1,8.1,5.1,4.3,6.2,9.2,13.1,15.2,16.7]},
+  {nombre:'Rosario de Lerma',prov:'Salta',zona:'Valle de Lerma',lat:-24.98,lon:-65.58, pp:[152,132,98,32,7,2,2,3,10,40,78,130], tmax:[27.9,26.8,25.1,22.6,20.2,18.9,19.3,21.8,24.6,26.8,27.8,28.1], tmin:[16.4,15.6,14.4,11.2,7.2,4.2,3.4,5.3,8.3,12.2,14.3,15.8]},
+  {nombre:'General Güemes',prov:'Salta',zona:'Valle de Siancas',lat:-24.67,lon:-65.05, pp:[148,128,96,34,8,3,2,4,11,42,76,126], tmax:[29.6,28.5,26.6,23.8,21.2,19.6,20.1,23.0,26.0,28.4,29.4,29.8], tmin:[17.6,16.8,15.5,12.2,8.2,5.0,4.2,6.1,9.3,13.3,15.5,16.9]},
+  {nombre:'Las Lajitas (Anta)',prov:'Salta',zona:'Chaco Semiárido · Anta',lat:-24.73,lon:-64.20, pp:[142,122,94,38,11,4,3,5,12,45,84,124], tmax:[32.8,31.4,28.9,25.6,22.4,20.1,20.7,24.2,28.0,30.9,32.2,32.9], tmin:[19.4,18.5,17.0,13.4,9.2,6.1,5.3,7.2,10.6,14.8,17.1,18.7]},
+  {nombre:'Joaquín V. González (Anta)',prov:'Salta',zona:'Chaco Semiárido · Anta',lat:-25.09,lon:-64.11, pp:[134,114,88,36,10,4,3,5,11,42,78,118], tmax:[33.4,32.0,29.4,26.0,22.7,20.3,20.9,24.6,28.5,31.4,32.8,33.5], tmin:[19.7,18.8,17.2,13.5,9.3,6.2,5.4,7.4,10.8,15.0,17.3,19.0]},
+  {nombre:'Apolinario Saravia (Anta)',prov:'Salta',zona:'Chaco Semiárido · Anta',lat:-24.43,lon:-64.48, pp:[150,130,98,38,10,4,3,5,12,46,85,130], tmax:[32.2,30.8,28.4,25.2,22.1,19.9,20.4,23.8,27.5,30.4,31.7,32.4], tmin:[19.0,18.1,16.6,13.1,8.9,5.8,5.0,6.9,10.2,14.4,16.7,18.3]},
+  {nombre:'El Quebrachal (Anta)',prov:'Salta',zona:'Chaco Semiárido · Anta',lat:-25.28,lon:-63.64, pp:[128,110,84,34,9,3,2,4,10,39,74,112], tmax:[33.8,32.3,29.7,26.2,22.8,20.4,21.0,24.8,28.8,31.7,33.1,33.8], tmin:[19.9,19.0,17.4,13.7,9.4,6.3,5.5,7.5,11.0,15.2,17.5,19.2]},
+  {nombre:'San José de Metán',prov:'Salta',zona:'Sur de Salta · Umbral al Chaco',lat:-25.50,lon:-64.97, pp:[154,134,102,38,10,4,3,5,12,44,82,134], tmax:[30.6,29.3,27.0,24.0,21.0,19.0,19.5,22.8,26.1,28.9,30.2,30.8], tmin:[18.1,17.3,15.9,12.5,8.4,5.3,4.5,6.4,9.6,13.6,15.8,17.4]},
+  {nombre:'Rosario de la Frontera',prov:'Salta',zona:'Sur de Salta · Umbral al Chaco',lat:-25.80,lon:-64.97, pp:[160,138,106,40,11,4,3,5,13,46,86,138], tmax:[30.8,29.5,27.1,24.1,21.1,19.1,19.6,23.0,26.3,29.1,30.4,31.0], tmin:[18.3,17.5,16.1,12.7,8.6,5.5,4.7,6.6,9.8,13.8,16.0,17.6]},
+  {nombre:'Embarcación',prov:'Salta',zona:'Norte / Pedemonte y Chaco',lat:-23.21,lon:-64.10, pp:[186,168,142,66,20,9,6,8,17,64,114,158], tmax:[32.9,31.6,29.3,26.2,23.3,21.5,22.2,25.5,29.1,31.8,32.7,33.2], tmin:[20.6,19.9,18.7,15.9,12.5,9.9,8.8,10.5,13.6,17.3,19.0,20.1]},
+  {nombre:'San Ramón de la Nueva Orán',prov:'Salta',zona:'Yungas / Norte Salteño',lat:-23.14,lon:-64.32, pp:[195,180,152,72,22,10,7,9,18,68,120,168], tmax:[32.6,31.3,29.1,26.0,23.2,21.4,22.1,25.3,28.9,31.5,32.4,32.9], tmin:[20.5,19.8,18.6,15.8,12.4,9.8,8.7,10.4,13.5,17.2,18.9,20.0]},
+  {nombre:'Tartagal',prov:'Salta',zona:'Chaco Serrano / Norte',lat:-22.52,lon:-63.80, pp:[205,185,155,75,24,11,8,10,20,74,128,176], tmax:[32.8,31.5,29.4,26.3,23.4,21.6,22.3,25.5,29.1,31.8,32.6,33.1], tmin:[20.8,20.1,18.9,16.1,12.7,10.1,9.0,10.7,13.8,17.5,19.2,20.3]},
+  {nombre:'Rivadavia Banda Sur / Morillo',prov:'Salta',zona:'Chaco Salteño Seco',lat:-23.47,lon:-62.87, pp:[122,106,82,36,11,4,3,5,11,40,76,108], tmax:[34.8,33.4,30.8,27.3,23.9,21.4,22.0,25.8,29.9,32.8,34.1,34.9], tmin:[21.0,20.2,18.6,15.0,10.9,7.8,7.0,9.0,12.5,16.6,18.8,20.3]},
+  {nombre:'Cafayate',prov:'Salta',zona:'Valles Calchaquíes',lat:-26.07,lon:-65.98, pp:[48,42,26,7,2,1,1,2,4,10,18,34], tmax:[28.5,27.4,25.9,23.6,20.4,18.2,18.4,20.9,23.8,26.5,28.1,28.8], tmin:[14.2,13.5,11.9,8.4,4.2,1.5,1.0,2.8,6.1,9.8,12.1,13.6]},
+
+  {nombre:'Santiago del Estero',prov:'Santiago del Estero',zona:'Chaco Semiárido',lat:-27.78,lon:-64.26, pp:[126,108,88,42,16,8,6,7,16,52,86,118], tmax:[34.2,32.6,29.9,26.5,23.0,20.4,20.8,24.1,27.8,31.1,33.0,34.1], tmin:[20.4,19.5,17.9,14.2,10.2,7.1,6.3,8.1,11.6,15.5,18.0,19.7]},
+  {nombre:'Quimilí',prov:'Santiago del Estero',zona:'Chaco Seco / Ganadero',lat:-27.65,lon:-62.42, pp:[124,106,86,40,14,7,5,6,15,48,82,114], tmax:[34.5,32.9,30.1,26.7,23.1,20.5,21.0,24.5,28.2,31.4,33.3,34.4], tmin:[20.3,19.4,17.8,14.0,10.0,7.0,6.2,8.0,11.5,15.4,17.9,19.6]},
+  {nombre:'Añatuya',prov:'Santiago del Estero',zona:'Llanura Chaqueña · Ganadera',lat:-28.46,lon:-62.83, pp:[118,100,82,38,14,7,5,6,14,46,78,108], tmax:[34.3,32.7,29.9,26.5,22.9,20.3,20.8,24.3,28.0,31.2,33.1,34.2], tmin:[20.1,19.2,17.6,13.8,9.8,6.8,6.0,7.8,11.3,15.2,17.7,19.4]},
+  {nombre:'Bandera',prov:'Santiago del Estero',zona:'Sudeste Santiagueño',lat:-28.88,lon:-62.27, pp:[132,114,92,46,16,8,6,7,16,52,88,122], tmax:[33.8,32.2,29.5,26.1,22.6,20.0,20.5,23.9,27.5,30.7,32.6,33.7], tmin:[19.9,19.0,17.4,13.6,9.6,6.6,5.8,7.6,11.1,15.0,17.5,19.2]},
+  {nombre:'Frías',prov:'Santiago del Estero',zona:'Oeste / Piedemonte Seco',lat:-28.63,lon:-65.13, pp:[104,90,70,30,11,5,4,5,12,36,64,94], tmax:[33.6,32.1,29.5,26.1,22.6,20.0,20.5,23.8,27.4,30.6,32.5,33.5], tmin:[19.6,18.7,17.1,13.4,9.4,6.3,5.5,7.3,10.8,14.7,17.2,18.9]},
+  {nombre:'Fernández / Beltrán',prov:'Santiago del Estero',zona:'Área Riego / Tambo-Carne',lat:-27.92,lon:-63.89, pp:[124,106,86,40,15,7,5,6,15,50,84,116], tmax:[34.1,32.5,29.8,26.4,22.9,20.3,20.7,24.0,27.7,31.0,32.9,34.0], tmin:[20.2,19.3,17.7,14.0,10.0,6.9,6.1,7.9,11.4,15.3,17.8,19.5]},
+
+  {nombre:'San Miguel de Tucumán',prov:'Tucumán',zona:'Pedemonte / Llanura Central',lat:-26.84,lon:-65.22, pp:[198,176,148,68,24,12,9,11,22,72,126,172], tmax:[30.5,29.2,26.8,23.8,20.8,18.7,19.2,22.2,25.4,28.2,29.8,30.6], tmin:[19.1,18.3,16.9,13.8,10.2,7.3,6.5,8.3,11.4,14.9,17.0,18.4]},
+  {nombre:'Trancas',prov:'Tucumán',zona:'Cuenca Lechera Norte',lat:-26.22,lon:-65.28, pp:[132,114,84,28,8,3,2,4,10,36,68,112], tmax:[29.6,28.4,26.2,23.5,20.6,18.8,19.2,22.1,25.1,27.8,29.3,29.9], tmin:[17.2,16.4,15.0,11.8,7.9,4.9,4.1,6.0,9.1,12.9,15.0,16.5]},
+  {nombre:'Leales / Santa Rosa de Leales',prov:'Tucumán',zona:'Llanura / Pasturas y Carne',lat:-27.19,lon:-65.01, pp:[172,150,124,54,18,9,7,8,18,60,106,148], tmax:[31.2,29.9,27.4,24.3,21.2,19.0,19.5,22.7,26.0,28.9,30.5,31.3], tmin:[19.0,18.2,16.7,13.5,9.8,6.9,6.1,7.9,11.1,14.7,16.8,18.3]},
+  {nombre:'Simoca / Graneros',prov:'Tucumán',zona:'Sur Tucumano',lat:-27.27,lon:-65.36, pp:[178,156,130,56,19,10,7,9,19,62,110,152], tmax:[31.0,29.7,27.2,24.1,21.0,18.9,19.4,22.5,25.8,28.7,30.3,31.1], tmin:[18.9,18.1,16.6,13.4,9.7,6.8,6.0,7.8,11.0,14.6,16.7,18.2]},
+
+  {nombre:'San Salvador de Jujuy',prov:'Jujuy',zona:'Valle / Transición',lat:-24.19,lon:-65.30, pp:[165,142,108,38,10,4,3,5,14,48,88,142], tmax:[28.2,27.1,25.4,22.8,20.4,19.0,19.4,22.0,24.8,27.0,28.1,28.5], tmin:[17.0,16.2,15.0,11.8,7.9,4.9,4.1,6.0,9.0,12.8,14.9,16.4]},
+  {nombre:'Perico / El Carmen',prov:'Jujuy',zona:'Valles Templados / Tabaco-Forraje',lat:-24.38,lon:-65.11, pp:[154,132,98,34,9,3,2,4,12,44,80,132], tmax:[28.9,27.8,26.0,23.3,20.8,19.3,19.8,22.5,25.4,27.7,28.8,29.2], tmin:[17.3,16.5,15.2,12.0,8.1,5.0,4.2,6.1,9.2,13.1,15.2,16.7]},
+  {nombre:'San Pedro de Jujuy',prov:'Jujuy',zona:'Ramal / Pedemonte',lat:-24.23,lon:-64.87, pp:[176,156,128,56,16,7,5,7,15,56,102,150], tmax:[31.8,30.5,28.4,25.4,22.6,20.8,21.4,24.6,28.0,30.7,31.7,32.2], tmin:[19.8,19.0,17.7,14.7,11.2,8.5,7.5,9.2,12.4,16.2,18.1,19.3]},
+  {nombre:'Libertador Gral. San Martín',prov:'Jujuy',zona:'Ramal / Yungas',lat:-23.81,lon:-64.78, pp:[188,168,140,64,19,8,6,8,17,62,112,160], tmax:[32.2,30.9,28.8,25.8,23.0,21.2,21.8,25.0,28.4,31.1,32.1,32.6], tmin:[20.1,19.3,18.0,15.0,11.5,8.8,7.8,9.5,12.7,16.5,18.4,19.6]},
+
+  {nombre:'Catamarca Capital',prov:'Catamarca',zona:'Valle Central',lat:-28.47,lon:-65.78, pp:[92,80,62,24,10,5,4,6,12,32,58,82], tmax:[33.8,32.3,29.7,26.3,22.8,20.2,20.6,23.9,27.5,30.8,32.7,33.7], tmin:[19.8,18.9,17.3,13.6,9.6,6.5,5.8,7.6,11.1,14.9,17.4,19.1]},
+  {nombre:'Santa Rosa / Bañado de Ovanta',prov:'Catamarca',zona:'Este Catamarqueño / Ganadero',lat:-28.06,lon:-65.24, pp:[126,108,84,36,13,6,5,6,14,44,78,114], tmax:[33.4,31.9,29.3,25.9,22.4,19.9,20.4,23.7,27.3,30.5,32.3,33.3], tmin:[19.4,18.5,16.9,13.2,9.2,6.2,5.4,7.2,10.7,14.5,17.0,18.7]},
+  {nombre:'Tinogasta / Fiambalá',prov:'Catamarca',zona:'Oeste Árido / Precordillera',lat:-28.16,lon:-67.56, pp:[32,28,18,6,2,1,1,1,3,7,14,24], tmax:[32.6,31.2,29.0,25.8,22.2,19.6,20.0,23.1,26.6,29.8,31.6,32.5], tmin:[16.2,15.3,13.6,9.8,5.6,2.6,1.9,3.7,7.2,11.2,13.8,15.5]},
+
+  {nombre:'La Rioja Capital',prov:'La Rioja',zona:'Llanura Árida / Semiárida',lat:-29.41,lon:-66.85, pp:[84,72,54,20,8,4,3,5,10,28,52,76], tmax:[34.1,32.6,30.0,26.5,22.9,20.2,20.5,23.8,27.4,30.9,32.9,33.9], tmin:[20.1,19.2,17.5,13.7,9.6,6.4,5.7,7.5,11.0,15.0,17.6,19.4]},
+  {nombre:'Chamical',prov:'La Rioja',zona:'Los Llanos / Ganadería Extensiva',lat:-30.36,lon:-66.31, pp:[96,82,62,24,9,4,3,5,11,32,58,86], tmax:[33.2,31.7,29.1,25.6,22.1,19.5,19.9,23.2,26.7,30.1,32.0,33.0], tmin:[18.9,18.0,16.3,12.6,8.6,5.5,4.8,6.6,10.0,13.9,16.4,18.1]}
+];
+
+function getEstacionMasCercana(){
+  const { est } = leerM1();
+  const coords = extraerCoordsEstablecimiento(est);
+  if(!coords) return null;
+  let mejor = null;
+  LOCALIDADES_NOA.forEach(loc => {
+    const d = distanciaKm(coords.lat, coords.lon, loc.lat, loc.lon);
+    if(!mejor || d < mejor.distKm) mejor = { loc, distKm: d };
+  });
+  return mejor;
+}
+
+function renderSugerenciaEstacion(){
+  const box = $('sugerenciaEstacionBox');
+  if(!box) return;
+  const cerc = getEstacionMasCercana();
+  if(!cerc){ box.innerHTML = ''; return; }
+  const yaActiva = data.historicoSeleccionado?.nombre === cerc.loc.nombre;
+  box.innerHTML = `<div class="aviso-m1" style="margin-bottom:0">
+    <div class="icono">🧭</div>
+    <div class="texto">Estación más cercana: <b>${esc(cerc.loc.nombre)}</b> (${esc(cerc.loc.prov)} · ${fmt(cerc.distKm,0)} km)</div>
+    ${yaActiva ? '<span class="badge ok">Activa</span>' : `<button class="small" onclick="seleccionarSMN('${esc(cerc.loc.nombre)}')">Cargar</button>`}
+  </div>`;
+}
+
+function poblarSelectorEstaciones(){
+  const selLoc = $('grafLocalidadSMN');
+  if(!selLoc) return;
+  const provSel = $('filtroProv')?.value || '';
+  const lista = provSel ? LOCALIDADES_NOA.filter(l => l.prov === provSel) : LOCALIDADES_NOA;
+  const cerc = getEstacionMasCercana();
+  const activaNombre = data.historicoSeleccionado?.nombre || cerc?.loc?.nombre || lista[0]?.nombre || LOCALIDADES_NOA[0].nombre;
+  const prevLoc = selLoc.value;
+  const targetNombre = lista.some(l => l.nombre === prevLoc) ? prevLoc : (lista.some(l => l.nombre === activaNombre) ? activaNombre : lista[0]?.nombre);
+
+  selLoc.innerHTML = lista.map(l => `<option value="${esc(l.nombre)}" ${l.nombre===targetNombre?'selected':''}>${esc(l.nombre)} (${esc(l.prov)})</option>`).join('');
+}
+
+$('filtroProv')?.addEventListener('change', () => {
+  poblarSelectorEstaciones();
+  if($('grafLocalidadSMN')?.value) seleccionarSMN($('grafLocalidadSMN').value);
+});
+
+window.seleccionarSMN = async function(nombre){
+  const loc = LOCALIDADES_NOA.find(l => l.nombre === nombre);
+  if(!loc) return;
+
+  let serie = {
+    nombre: loc.nombre,
+    prov: loc.prov,
+    zona: loc.zona || 'NOA',
+    fuente: 'Referencia SMN NOA',
+    pp: loc.pp.slice(),
+    tmax: loc.tmax.slice(),
+    tmin: loc.tmin.slice()
+  };
+
+  try {
+    const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${loc.lat}&longitude=${loc.lon}&start_date=2015-01-01&end_date=2024-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
+    const res = await fetch(url);
+    if(res.ok){
+      const json = await res.json();
+      if(json?.daily?.time?.length){
+        const mesesPp = Array(12).fill(0);
+        const mesesTmaxSum = Array(12).fill(0), mesesTmaxCnt = Array(12).fill(0);
+        const mesesTminSum = Array(12).fill(0), mesesTminCnt = Array(12).fill(0);
+        const aniosVistos = Array.from({length:12}, ()=>new Set());
+
+        json.daily.time.forEach((f, idx) => {
+          const m = Number(f.slice(5,7)) - 1;
+          const y = f.slice(0,4);
+          if(m >= 0 && m < 12){
+            aniosVistos[m].add(y);
+            mesesPp[m] += num(json.daily.precipitation_sum[idx], 0);
+            const tx = json.daily.temperature_2m_max[idx];
+            const tn = json.daily.temperature_2m_min[idx];
+            if(tx !== null && tx !== undefined && !isNaN(tx)){ mesesTmaxSum[m] += Number(tx); mesesTmaxCnt[m]++; }
+            if(tn !== null && tn !== undefined && !isNaN(tn)){ mesesTminSum[m] += Number(tn); mesesTminCnt[m]++; }
+          }
+        });
+
+        serie.pp = mesesPp.map((sum, m) => Number((sum / Math.max(1, aniosVistos[m].size)).toFixed(1)));
+        serie.tmax = mesesTmaxSum.map((sum, m) => mesesTmaxCnt[m] ? Number((sum / mesesTmaxCnt[m]).toFixed(1)) : loc.tmax[m]);
+        serie.tmin = mesesTminSum.map((sum, m) => mesesTminCnt[m] ? Number((sum / mesesTminCnt[m]).toFixed(1)) : loc.tmin[m]);
+        serie.fuente = 'Open-Meteo Archive (2015–2024) + Ref. SMN NOA';
+      }
+    }
+  } catch(_){}
+
+  data.historicoSeleccionado = serie;
+  saveData();
+  recalcularTodoEnVivo();
+};
+
+/* GRÁFICOS CON CHART.JS (TODAS LAS COMBINACIONES: ESCALA x VARIABLE x SERIES) */
+let chartPrincipalInst = null;
+let chartTermicoInst = null;
+
+function poblarFiltrosGraficos(){
+  const selAnio = $('grafAnio');
+  if(selAnio){
+    const prev = selAnio.value;
+    const setPeriodos = new Set();
+    const actualFecha = getFechaVisita();
+    setPeriodos.add(actualFecha.slice(0,4));
+    setPeriodos.add('CAMP:' + getCampanaLabel(actualFecha));
+    data.registros.forEach(r => {
+      if(r.fecha && r.fecha.length >= 7){
+        setPeriodos.add(r.fecha.slice(0,4));
+        setPeriodos.add('CAMP:' + getCampanaLabel(r.fecha));
+      }
+    });
+    const opciones = Array.from(setPeriodos).sort().reverse();
+    selAnio.innerHTML = opciones.map(op => {
+      const txt = op.startsWith('CAMP:') ? `Campaña ${op.slice(5)} (Jul–Jun)` : `Año ${op} (Ene–Dic)`;
+      return `<option value="${esc(op)}" ${op===prev?'selected':''}>${esc(txt)}</option>`;
+    }).join('');
+  }
+  poblarSelectorEstaciones();
+}
+
+$('grafEscala')?.addEventListener('change', () => renderGraficos());
+$('grafAnio')?.addEventListener('change', () => renderGraficos());
+$('grafTipo')?.addEventListener('change', () => renderGraficos());
+$('grafModo')?.addEventListener('change', () => renderGraficos());
+$('grafLocalidadSMN')?.addEventListener('change', async (e) => {
+  if(e.target.value && (!data.historicoSeleccionado || data.historicoSeleccionado.nombre !== e.target.value)){
+    await seleccionarSMN(e.target.value);
+  } else {
+    renderGraficos();
+  }
+});
+
+function getSerieCampoMensualPorPeriodo(periodo){
+  const pp = Array(12).fill(0);
+  const tmaxSum = Array(12).fill(0), tmaxCnt = Array(12).fill(0);
+  const tminSum = Array(12).fill(0), tminCnt = Array(12).fill(0);
+  const hrSum = Array(12).fill(0), hrCnt = Array(12).fill(0);
+
+  const inPeriodo = (f) => {
+    if(!f || f.length < 7) return false;
+    if(String(periodo).startsWith('CAMP:')){
+      const ini = Number(String(periodo).slice(5,9));
+      return f >= `${ini}-07-01` && f <= `${ini+1}-06-30`;
+    }
+    return f.startsWith(String(periodo) + '-');
+  };
+
+  data.registros.forEach(r => {
+    if(!inPeriodo(r.fecha)) return;
+    const m = Number(r.fecha.slice(5,7)) - 1;
+    if(m < 0 || m > 11) return;
+    if(r.mm !== null && r.mm !== undefined && r.mm !== '') pp[m] += num(r.mm, 0);
+    if(r.tmax !== null && r.tmax !== undefined && r.tmax !== ''){ tmaxSum[m] += num(r.tmax, 0); tmaxCnt[m]++; }
+    if(r.tmin !== null && r.tmin !== undefined && r.tmin !== ''){ tminSum[m] += num(r.tmin, 0); tminCnt[m]++; }
+    if(r.hr !== null && r.hr !== undefined && r.hr !== ''){ hrSum[m] += num(r.hr, 0); hrCnt[m]++; }
+  });
+
+  const tmax = tmaxSum.map((s,i) => tmaxCnt[i] ? Number((s/tmaxCnt[i]).toFixed(1)) : null);
+  const tmin = tminSum.map((s,i) => tminCnt[i] ? Number((s/tminCnt[i]).toFixed(1)) : null);
+  const hr = hrSum.map((s,i) => hrCnt[i] ? Number((s/hrCnt[i]).toFixed(0)) : null);
+  const ith = tmax.map((tx,i) => tx !== null ? Number(calcularITH(tx, hr[i] ?? data.tolerancias.humedadRef).toFixed(1)) : null);
+
+  return { pp, tmax, tmin, hr, ith };
+}
+
+function getSerieSMNActiva(){
+  const nombreSel = $('grafLocalidadSMN')?.value || data.historicoSeleccionado?.nombre || LOCALIDADES_NOA[0].nombre;
+  if(data.historicoSeleccionado && data.historicoSeleccionado.nombre === nombreSel){
+    return data.historicoSeleccionado;
+  }
+  const base = LOCALIDADES_NOA.find(l => l.nombre === nombreSel) || LOCALIDADES_NOA[0];
+  return {
+    nombre: base.nombre,
+    prov: base.prov,
+    zona: base.zona || 'NOA',
+    fuente: 'Referencia SMN NOA',
+    pp: base.pp.slice(),
+    tmax: base.tmax.slice(),
+    tmin: base.tmin.slice()
+  };
+}
+
+function getPronosticoMensualYDiario(){
+  const d = pronosticoActual?.diario;
+  const ppMes = Array(12).fill(0);
+  const txMesSum = Array(12).fill(0), txMesCnt = Array(12).fill(0);
+  const tnMesSum = Array(12).fill(0), tnMesCnt = Array(12).fill(0);
+  const dias = [];
+
+  if(d && Array.isArray(d.time)){
+    d.time.forEach((f, idx) => {
+      const m = Number(String(f).slice(5,7)) - 1;
+      const pp = num(d.precipitation_sum?.[idx], 0);
+      const tx = d.temperature_2m_max?.[idx];
+      const tn = d.temperature_2m_min?.[idx];
+      if(m >= 0 && m < 12){
+        ppMes[m] = Number((ppMes[m] + pp).toFixed(1));
+        if(tx !== null && tx !== undefined && !isNaN(tx)){ txMesSum[m] += Number(tx); txMesCnt[m]++; }
+        if(tn !== null && tn !== undefined && !isNaN(tn)){ tnMesSum[m] += Number(tn); tnMesCnt[m]++; }
+      }
+      dias.push({
+        fecha: f,
+        label: new Date(f + 'T12:00:00').toLocaleDateString('es-AR', {day:'2-digit', month:'short'}),
+        pp,
+        tmax: (tx !== null && tx !== undefined && !isNaN(tx)) ? Number(tx) : null,
+        tmin: (tn !== null && tn !== undefined && !isNaN(tn)) ? Number(tn) : null
+      });
+    });
+  }
+
+  const tmaxMes = txMesSum.map((s,i) => txMesCnt[i] ? Number((s/txMesCnt[i]).toFixed(1)) : null);
+  const tminMes = tnMesSum.map((s,i) => tnMesCnt[i] ? Number((s/tnMesCnt[i]).toFixed(1)) : null);
+  const ithMes = tmaxMes.map(tx => tx !== null ? Number(calcularITH(tx, pronosticoActual?.actual?.relative_humidity_2m ?? data.tolerancias.humedadRef).toFixed(1)) : null);
+
+  return { ppMes, tmaxMes, tminMes, ithMes, dias };
+}
+
+function construirSeriePorVariable(escala, tipo, modo, smn, campo, pron, periodoTxt){
+  const showCampo = modo === 'todas' || modo === 'campo_pron' || modo === 'campo';
+  const showPron = modo === 'todas' || modo === 'campo_pron' || modo === 'pronostico';
+  const showSmn = modo === 'todas' || modo === 'smn';
+
+  if(escala === 'semanal'){
+    const refDate = new Date(getFechaVisita() + 'T12:00:00');
+    const labels = [];
+    const cPp = [], cTx = [], cTn = [], cIth = [];
+    const pPp = [], pTx = [], pTn = [], pIth = [];
+    const sPp = [], sTx = [], sTn = [], sIth = [];
+    const hrRef = pronosticoActual?.actual?.relative_humidity_2m ?? data.tolerancias.humedadRef;
+
+    for(let offset = -6; offset <= 7; offset++){
+      const dt = new Date(refDate.getTime() + offset * 86400000);
+      const iso = dt.toISOString().slice(0,10);
+      const mIdx = dt.getMonth();
+      const diasEnMes = new Date(dt.getFullYear(), mIdx + 1, 0).getDate();
+      labels.push(dt.toLocaleDateString('es-AR', {weekday:'short', day:'2-digit'}));
+
+      const regsDia = data.registros.filter(r => r.fecha === iso);
+      cPp.push(regsDia.length ? Number(regsDia.reduce((s,x)=>s+num(x.mm,0),0).toFixed(1)) : (offset <= 0 ? 0 : null));
+      const txs = regsDia.map(x=>parsearNumeroOpcional(x.tmax)).filter(v=>v!==null);
+      const tns = regsDia.map(x=>parsearNumeroOpcional(x.tmin)).filter(v=>v!==null);
+      const hrs = regsDia.map(x=>parsearNumeroOpcional(x.hr)).filter(v=>v!==null);
+      const txVal = txs.length ? Number((txs.reduce((a,b)=>a+b,0)/txs.length).toFixed(1)) : null;
+      const tnVal = tns.length ? Number((tns.reduce((a,b)=>a+b,0)/tns.length).toFixed(1)) : null;
+      cTx.push(txVal);
+      cTn.push(tnVal);
+      cIth.push(txVal !== null ? Number(calcularITH(txVal, hrs.length ? hrs[0] : hrRef).toFixed(1)) : null);
+
+      const pDia = pron.dias.find(x => x.fecha === iso);
+      pPp.push(pDia ? pDia.pp : null);
+      pTx.push(pDia ? pDia.tmax : null);
+      pTn.push(pDia ? pDia.tmin : null);
+      pIth.push(pDia && pDia.tmax !== null ? Number(calcularITH(pDia.tmax, hrRef).toFixed(1)) : null);
+
+      const sTxVal = smn.tmax[mIdx];
+      sPp.push(Number((smn.pp[mIdx] / diasEnMes).toFixed(1)));
+      sTx.push(sTxVal);
+      sTn.push(smn.tmin[mIdx]);
+      sIth.push(Number(calcularITH(sTxVal, hrRef).toFixed(1)));
+    }
+
+    const ds = [];
+    if(tipo === 'lluvia'){
+      if(showCampo) ds.push({ type:'bar', label:'Campo (mm/d)', data:cPp, backgroundColor:'#2F6B4F', borderRadius:4 });
+      if(showPron) ds.push({ type:'bar', label:'Pronóstico (mm/d)', data:pPp, backgroundColor:'#5B7C99', borderRadius:4 });
+      if(showSmn) ds.push({ type:'line', label:`${smn.nombre} ref (mm/d)`, data:sPp, borderColor:'#8A6D35', backgroundColor:'#8A6D35', borderDash:[4,4], tension:0.25 });
+      return { chartType:'bar', labels, datasets:ds, yTitle:'mm/día', nota:`Ventana semanal centrada en visita (${esc(getFechaVisita())}) · ${esc(smn.nombre)}.` };
+    }
+    if(tipo === 'balance_ms'){
+      const balSem = labels.map((_,i) => {
+        const lluviaD = (showCampo ? num(cPp[i],0) : 0) + (showPron ? num(pPp[i],0) : 0) || sPp[i];
+        const etoD = Math.max(1.5, Math.min(6.5, (num(pTx[i] ?? sTx[i], 25) - 10) * 0.21));
+        return Number((lluviaD - etoD).toFixed(1));
+      });
+      const msSem = balSem.map(b => b < -2 ? 32 : (b > 5 ? 17 : 22));
+      ds.push({ type:'bar', label:'Balance Diario Est. (mm)', data:balSem, backgroundColor:'#5B7C99', borderRadius:4, yAxisID:'y' });
+      ds.push({ type:'line', label:'% MS Est.', data:msSem, borderColor:'#2F6B4F', backgroundColor:'#2F6B4F', tension:0.25, yAxisID:'y1' });
+      return { chartType:'bar', labels, datasets:ds, dual:true, yTitle:'mm/día', y1Title:'% MS', nota:`Balance diario y % MS orientativo · ${esc(smn.nombre)}.` };
+    }
+
+    const mapCfg = {
+      tmax: { c:cTx, p:pTx, s:sTx, lbl:'T° Máx (°C)', unit:'°C' },
+      tmin: { c:cTn, p:pTn, s:sTn, lbl:'T° Mín (°C)', unit:'°C' },
+      ith:  { c:cIth, p:pIth, s:sIth, lbl:'ITH', unit:'ITH' }
+    }[tipo] || { c:cTx, p:pTx, s:sTx, lbl:'T° Máx (°C)', unit:'°C' };
+
+    if(showCampo && mapCfg.c.some(v=>v!==null)) ds.push({ type:'line', label:`Campo ${mapCfg.lbl}`, data:mapCfg.c, borderColor:'#2F6B4F', backgroundColor:'#2F6B4F', tension:0.25, spanGaps:true });
+    if(showPron && mapCfg.p.some(v=>v!==null)) ds.push({ type:'line', label:`Pronóstico ${mapCfg.lbl}`, data:mapCfg.p, borderColor:'#5B7C99', backgroundColor:'#5B7C99', tension:0.25, spanGaps:true });
+    if(showSmn || !ds.length) ds.push({ type:'line', label:`${smn.nombre} ${mapCfg.lbl}`, data:mapCfg.s, borderColor:'#8A6D35', backgroundColor:'#8A6D35', borderDash:[4,4], tension:0.25 });
+    return { chartType:'line', labels, datasets:ds, yTitle:mapCfg.unit, nota:`${mapCfg.lbl} semanal · ${esc(smn.nombre)}.` };
+  }
+
+  // Escala mensual o anual/campaña
+  const esAnual = escala === 'anual';
+  const labels = esAnual ? [periodoTxt, `Ref. ${smn.nombre}`] : MESES;
+  const smnIthMes = smn.tmax.map(tx => Number(calcularITH(tx, data.tolerancias.humedadRef || 65).toFixed(1)));
+
+  const avgNoNull = arr => {
+    const valid = arr.filter(v => v !== null && v !== undefined && !isNaN(v));
+    return valid.length ? Number((valid.reduce((a,b)=>a+b,0)/valid.length).toFixed(1)) : null;
+  };
+
+  if(tipo === 'balance_ms'){
+    const anioBase = String(periodoTxt).includes('/') ? Number(String(periodoTxt).replace(/\D/g,'').slice(0,4)) : Number(String(periodoTxt).replace(/\D/g,'')) || 2026;
+    const etoMensual = smn.tmax.map((tx, idx) => {
+      const diasMes = new Date(anioBase, idx + 1, 0).getDate();
+      const etoDia = Math.max(1.8, Math.min(6.2, (tx - 10) * 0.21));
+      return Number((etoDia * diasMes).toFixed(1));
+    });
+    const tieneCampo = campo.pp.some(v => v > 0);
+    const lluviaRef = (modo === 'campo' || (showCampo && tieneCampo)) ? campo.pp.map((v,i)=>v + (showPron ? pron.ppMes[i] : 0)) : smn.pp;
+    const balanceMes = lluviaRef.map((pp, idx) => Number((pp - etoMensual[idx]).toFixed(1)));
+    const msEstimadoMes = balanceMes.map(bal => bal < -60 ? 34 : (bal < -25 ? 28 : (bal < 25 ? 22 : 17)));
+
+    const dataBal = esAnual ? [Number(balanceMes.reduce((a,b)=>a+b,0).toFixed(1)), Number(smn.pp.map((p,i)=>p-etoMensual[i]).reduce((a,b)=>a+b,0).toFixed(1))] : balanceMes;
+    const dataMs = esAnual ? [avgNoNull(msEstimadoMes), 23] : msEstimadoMes;
+
+    return {
+      chartType:'bar',
+      labels,
+      dual:true,
+      yTitle:'Balance (mm)',
+      y1Title:'% MS',
+      datasets:[
+        { type:'bar', label:`Balance (${periodoTxt})`, data:dataBal, backgroundColor:'#5B7C99', borderRadius:4, yAxisID:'y' },
+        { type:'line', label:'% MS Est.', data:dataMs, borderColor:'#2F6B4F', backgroundColor:'#2F6B4F', tension:0.3, pointRadius:4, yAxisID:'y1' }
+      ],
+      nota:`Balance hídrico y % MS (${esc(esAnual ? 'acumulado/prom.' : 'mensual')}) · ${esc(smn.nombre)}.`
+    };
+  }
+
+  if(tipo === 'lluvia'){
+    const ds = [];
+    if(esAnual){
+      const sumC = Number(campo.pp.reduce((a,b)=>a+b,0).toFixed(1));
+      const sumP = Number(pron.ppMes.reduce((a,b)=>a+b,0).toFixed(1));
+      const sumS = Number(smn.pp.reduce((a,b)=>a+b,0).toFixed(1));
+      if(showCampo) ds.push({ label:`Campo (${periodoTxt})`, data:[sumC, null], backgroundColor:'#2F6B4F', borderRadius:4 });
+      if(showPron && sumP > 0) ds.push({ label:'Pronóstico', data:[sumP, null], backgroundColor:'#8A6D35', borderRadius:4 });
+      if(showSmn) ds.push({ label:`${smn.nombre} (SMN)`, data:[null, sumS], backgroundColor:'#5B7C99', borderRadius:4 });
+    } else {
+      if(showCampo) ds.push({ label:`Campo (${periodoTxt}) mm`, data:campo.pp, backgroundColor:'#2F6B4F', borderRadius:4 });
+      if(showPron && pron.ppMes.some(v=>v>0)) ds.push({ label:'Pronóstico mm', data:pron.ppMes, backgroundColor:'#8A6D35', borderRadius:4 });
+      if(showSmn) ds.push({ label:`${smn.nombre} mm`, data:smn.pp, backgroundColor:'#5B7C99', borderRadius:4 });
+    }
+    return {
+      chartType:'bar',
+      labels,
+      datasets:ds,
+      yTitle:'mm',
+      nota:`Campo (${esc(periodoTxt)}): <b>${fmt(campo.pp.reduce((a,b)=>a+b,0))} mm</b> · ${esc(smn.nombre)}: <b>${fmt(smn.pp.reduce((a,b)=>a+b,0))} mm</b>.`
+    };
+  }
+
+  const cfgMap = {
+    tmax: { c:campo.tmax, p:pron.tmaxMes, s:smn.tmax, lbl:'T° Máx (°C)', unit:'°C', col:'#8A6D35' },
+    tmin: { c:campo.tmin, p:pron.tminMes, s:smn.tmin, lbl:'T° Mín (°C)', unit:'°C', col:'#5B7C99' },
+    ith:  { c:campo.ith,  p:pron.ithMes,  s:smnIthMes, lbl:'ITH', unit:'ITH', col:'#2F6B4F' }
+  }[tipo] || { c:campo.tmax, p:pron.tmaxMes, s:smn.tmax, lbl:'T° Máx (°C)', unit:'°C', col:'#8A6D35' };
+
+  const ds = [];
+  if(esAnual){
+    const cProm = avgNoNull(cfgMap.c);
+    const pProm = avgNoNull(cfgMap.p);
+    const sProm = avgNoNull(cfgMap.s);
+    if(showCampo && cProm !== null) ds.push({ label:`Campo ${cfgMap.lbl}`, data:[cProm, null], backgroundColor:'#2F6B4F', borderColor:'#2F6B4F', borderRadius:4 });
+    if(showPron && pProm !== null) ds.push({ label:`Pronóstico ${cfgMap.lbl}`, data:[pProm, null], backgroundColor:'#8A6D35', borderColor:'#8A6D35', borderRadius:4 });
+    if(showSmn || !ds.length) ds.push({ label:`${smn.nombre} ${cfgMap.lbl}`, data:[null, sProm], backgroundColor:'#5B7C99', borderColor:cfgMap.col, borderRadius:4 });
+    return { chartType:'bar', labels, datasets:ds, yTitle:cfgMap.unit, nota:`Promedio ${cfgMap.lbl} (${esc(periodoTxt)}) · ${esc(smn.nombre)}.` };
+  }
+
+  if(showCampo && cfgMap.c.some(v=>v!==null)) ds.push({ label:`Campo ${cfgMap.lbl}`, data:cfgMap.c, borderColor:'#2F6B4F', backgroundColor:'#2F6B4F', tension:0.3, spanGaps:true });
+  if(showPron && cfgMap.p.some(v=>v!==null)) ds.push({ label:`Pronóstico ${cfgMap.lbl}`, data:cfgMap.p, borderColor:'#8A6D35', backgroundColor:'#8A6D35', borderDash:[4,4], tension:0.3, spanGaps:true });
+  if(showSmn || !ds.length) ds.push({ label:`${smn.nombre} ${cfgMap.lbl}`, data:cfgMap.s, borderColor:cfgMap.col, backgroundColor:cfgMap.col, tension:0.3 });
+
+  return { chartType:'line', labels, datasets:ds, yTitle:cfgMap.unit, nota:`${cfgMap.lbl} mensual · Estación: <b>${esc(smn.nombre)}</b> (${esc(smn.fuente)}).` };
+}
+
+function renderGraficos(bhInput){
+  const canvasP = $('canvasPrincipal');
+  const canvasT = $('canvasTermico');
+  const txtP = $('grafLluvia');
+  const txtT = $('heladasGrafico');
+
+  if(typeof Chart === 'undefined' || !canvasP || !canvasT){
+    if(txtP) txtP.textContent = 'Chart.js no disponible.';
+    return;
+  }
+
+  const bh = bhInput || calcularBalanceYGuiaPasturas();
+  const escala = $('grafEscala')?.value || 'mensual';
+  const periodo = $('grafAnio')?.value || getFechaVisita().slice(0,4);
+  const tipo = $('grafTipo')?.value || 'lluvia';
+  const modo = $('grafModo')?.value || 'todas';
+  const smn = getSerieSMNActiva();
+  const campo = getSerieCampoMensualPorPeriodo(periodo);
+  const pron = getPronosticoMensualYDiario();
+  const periodoTxt = String(periodo).startsWith('CAMP:') ? `Campaña ${String(periodo).slice(5)}` : `Año ${periodo}`;
+
+  if(chartPrincipalInst){ chartPrincipalInst.destroy(); chartPrincipalInst = null; }
+  if(chartTermicoInst){ chartTermicoInst.destroy(); chartTermicoInst = null; }
+
+  const spec = construirSeriePorVariable(escala, tipo, modo, smn, campo, pron, periodoTxt);
+  const scalesCfg = spec.dual
+    ? {
+        y: { title: { display: true, text: spec.yTitle || '' } },
+        y1: { position: 'right', min: 10, max: 45, title: { display: true, text: spec.y1Title || '% MS' }, grid: { drawOnChartArea: false } }
+      }
+    : {
+        y: { beginAtZero: tipo === 'lluvia', title: { display: true, text: spec.yTitle || '' } }
+      };
+
+  chartPrincipalInst = new Chart(canvasP.getContext('2d'), {
+    type: spec.chartType,
+    data: { labels: spec.labels, datasets: spec.datasets },
+    options: { responsive: true, maintainAspectRatio: false, scales: scalesCfg }
+  });
+  if(txtP) txtP.innerHTML = `${spec.nota} · Balance 30d: <b>${fmt(bh.balance30)} mm</b> (${esc(bh.msEstRango)}).`;
+
+  const ithMensual = smn.tmax.map((tx) => {
+    const v = calcularITH(tx, data.tolerancias.humedadRef || 65);
+    return v !== null ? Number(v.toFixed(1)) : null;
+  });
+
+  chartTermicoInst = new Chart(canvasT.getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: MESES,
+      datasets: [
+        { label:'T° Máx (°C)', data:smn.tmax, borderColor:'#8A6D35', backgroundColor:'#8A6D35', tension:0.3, yAxisID:'y' },
+        { label:'T° Mín (°C)', data:smn.tmin, borderColor:'#5B7C99', backgroundColor:'#5B7C99', tension:0.3, yAxisID:'y' },
+        { label:`ITH (HR ${data.tolerancias.humedadRef || 65}%)`, data:ithMensual, borderColor:'#2F6B4F', backgroundColor:'#2F6B4F', borderDash:[5,4], tension:0.3, yAxisID:'y1' }
+      ]
+    },
+    options: {
+      responsive:true,
+      maintainAspectRatio:false,
+      scales:{
+        y:{ title:{ display:true, text:'°C' } },
+        y1:{ position:'right', title:{ display:true, text:'ITH' }, grid:{ drawOnChartArea:false } }
+      }
+    }
+  });
+
+  if(txtT){
+    const mHelada = MESES.filter((_, i) => smn.tmin[i] <= data.tolerancias.heladaAgro);
+    const mCalor = MESES.filter((_, i) => smn.tmax[i] >= data.tolerancias.calorMax || ithMensual[i] >= data.tolerancias.ithAlerta);
+    txtT.innerHTML = `Helada agro (≤${data.tolerancias.heladaAgro}°C): <b>${mHelada.length ? mHelada.join(', ') : 'Ninguno'}</b> · Calor/ITH alerta: <b>${mCalor.length ? mCalor.join(', ') : 'Ninguno'}</b>.`;
+  }
+}
+
+/* EXPORTAR / IMPORTAR JSON / RESET / INFORME Informes */
+// El informe toma el clima solo, con lo último que se vio acá
+function guardarClimaInforme(bh){
+  const { est } = leerM1();
+  if(!est) return;
+  localStorage.setItem(INFORME_KEY, JSON.stringify({
+    estId: est.id,
+    estNombre: est.name || est.nombre || 'Establecimiento',
+    fechaVisita: getFechaVisita(),
+    fecha: new Date().toISOString(),
+    alertas: pronosticoActual?.diario || null,
+    tolerancias: data.tolerancias,
+    balanceHidrico: bh,
+    historicoSMN: data.historicoSeleccionado ? { nombre: data.historicoSeleccionado.nombre, prov: data.historicoSeleccionado.prov, zona: data.historicoSeleccionado.zona || 'NOA' } : null
+  }));
+}
+
+/* INICIALIZACIÓN Y SINCRONIZACIÓN */
+document.addEventListener('DOMContentLoaded', () => {
+  if(!localStorage.getItem(FECHA_GLOBAL_KEY)){
+    localStorage.setItem(FECHA_GLOBAL_KEY, hoyISO());
+  }
+  cargarToleranciasUI();
+  poblarSelectorEstaciones();
+  renderRegistrosManuales();
+  poblarFiltrosGraficos();
+  recalcularTodoEnVivo();
+  cargarClima();
+  GGLluvia.actualizar();
+});
+
+window.addEventListener('storage', (e) => {
+  if(e.key === FECHA_GLOBAL_KEY && e.newValue){
+    if($('fechaVisitaGlobal')) $('fechaVisitaGlobal').value = e.newValue;
+    if($('fechaManual')) $('fechaManual').value = e.newValue;
+    recalcularTodoEnVivo();
+  }
+  if(e.key === STORAGE_KEY_M1 || e.key === CTX_KEY){
+    recalcularTodoEnVivo();
+    cargarClima();
+  }
+});
+</script>
+</body>
+</html>

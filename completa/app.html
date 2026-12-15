@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es" data-app>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GestionGanaderaEM</title>
+<link rel="icon" href="comun/logo-cabeza.png"><link rel="apple-touch-icon" href="comun/logo-cabeza.png">
+<link rel="stylesheet" href="comun/base.css">
+<script src="comun/base.js"></script>
+<script src="comun/iconos.js"></script>
+<script src="comun/flujo.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#F6F7F4;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+body{display:flex}
+aside.sidebar.gg-menu{flex:none;height:100%}
+#marco{flex:1;min-width:0;height:100%;border:0;background:#F6F7F4}
+@media(max-width:700px){body{flex-direction:column}aside.sidebar.gg-menu{height:auto}#marco{min-height:0}}
+#entrada{position:fixed;inset:0;z-index:50;background:#F6F7F4;color:#1F2925;display:flex;padding:20px;overflow:auto}
+#entrada[hidden],#entrada [hidden]{display:none}
+#entrada .caja{margin:auto;width:100%;max-width:780px;text-align:center}
+#entrada img{width:110px;border-radius:50%}
+#entrada h1{font-size:22px;margin:10px 0 4px}
+#entrada p{color:#5F6B65;margin:0 0 22px}
+#entrada .opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+#entrada button{font:inherit;font-size:15px;cursor:pointer;background:#FFF;border:1px solid #C7D0CA;border-radius:12px;padding:22px;color:#1F2925}
+#entrada button:hover,#entrada button:focus-visible{border-color:#2F6B4F;outline:2px solid #2F6B4F}
+#entrada button b{display:block;font-size:19px;color:#1F3A2E}
+#entrada button span{font-size:13px;color:#5F6B65}
+#entrada ul{text-align:left;max-width:460px;margin:0 auto 22px;line-height:1.8}
+#entrada{background:#1F3A2E}
+#entrada .fondo{position:fixed;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease}
+#entrada .fondo.ver{opacity:1}
+#entrada .velo{position:fixed;inset:0;background:linear-gradient(rgba(246,247,244,.28),rgba(246,247,244,.48))}
+#entrada .caja{position:relative;background:rgba(255,255,255,.80);border-radius:18px;padding:18px 24px 22px;box-shadow:0 10px 40px rgba(31,41,37,.18)}
+#entrada .caja p,#entrada button span{color:#3F4A45}
+#entrada #entradaElegir{margin:auto auto 28px}
+#entrada #entradaElegir img{width:64px}
+#entrada #entradaElegir h1{margin:4px 0 2px}
+#entrada #entradaElegir p{margin:0 0 14px}
+#entrada #entradaElegir .opciones button{padding:16px}
+#entrada #entradaPantalla span+span{display:none}
+#entrada #entradaPantalla{position:fixed;top:16px;right:16px;display:flex;align-items:center;padding:9px;background:rgba(255,255,255,.92)}
+#entrada #entradaPantalla svg{width:18px;height:18px}
+#entrada #entradaPantalla .nav-icon{display:flex}
+#entrada .credito{position:fixed;right:14px;bottom:8px;font-size:11px;color:#1F2925;opacity:.75}
+@media(prefers-reduced-motion:reduce){#entrada .fondo{transition:none}}
+</style>
+</head>
+<body>
+<div id="entrada" hidden>
+  <div class="fondo ver" data-fondo="tambo" style="background-image:url(comun/fondos/tambo.jpg);background-position:center 15%"></div>
+  <div class="fondo" data-fondo="feedlot" style="background-image:url(comun/fondos/feedlot.jpg);background-position:center 45%"></div>
+  <div class="fondo" data-fondo="cria" style="background-image:url(comun/fondos/cria.jpg);background-position:center 10%"></div>
+  <div class="velo"></div>
+  <button type="button" id="entradaPantalla" data-pantalla title="Ocupar toda la pantalla"></button>
+  <div class="credito">Fotos: lolodango, USDA y KSRE Photo (CC BY 2.0)</div>
+  <div class="caja" id="entradaElegir">
+    <img src="comun/logo-cabeza.png" alt="">
+    <h1>GestionGanaderaEM</h1>
+    <p>¿Con qué vas a trabajar?</p>
+    <div class="opciones">
+      <button type="button" id="irTambo"><b>Tambo</b><span>Abrir</span></button>
+      <button type="button" id="irFeedlot"><b>Feedlot</b><span>Abrir</span></button>
+      <button type="button" id="irCria"><b>Cría</b><span>Abrir</span></button>
+    </div>
+  </div>
+  <div class="caja" id="entradaFeedlot" hidden>
+    <h1>Feedlot</h1>
+    <p>Todavía no está armado. Esto es lo que va a tener:</p>
+    <ul>
+      <li>Campo, clima, silos, agua y mixer: lo mismo que en tambo</li>
+      <li>Corrales y tropas: ingreso, peso y días de encierre</li>
+      <li>Ganancia de peso y conversión</li>
+      <li>Lectura de comederos</li>
+      <li>Costo del kilo producido</li>
+    </ul>
+    <button type="button" data-volver>Volver</button>
+  </div>
+  <div class="caja" id="entradaCria" hidden>
+    <h1>Cría</h1>
+    <p>Todavía no está armado. Esto es lo que va a tener:</p>
+    <ul>
+      <li>Campo, clima y agua: lo mismo que en tambo</li>
+      <li>Pasto y carga animal</li>
+      <li>Pastoreo rotativo o extensivo</li>
+      <li>Preñez, parición, destete y condición corporal</li>
+      <li>Kilos de ternero y margen por hectárea</li>
+    </ul>
+    <button type="button" data-volver>Volver</button>
+  </div>
+</div>
+<aside class="sidebar gg-menu" data-modulo=""></aside>
+<iframe id="marco" title="Módulo" allow="geolocation *; clipboard-write *; microphone *; camera *"></iframe>
+<script>
+GG.dibujarMenu();
+(function(){
+  const marco = document.getElementById('marco'), menu = document.querySelector('.gg-menu');
+  const pantallas = GG.MODULOS.map(m => m.archivo).concat('02-clima.html');
+  const pedida = decodeURIComponent(location.hash.slice(1));
+  const inicial = encodeURI(pantallas.includes(pedida) ? pedida : 'index.html');
+
+  // Entrada: elegir Tambo, Feedlot o Cría. Se recuerda mientras la aplicación está abierta.
+  const $id = id => document.getElementById(id), ELEGIDO = 'gg_sistema';
+  const fondo = cual => document.querySelectorAll('#entrada .fondo').forEach(f => f.classList.toggle('ver', f.dataset.fondo === cual));
+  [['irTambo', 'tambo'], ['irFeedlot', 'feedlot'], ['irCria', 'cria']].forEach(([id, cual]) => {
+    ['mouseenter', 'focus'].forEach(ev => $id(id).addEventListener(ev, () => fondo(cual)));
+  });
+  const mostrar = (entrada, aviso) => {
+    fondo(aviso === 'entradaFeedlot' ? 'feedlot' : aviso === 'entradaCria' ? 'cria' : 'tambo');
+    $id('entrada').hidden = !entrada;
+    $id('entradaElegir').hidden = !!aviso;
+    ['entradaFeedlot', 'entradaCria'].forEach(x => { $id(x).hidden = x !== aviso; });
+    menu.inert = marco.inert = entrada;
+    if(entrada) (aviso ? $id(aviso).querySelector('[data-volver]') : $id('irTambo')).focus();
+  };
+  // El menú depende del sistema: si cambia, se rearma el menú y la pantalla, sin recargar
+  // la aplicación (así no se sale de la pantalla completa).
+  let armado = GG.sistema(); // con este sistema está armado el menú
+  const abrir = cual => {
+    sessionStorage.setItem(ELEGIDO, cual);
+    mostrar(false);
+    if(cual !== armado){
+      armado = cual;
+      GG.dibujarMenu();
+      menu.insertBefore(cambiar, $id('ggPantalla'));
+      history.replaceState(null, '', location.pathname);
+      marco.src = 'index.html';
+    } else if(!marco.getAttribute('src')) marco.src = GG.esCria() || GG.esFeedlot() ? 'index.html' : inicial;
+  };
+  const abrirTambo = () => abrir('tambo');
+  $id('irTambo').onclick = abrirTambo;
+  $id('irFeedlot').onclick = () => abrir('feedlot');
+  $id('irCria').onclick = () => abrir('cria');
+  document.querySelectorAll('[data-volver]').forEach(b => { b.onclick = () => mostrar(true); });
+  const cambiar = document.createElement('button');
+  cambiar.type = 'button';
+  cambiar.className = 'nav-item';
+  cambiar.id = 'ggSistema';
+  cambiar.title = 'Volver a elegir Tambo, Feedlot o Cría';
+  cambiar.textContent = 'Cambiar sistema';
+  cambiar.onclick = () => { sessionStorage.removeItem(ELEGIDO); mostrar(true); };
+  menu.insertBefore(cambiar, $id('ggPantalla'));
+  if(sessionStorage.getItem(ELEGIDO)) abrir(sessionStorage.getItem(ELEGIDO)); else mostrar(true);
+
+  menu.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if(!a) return;
+    e.preventDefault();
+    try { if(marco.contentWindow.ggPuedeSalir && !marco.contentWindow.ggPuedeSalir()) return; } catch(_){}
+    marco.src = a.getAttribute('href');
+  });
+  // Cada pantalla avisa cuál es: se marca en la barra y queda en la dirección, por si se recarga.
+  window.addEventListener('message', e => {
+    if(e.source !== marco.contentWindow || !e.data || !e.data.ggModulo) return;
+    const mod = GG.MODULOS.find(x => x.id === e.data.ggModulo);
+    menu.querySelectorAll('a.nav-item').forEach(a => a.classList.toggle('active', !!mod && a.getAttribute('href') === encodeURI(mod.archivo)));
+    if(e.data.archivo) history.replaceState(null, '', '#' + e.data.archivo);
+    const m = GG.MODULOS.find(x => x.id === e.data.ggModulo);
+    document.title = (m ? m.nombre + ' — ' : '') + GG.NOMBRE;
+    const act = menu.querySelector('.nav-item.active');
+    if(act && window.innerWidth <= 700) act.parentElement.scrollLeft = act.offsetLeft - 16;
+  });
+})();
+</script>
+</body>
+</html>

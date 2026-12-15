@@ -1,0 +1,229 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GestionGanaderaEM — Forrajes</title>
+<style>
+:root{--bg:#F6F7F4;--bg-alt:#F0F3EF;--bg-card:#FFFFFF;--text:#1F2925;--text-muted:#5F6B65;--border:#E0E5E1;--green:#2F6B4F;--danger:#9B4A4A;--radius:8px}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+.sidebar{position:fixed;top:0;left:0;bottom:0;z-index:100}
+.main{min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:60px;background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:15px;font-weight:600}
+.content{flex:1;padding:24px;width:100%}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:18px}
+.tab{background:transparent;border:0;color:var(--text-muted);padding:10px 16px;font-size:13px;font-weight:600;border-bottom:3px solid transparent;font-family:inherit;cursor:pointer}
+.tab.active{color:var(--green);background:var(--bg-card);border-bottom-color:var(--green)}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.note{font-size:13px;color:var(--text-muted);margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:var(--green);color:#fff;border:0;border-radius:var(--radius);padding:8px 14px;font:600 13px inherit;cursor:pointer;font-family:inherit}
+button.secondary{background:var(--bg-card);color:var(--text);border:1px solid var(--border)}
+button:disabled{opacity:.5;cursor:default}
+button.danger{background:var(--danger)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+th{color:var(--text-muted);font-weight:600;background:var(--bg-alt);white-space:nowrap}
+td input,td select{width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font:inherit;background:#fff}
+td.num input{text-align:right;max-width:90px}
+.aviso{padding:10px 14px;border-radius:var(--radius);background:var(--bg-alt);font-size:13px;margin-top:10px}
+.der{text-align:right;white-space:nowrap}
+.muted{color:var(--text-muted)}
+.resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+.dato{background:var(--bg-alt);border-radius:var(--radius);padding:12px 14px}
+.dato span{display:block;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em}
+.dato b{display:block;font-size:18px;margin-top:2px}
+.dato small{color:var(--text-muted);font-size:12px}
+td.rac input{width:58px;text-align:right;padding:5px 6px}
+@media(max-width:700px){.content{padding:12px}.card{padding:14px}}
+</style>
+<link rel="icon" href="comun/logo-cabeza.png">
+<link rel="stylesheet" href="libs/leaflet.css">
+<link rel="stylesheet" href="comun/base.css">
+<script src="libs/xlsx.full.min.js"></script>
+<script src="libs/chart.umd.min.js"></script>
+<script src="libs/leaflet.js"></script>
+<script src="comun/base.js"></script>
+<script src="comun/iconos.js"></script>
+<script src="comun/flujo.js"></script>
+<script src="comun/arriba.js"></script>
+<script src="comun/especies.js"></script>
+<script src="comun/cria-oferta.js"></script>
+<script src="comun/cria-ndvi.js"></script>
+<script src="comun/cria-pastoreo.js"></script>
+<script src="comun/cria-resumen.js"></script>
+</head>
+<body>
+<aside class="sidebar gg-menu" data-modulo="pasturas"></aside>
+<script>GG.dibujarMenu();</script>
+<div class="main">
+  <div class="topbar"><div class="topbar-title">Forrajes</div></div>
+  <div class="content">
+    <div class="tabs">
+      <button class="tab active" type="button" data-tab="resumen">Resumen</button>
+      <button class="tab" type="button" data-tab="oferta">Oferta forrajera</button>
+      <button class="tab" type="button" data-tab="ndvi">Muestreo y NDVI</button>
+      <button class="tab" type="button" data-tab="base">Base de especies</button>
+    </div>
+    <section id="resumen"></section>
+    <section id="oferta" hidden></section>
+    <section id="ndvi" hidden></section>
+    <section id="base" hidden>
+    <div class="card">
+      <h2>Base de especies forrajeras</h2>
+      <p class="note">Vale para todos los campos. La temperatura base es la que usa Clima para los grados día. El rebrote son los grados día que necesita la pastura para recuperarse después de un pastoreo: lo usa "Pastoreo rotativo", en Balance. Corregila a medida que la confirmes, y anotá de dónde salió.</p>
+      <div class="row" style="margin:12px 0">
+        <button type="button" class="secondary" id="espDescargar">Descargar Excel</button>
+        <button type="button" class="secondary" id="espSubir">Subir Excel corregido</button>
+        <input type="file" id="espArchivo" accept=".xlsx,.xls" hidden>
+        <button type="button" class="secondary" id="espAgregar">Agregar especie</button>
+        <span style="flex:1"></span>
+        <button type="button" class="secondary" id="espOrigen">Volver a los valores de origen</button>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Especie</th><th>Tipo</th><th>T base (°C)</th><th>Fuente de la T base</th><th>Rebrote (°C·día)</th><th>Fuente del rebrote</th><th></th></tr></thead>
+        <tbody id="espTabla"></tbody>
+      </table></div>
+      <h2 style="margin-top:22px">Raciones por hectárea en cada mes</h2>
+      <p class="note">Las usa "Oferta y bache". Vacío = sin dato: ese potrero no entra en la oferta. 1 ración = lo que come 1 EV en un día.</p>
+      <div style="overflow-x:auto"><table>
+        <thead id="racCabeza"></thead>
+        <tbody id="racTabla"></tbody>
+      </table></div>
+      <h2 style="margin-top:22px">Producción y calidad mes a mes</h2>
+      <p class="note">Un renglón por parámetro, de julio a junio, cada uno con su fuente. Vacío = sin dato. La energía metabolizable (EM) y la FDA no se cargan: salen de la digestibilidad.</p>
+      <div class="row" style="margin:6px 0 10px"><label class="muted">Especie <select id="mesEspecie" style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;font:inherit"></select></label></div>
+      <div style="overflow-x:auto"><table>
+        <thead id="mesCabeza"></thead>
+        <tbody id="mesTabla"></tbody>
+      </table></div>
+      <div class="aviso" id="espEstado"></div>
+    </div>
+    </section>
+  </div>
+</div>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let lista = GGEspecies.lista();
+
+  function estado(txt){
+    $('espEstado').textContent = txt || (GGEspecies.esOrigen()
+      ? 'Valores de origen. Los que dicen "Estimado" todavía no tienen una fuente confirmada.'
+      : 'Base corregida por vos. "Volver a los valores de origen" descarta tus cambios.');
+  }
+  function dibujar(){
+    $('espTabla').innerHTML = lista.map((e, i) => `<tr>
+      <td><input data-i="${i}" data-k="nombre" value="${esc(e.nombre)}"></td>
+      <td style="width:90px"><select data-i="${i}" data-k="tipo">${['C4', 'C3'].map(t => `<option ${t === e.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+      <td class="num" style="width:150px"><input data-i="${i}" data-k="tbase" inputmode="decimal" value="${esc(e.tbase)}"></td>
+      <td><input data-i="${i}" data-k="fuente" value="${esc(e.fuente)}"></td>
+      <td class="num" style="width:110px"><input data-i="${i}" data-k="gdRebrote" inputmode="decimal" value="${e.gdRebrote != null ? esc(e.gdRebrote) : ''}" placeholder="Sin dato"></td>
+      <td><input data-i="${i}" data-k="fuenteRebrote" value="${esc(e.fuenteRebrote || '')}"></td>
+      <td style="width:60px"><button type="button" class="secondary" data-borrar="${i}" title="Quitar especie">Quitar</button></td></tr>`).join('');
+    $('espTabla').querySelectorAll('[data-k]').forEach(x => { x.onchange = () => {
+      const e = lista[x.dataset.i], k = x.dataset.k;
+      if(k === 'tbase'){
+        const v = parseFloat(x.value.replace(',', '.'));
+        if(!isFinite(v) || v < -5 || v > 25){ x.value = e.tbase; estado('La temperatura base tiene que estar entre -5 y 25 °C.'); return; }
+        e.tbase = v;
+      } else if(k === 'gdRebrote'){
+        const s = x.value.trim(), v = parseFloat(s.replace(',', '.'));
+        if(s !== '' && (!isFinite(v) || v <= 0)){ x.value = e.gdRebrote ?? ''; estado('El rebrote tiene que ser un número mayor que 0, o vacío.'); return; }
+        e.gdRebrote = s === '' ? null : v;
+      } else e[k] = x.value.trim();
+      GGEspecies.guardar(lista); estado();
+    }; });
+    // Raciones: se muestran de julio a junio; se guardan de enero a diciembre
+    const ORDEN = [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5], M = GGEspecies.MESES;
+    $('racCabeza').innerHTML = '<tr><th>Especie</th>' + ORDEN.map(m => `<th class="der">${M[m]}</th>`).join('') + '<th class="der">Año</th><th>Fuente de las raciones</th></tr>';
+    $('racTabla').innerHTML = lista.map((e, i) => `<tr><td style="white-space:nowrap">${esc(e.nombre)}</td>
+      ${ORDEN.map(m => `<td class="rac"><input data-ri="${i}" data-m="${m}" inputmode="decimal" value="${e.rac && e.rac[m] != null ? esc(e.rac[m]) : ''}"></td>`).join('')}
+      <td class="der"><b>${GGEspecies.tieneRaciones(e) ? GGEspecies.racionesAño(e).toLocaleString('es-AR') : '—'}</b></td>
+      <td><input data-ri="${i}" data-m="fuente" value="${esc(e.fuenteRac || '')}" placeholder="De dónde salen"></td></tr>`).join('');
+    $('racTabla').querySelectorAll('[data-ri]').forEach(x => { x.onchange = () => {
+      const e = lista[x.dataset.ri];
+      if(x.dataset.m === 'fuente'){ e.fuenteRac = x.value.trim(); GGEspecies.guardar(lista); estado(); return; }
+      const s = x.value.trim(), v = parseFloat(s.replace(',', '.'));
+      if(s !== '' && (!isFinite(v) || v < 0)){ x.value = e.rac && e.rac[x.dataset.m] != null ? e.rac[x.dataset.m] : ''; estado('Las raciones tienen que ser un número de 0 en adelante.'); return; }
+      e.rac = Array.isArray(e.rac) ? e.rac : Array(12).fill(null);
+      e.rac[x.dataset.m] = s === '' ? null : v;
+      if(!e.rac.some(r => r != null)) e.rac = null;
+      GGEspecies.guardar(lista); dibujar(); estado();
+    }; });
+    dibujarMes(ORDEN, M);
+    $('espTabla').querySelectorAll('[data-borrar]').forEach(b => { b.onclick = () => {
+      if(!confirm('¿Quitar "' + lista[b.dataset.borrar].nombre + '" de la base?')) return;
+      lista.splice(b.dataset.borrar, 1); GGEspecies.guardar(lista); dibujar(); estado();
+    }; });
+  }
+  // Parámetros por mes de una especie
+  let mesSel = null;
+  function dibujarMes(ORDEN, M){
+    if(!lista.length){ $('mesTabla').innerHTML = ''; return; }
+    if(!lista.some(e => e.nombre === mesSel)) mesSel = (lista.find(e => e.mensual) || lista[0]).nombre;
+    $('mesEspecie').innerHTML = lista.map(e => `<option ${e.nombre === mesSel ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('');
+    $('mesEspecie').onchange = () => { mesSel = $('mesEspecie').value; dibujarMes(ORDEN, M); };
+    const e = lista.find(x => x.nombre === mesSel), mm = e.mensual || {};
+    const DIAS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const f1 = (v, d) => v == null ? '—' : v.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: d });
+    $('mesCabeza').innerHTML = '<tr><th>Parámetro</th>' + ORDEN.map(m => `<th class="der">${M[m]}</th>`).join('') + '<th class="der">Año</th><th>Fuente</th></tr>';
+    const filas = GGEspecies.PARAM.map(([k, n, u]) => { const p = mm[k];
+      const año = k === 'crec' && p ? p.v.reduce((a, x) => a + (x || 0), 0) : null;
+      return `<tr><td style="white-space:nowrap">${n}<br><span class="muted">${u}</span></td>
+        ${ORDEN.map(m => `<td class="rac"><input data-mk="${k}" data-m="${m}" inputmode="decimal" value="${p && p.v[m] != null ? p.v[m] : ''}"></td>`).join('')}
+        <td class="der"><b>${año != null ? f1(año, 0) : ''}</b></td>
+        <td style="min-width:260px"><input data-mk="${k}" data-m="fuente" value="${esc(p && p.fuente || '')}" placeholder="De dónde sale"></td></tr>`; });
+    const dms = mm.dms ? mm.dms.v : null, crec = mm.crec ? mm.crec.v : null;
+    filas.push(`<tr><td class="muted">Crecimiento por día<br>kg MS/ha/día</td>${ORDEN.map(m => `<td class="der muted">${crec && crec[m] != null ? f1(crec[m] / DIAS[m], 0) : '—'}</td>`).join('')}<td></td><td class="muted">Calculado: crecimiento del mes ÷ días del mes</td></tr>`);
+    filas.push(`<tr><td class="muted">Energía metabolizable<br>Mcal EM/kg MS</td>${ORDEN.map(m => `<td class="der muted">${dms ? f1(GGEspecies.em(dms[m]), 2) : '—'}</td>`).join('')}<td></td><td class="muted">Calculado: DMS × 3,608 (clase Requerimientos, UNSa 2026)</td></tr>`);
+    filas.push(`<tr><td class="muted">Fibra detergente ácido (FDA)<br>% de la MS</td>${ORDEN.map(m => `<td class="der muted">${dms ? f1(GGEspecies.fda(dms[m]), 1) : '—'}</td>`).join('')}<td></td><td class="muted">Calculado: DMS = 88,9 − 0,779 × FDA (fórmula para pasturas tropicales)</td></tr>`);
+    $('mesTabla').innerHTML = filas.join('');
+    $('mesTabla').querySelectorAll('[data-mk]').forEach(x => { x.onchange = () => {
+      const k = x.dataset.mk, p = GGEspecies.PARAM.find(y => y[0] === k);
+      e.mensual = e.mensual || {}; e.mensual[k] = e.mensual[k] || { v: Array(12).fill(null), fuente: '' };
+      if(x.dataset.m === 'fuente') e.mensual[k].fuente = x.value.trim();
+      else {
+        const s = x.value.trim(), v = parseFloat(s.replace(',', '.'));
+        if(s !== '' && !(v >= p[3] && v <= p[4])){ x.value = e.mensual[k].v[x.dataset.m] ?? ''; estado(p[1] + ': tiene que estar entre ' + p[3] + ' y ' + p[4] + ' ' + p[2] + '.'); return; }
+        e.mensual[k].v[x.dataset.m] = s === '' ? null : v;
+      }
+      GGEspecies.guardar(lista); dibujarMes(ORDEN, M); estado();
+    }; });
+  }
+  $('espDescargar').onclick = () => GGEspecies.descargar();
+  $('espSubir').onclick = () => $('espArchivo').click();
+  $('espArchivo').onchange = async () => {
+    const f = $('espArchivo').files[0]; $('espArchivo').value = '';
+    if(!f) return;
+    let r;
+    try { r = await GGEspecies.leerExcel(f); } catch(_) { r = 'No se pudo leer el archivo.'; }
+    if(typeof r === 'string'){ estado(r); return; }
+    if(!confirm('El Excel trae ' + r.length + ' especies. ¿Reemplazar la base actual?')) return;
+    lista = r; GGEspecies.guardar(lista); dibujar(); estado('Base reemplazada con el Excel (' + r.length + ' especies).');
+  };
+  $('espAgregar').onclick = () => {
+    lista.push({ nombre: 'Nueva especie', tipo: 'C4', tbase: 10, fuente: 'Estimado' });
+    GGEspecies.guardar(lista); dibujar(); estado();
+    const ult = $('espTabla').querySelector('tr:last-child input'); ult.focus(); ult.select();
+  };
+  $('espOrigen').onclick = () => {
+    if(!confirm('¿Volver a los valores de origen? Se pierden tus correcciones.')) return;
+    GGEspecies.volverAlOrigen(); lista = GGEspecies.lista(); dibujar(); estado();
+  };
+  // Pestañas: lo de cada campo primero, la base de especies al final
+  document.querySelectorAll('.tab[data-tab]').forEach(b => { b.onclick = () => {
+    document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.content > section').forEach(s => { s.hidden = s.id !== b.dataset.tab; });
+    if(b.dataset.tab === 'resumen') GGResumen.dibujar($('resumen')); else if(b.dataset.tab === 'oferta') GGOferta.dibujar($('oferta')); else if(b.dataset.tab === 'ndvi') GGNdvi.dibujar($('ndvi')); else { lista = GGEspecies.lista(); dibujar(); estado(); }
+  }; });
+  dibujar(); estado();
+  GGResumen.dibujar($('resumen'));
+})();
+</script>
+</body>
+</html>

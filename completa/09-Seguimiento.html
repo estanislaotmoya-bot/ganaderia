@@ -1,0 +1,63 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GestionGanaderaEM — Seguimiento</title>
+<style>
+:root{--bg:#F6F7F4;--bg-alt:#F0F3EF;--bg-card:#FFFFFF;--text:#1F2925;--text-muted:#5F6B65;--border:#E0E5E1;--green:#2F6B4F;--radius:8px}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+.sidebar{position:fixed;top:0;left:0;bottom:0;z-index:100}
+.main{min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:60px;background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:15px;font-weight:600}
+.topbar-title small{display:block;font-size:11px;color:var(--text-muted);font-weight:400}
+.content{flex:1;padding:24px;width:100%}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.note{font-size:13px;color:var(--text-muted);margin:0 0 10px}
+.muted{color:var(--text-muted)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 9px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+th{color:var(--text-muted);font-weight:600;background:var(--bg-alt);white-space:nowrap}
+.der{text-align:right;white-space:nowrap}
+tr.grupo td{font-weight:700;color:var(--green);padding-top:16px}
+@media(max-width:700px){.content{padding:12px}.card{padding:14px}}
+</style>
+<link rel="icon" href="comun/logo-cabeza.png">
+<link rel="stylesheet" href="comun/base.css">
+<script src="libs/chart.umd.min.js"></script>
+<script src="comun/base.js"></script>
+<script src="comun/iconos.js"></script>
+<script src="comun/flujo.js"></script>
+<script src="comun/arriba.js"></script>
+<script src="comun/graficos.js"></script>
+<script src="comun/control-lechero.js"></script>
+<script src="comun/visitas.js"></script>
+<script src="comun/seguimiento.js"></script>
+</head>
+<body>
+<aside class="sidebar gg-menu" data-modulo="seguimiento"></aside>
+<script>GG.dibujarMenu();</script>
+<div class="main">
+  <div class="topbar"><div class="topbar-title">Seguimiento<small id="segCampo"></small></div></div>
+  <div style="padding:16px 24px 0;display:flex;justify-content:flex-end"><button id="btnProductor" type="button" style="background:var(--green);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer" title="Para que el productor vea los resultados en su celular">Archivo para el productor</button></div>
+  <div class="content" id="seguimiento"></div>
+</div>
+<script>
+GGSeguimiento.dibujar();
+document.getElementById('btnProductor').onclick = () => {
+  const d = GGSeguimiento.paraProductor();
+  if(!d || !d.grupos.length){ alert('Todavía no hay mediciones guardadas para mostrarle al productor.'); return; }
+  if(!confirm('El productor va a ver estos resultados tal como están en Seguimiento: solo lo medido y su referencia.\n\n¿Ya los revisaste?')) return;
+  const nombre = 'resultados-' + String(d.campo || 'campo').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + d.generado.slice(0, 10) + '.json';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' }));
+  a.download = nombre; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  alert('Se guardó "' + nombre + '" en Descargas. Mandáselo al productor (por WhatsApp o correo): lo abre en su celular, en la pantalla de resultados.');
+};
+</script>
+</body>
+</html>
