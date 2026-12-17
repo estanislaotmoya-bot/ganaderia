@@ -79,7 +79,7 @@ const GGReco = (function(){
 
   async function cargar(it){
     const regs = await cargas();
-    item = it; reg = it.nombre ? de(paso, regs, it) || null : null;
+    item = Object.assign({}, it); reg = it.nombre ? de(paso, regs, it) || null : null;
     ir('vMuestra'); // limpia fotos, audio y lugar
     tipo = paso.tipo;
     const v = reg ? reg.valores || {} : {};
@@ -88,7 +88,8 @@ const GGReco = (function(){
     if(paso.uno === 'ración') $('mLugarEt').textContent = 'Nombre de la ración';
     $('mLugarEt').hidden = $('mLugar').hidden = !!it.nombre;
     $('mLugar').value = it.nombre || '';
-    $('mCampos').innerHTML = R.campos(tipo, it).map(c => casillero(c, v[c.k] !== undefined ? v[c.k] : reg ? undefined : c.fijo)).join('') + '<div class="estado" id="recoCuenta"></div>';
+    item._est = v.est || item.est; // la forma del silo cambia qué medidas se piden
+    dibujarCampos(v, !!reg);
     $('btnGuardar').textContent = 'Guardar';
     if(reg){
       $('mTexto').value = reg.texto || ''; fotos = (reg.fotos || []).slice(); audio = reg.audio || null;
@@ -98,8 +99,17 @@ const GGReco = (function(){
     conectar(); contar();
   }
 
+  function dibujarCampos(v, hecha){
+    let grupo = '', html = '';
+    const l = R.campos(tipo, item), abierto = g => !item.cubicado && g.startsWith('Cubicar') || l.some(c => c.g === g && c.k !== 'est' && c.k !== 'calador' && v[c.k] !== undefined);
+    l.concat({}).forEach(c => {
+      if((c.g || '') !== grupo){ if(grupo) html += '</details>'; grupo = c.g || ''; if(grupo) html += '<details class="grupo"' + (abierto(grupo) ? ' open' : '') + '><summary>' + grupo + '</summary>'; }
+      if(c.k) html += casillero(c, v[c.k] !== undefined ? v[c.k] : hecha && !c.g ? undefined : c.fijo);
+    });
+    $('mCampos').innerHTML = html + '<div class="estado" id="recoCuenta"></div>';
+  }
   const conComa = v => v === undefined || v === null ? '' : String(v).replace('.', ',');
-  const renglon = (c, x) => '<div class="fila filaM">' + c.col.map(([k, n, t]) => '<input data-c="' + k + '" ' + (t === 'txt' ? '' : 'inputmode="decimal" ') + 'autocomplete="off" aria-label="' + n + '" placeholder="' + n + '" value="' + esc(conComa((x || {})[k])) + '">').join('') + '</div>';
+  const renglon = (c, x, i) => '<div class="fila filaM' + (c.col.length > 2 ? ' varias' : '') + '">' + c.col.map(([k, n, t, op]) => t === 'sel' ? '<select data-c="' + k + '" aria-label="' + n + '">' + op.map((o, j) => '<option' + (x ? x[k] === o ? ' selected' : '' : j === (i || 0) % op.length ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' : '<input data-c="' + k + '" ' + (t === 'txt' ? '' : 'inputmode="decimal" ') + 'autocomplete="off" aria-label="' + n + '" placeholder="' + n + '" value="' + esc(conComa((x || {})[k])) + '">').join('') + '</div>';
   function casillero(c, v){
     const id = 'r_' + c.k.replace(/[^\w]/g, '_'), at = ' data-k="' + esc(c.k) + '" data-t="' + c.t + '"';
     if(c.t === 'op' || c.t === 'multi'){
@@ -107,25 +117,28 @@ const GGReco = (function(){
       return '<div' + at + '><label>' + esc(c.n) + '</label><div class="opciones' + (c.corto ? ' cortas' : '') + '">' + c.op.map(([k, n]) => '<button type="button" data-o="' + k + '" aria-pressed="' + !!si(k) + '">' + n + '</button>').join('') + '</div></div>';
     }
     if(c.t === 'filas'){
-      const l = (v || []).slice(); if(!l.length) l.push(null);
-      return '<div' + at + '><label>' + esc(c.n) + '</label><div data-filas>' + l.map(x => renglon(c, x)).join('') + '</div><button type="button" class="grande claro" data-mas>Agregar ' + c.uno + '</button></div>';
+      const l = (v || []).slice(); while(l.length < (c.de || 1)) l.push(null);
+      return '<div' + at + '><label>' + esc(c.n) + '</label>' + (c.col.length > 1 ? '<div class="fila chico' + (c.col.length > 2 ? ' varias' : '') + '">' + c.col.map(x => '<span>' + x[1] + '</span>').join('') + '</div>' : '') + '<div data-filas>' + l.map((x, i) => renglon(c, x, i)).join('') + '</div><button type="button" class="grande claro" data-mas>Agregar ' + c.uno + '</button></div>';
     }
     if(c.t === 'si') return '<div' + at + '><label class="marca"><input type="checkbox"' + (v ? ' checked' : '') + '> ' + c.n + '</label></div>';
+    if(c.t === 'txt') return '<div' + at + '><label for="' + id + '">' + c.n + '</label><input id="' + id + '" autocomplete="off" value="' + esc(v || '') + '"></div>';
     if(c.t === 'fecha') return '<div' + at + '><label for="' + id + '">' + c.n + '</label><input type="date" id="' + id + '" value="' + (v || fecha()) + '" max="' + hoyTexto() + '"></div>';
     return '<div' + at + '><label for="' + id + '">' + esc(c.n) + '</label><input id="' + id + '" inputmode="decimal" autocomplete="off" value="' + conComa(v) + '"></div>';
   }
   const defs = () => Object.fromEntries(R.campos(tipo, item).map(c => [c.k, c]));
   function conectar(){
-    const caja = $('mCampos'), d = defs();
+    const caja = $('mCampos');
     caja.oninput = contar;
     caja.onclick = e => {
       const o = e.target.closest('[data-o]'), mas = e.target.closest('[data-mas]');
       if(o){
         const g = o.closest('[data-k]'), ya = o.getAttribute('aria-pressed') === 'true';
         if(g.dataset.t === 'op') g.querySelectorAll('[data-o]').forEach(b => b.setAttribute('aria-pressed', 'false'));
-        o.setAttribute('aria-pressed', String(!ya)); contar();
+        o.setAttribute('aria-pressed', String(!ya));
+        if(g.dataset.k === 'est'){ const puesto = leer().v; item._est = ya ? undefined : o.dataset.o; const alto = scrollY; dibujarCampos(Object.assign(puesto, { est: item._est }), true); $('mCampos').querySelector('details').open = true; scrollTo(0, alto); }
+        contar();
       }
-      if(mas){ const g = mas.closest('[data-k]'), f = g.querySelector('[data-filas]'); f.insertAdjacentHTML('beforeend', renglon(d[g.dataset.k])); f.lastElementChild.querySelector('input').focus(); }
+      if(mas){ const g = mas.closest('[data-k]'), f = g.querySelector('[data-filas]'); f.insertAdjacentHTML('beforeend', renglon(defs()[g.dataset.k], null, f.children.length)); f.lastElementChild.querySelector('input').focus(); }
     };
   }
   // "5.995" son litros enteros; "3,25" lleva coma. Un solo punto con otra cantidad de cifras vale como coma.
@@ -143,13 +156,14 @@ const GGReco = (function(){
       if(c.t === 'op'){ if(apretados().length) v[c.k] = apretados()[0]; }
       else if(c.t === 'multi'){ if(apretados().length) v[c.k] = apretados(); }
       else if(c.t === 'si'){ if(g.querySelector('input').checked) v[c.k] = true; }
+      else if(c.t === 'txt'){ const s = g.querySelector('input').value.trim(); if(s) v[c.k] = s; }
       else if(c.t === 'fecha') v[c.k] = g.querySelector('input').value || fecha();
       else if(c.t === 'filas'){
         const l = [...g.querySelectorAll('.filaM')].map(f => {
           const x = {};
-          c.col.forEach(([k, , t]) => { const s = f.querySelector('[data-c="' + k + '"]').value.trim(); if(s === '') return; x[k] = t === 'txt' ? s : numero(s); if(t !== 'txt' && !(x[k] >= (c.min ?? 0) && x[k] <= c.max)) mal.push(c); });
+          c.col.forEach(([k, , t]) => { const s = f.querySelector('[data-c="' + k + '"]').value.trim(); if(s === '') return; x[k] = t === 'txt' || t === 'sel' ? s : numero(s, t === 'g'); if(t !== 'txt' && t !== 'sel' && !(x[k] >= (c.min ?? 0) && x[k] <= c.max)) mal.push(c); });
           return x;
-        }).filter(x => c.col.some(([k, , t]) => t !== 'txt' && x[k] !== undefined));
+        }).filter(x => c.col.some(([k, , t]) => t !== 'txt' && t !== 'sel' && x[k] !== undefined));
         if(l.length) v[c.k] = l;
       } else {
         const enMili = c.k === 'ce' && $('mCampos').querySelector('[data-k="unidad"] [data-o="ms"][aria-pressed="true"]');
@@ -162,7 +176,7 @@ const GGReco = (function(){
   }
   function contar(){ const t = R.cuenta(tipo, leer().v), e = $('recoCuenta'); e.textContent = t; e.hidden = !t; }
   // Lo que viene puesto de antes (unidad, quién la toma) no alcanza para decir que se midió
-  const vacio = v => !Object.keys(v).some(k => !['unidad', 'donde', 'sol', 'toma', 'dia'].includes(k));
+  const vacio = v => !Object.keys(v).some(k => !['unidad', 'donde', 'sol', 'toma', 'dia', 'est', 'calador', 'que'].includes(k));
 
   async function guardar(){
     const { v, mal } = leer(), lugar = $('mLugar').value.trim(), texto = $('mTexto').value.trim();
