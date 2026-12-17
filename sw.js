@@ -1,17 +1,17 @@
 // ============================================================
-// Guarda en el celular las dos pantallas de celular para que abran sin señal:
-// la carga de datos del asesor (campo-celular.html) y los resultados del productor (productor.html).
+// Guarda en el celular la pantalla de celular para que abra sin señal:
+// la carga de datos del asesor (campo-celular.html).
 // Con señal: siempre trae la versión nueva y la guarda. Sin señal: usa la guardada.
 // Los datos cargados no pasan por acá: quedan en el aparato (localStorage e IndexedDB).
 // Solo funciona publicada en internet (https) o en localhost.
 // ============================================================
-const GUARDADO = 'gg-cel-v3';
+const GUARDADO = 'gg-cel-v5';
 const ARCHIVOS = [
-  "./", "index.html", "campo-celular.html", "productor.html",
-  "comun/base.js", "comun/base.css", "comun/iconos.js", "comun/celular-datos.js",
+  "./", "index.html", "campo-celular.html",
+  "comun/base.js", "comun/base.css", "comun/iconos.js", "comun/celular-datos.js", "comun/celular-recorrida.js", "comun/celular-pantalla.js",
   "comun/logo-cabeza.png", "comun/icono-512.png",
   "comun/fondos/tambo.jpg", "comun/fondos/feedlot.jpg", "comun/fondos/cria.jpg",
-  "libs/chart.umd.min.js", "manifest.webmanifest", "manifest-productor.webmanifest"
+  "libs/chart.umd.min.js", "manifest.webmanifest"
 ];
 
 self.addEventListener('install', e => {

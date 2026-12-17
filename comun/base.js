@@ -44,7 +44,8 @@ const CLAVES = Object.freeze({
   CRIA_ADMIN: 'agrodecision_cria_admin',
   FEEDLOT_RODEO: 'agrodecision_feedlot_rodeo',
   POR_CAMPO: 'agrodecision_por_campo',
-  PANEL: 'agrodecision_panel'
+  PANEL: 'agrodecision_panel',
+  TOLERANCIAS: 'agrodecision_tolerancias'
 });
 
 const GG = {
@@ -83,6 +84,60 @@ const GG = {
   sistema(){ try { return sessionStorage.getItem('gg_sistema') || 'tambo'; } catch(_) { return 'tambo'; } },
   esCria(){ return GG.sistema() === 'cria'; },
   esFeedlot(){ return GG.sistema() === 'feedlot'; },
+
+  // Mismo forraje repartido en varias bolsas, lotes o tandas de rollos: los días que alcanza se cuentan todos juntos.
+  // Los silos de un cultivo van juntos aunque la tabla los separe por % de MS. Los granos y balanceados no se juntan:
+  // dos balanceados distintos pueden tener la misma referencia de tabla.
+  grupoAlimento(s, subtipo){
+    const t = subtipo || (s && s.subtipo) || '';
+    if(!s || !/^(silaje|heno|pastura)$/.test(t)) return null;
+    const id = String(s.baseIntaId || s.alimentoId || '').replace(/_(lt30|3035|gt35)$/, '') || GG.sinRangoMs(s.baseIntaNombre || s.alimentoNombre).toLowerCase();
+    return id ? 'al:' + t + '|' + id : null;
+  },
+  sinRangoMs(n){ return String(n || '').replace(/\s*(<30|30-35|>35)% MS$/, '').trim(); },
+
+  // Marca corta de lo cargado en Rodeo: si cambió, los requerimientos que Nutrición pasó a Balance quedaron viejos
+  huellaRodeo(){
+    const t = (localStorage.getItem(CLAVES.RODEO) || '') + '|' + GG.fechaVisita();
+    let h = 0;
+    for(let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+    return h;
+  },
+  // Referencias de comedero. Fuentes y páginas: NOTAS/DATOS-MIXER-COMEDEROS-PENN-STATE.md.
+  // Sobrante: tambo, capa fina de menos del 10 % (Fattore 2014); feedlot, 5 a 10 % (Feldkamp y otros 2014).
+  // En feedlot menos de 5 % también es habitual con entrega regulada: no se marca.
+  sobrante(){
+    const f = GG.esFeedlot();
+    return { texto: f ? '5 a 10%' : 'menos de 10%', nota: f ? '2' : '1', autor: f ? 'Feldkamp y otros 2014, AACREA' : 'Fattore 2014',
+      fuera: p => p > 10 || (f ? false : p === 10 || p <= 0), notaFuera: n => f ? Number(n) > 2 : Number(n) !== 1 };
+  },
+  // Penn State con malla de 4 mm: la tabla es solo para vacas en lactancia (Penn State Extension 2025).
+  // Tamices cargados en gramos o en %: siempre se muestran en % del total.
+  pennPct(t){
+    if(!t) return null;
+    const k = ['t19', 't8', 't4', 'pan'], v = k.map(x => parseFloat(t[x])), tot = v.reduce((s, x) => s + (x > 0 ? x : 0), 0);
+    if(!(tot > 0) || v.some(x => !Number.isFinite(x))) return null;
+    return Object.fromEntries(k.map((x, i) => [x, Math.round(v[i] / tot * 1000) / 10]));
+  },
+  enLeche(cat){ return !GG.esFeedlot() && /orde[nñ]e|fresca|lactating/i.test(String(cat || '')); },
+  // Comedero por animal, en cm: vacas 50 a 60 (Giordano y otros 2010); corral de engorde 30 (Kugler 2015). Recría de tambo: sin fuente.
+  // Preparto 90 (Bargo y otros 2009, p. 6).
+  frente(cat){
+    if(GG.esFeedlot()) return { min: 30, texto: '30 cm', autor: 'Kugler 2015' };
+    if(/pre ?[-_]?parto/i.test(String(cat || ''))) return { min: 90, texto: '90 cm (preparto)', autor: 'Bargo y otros 2009, INTA-AACREA' };
+    return GG.enLeche(cat) || /seca|pre ?-?parto/i.test(String(cat || '')) ? { min: 50, texto: '50 a 60 cm', autor: 'Giordano y otros 2010, INTA' } : null;
+  },
+  // pH de orina del preparto, promedio del grupo (manual 6.4, tabla 6.4.5). Solo vacas Holando.
+  // Con sales: 6,2 a 6,8 (Espino 2006, Amaral-Phillips 2017, Goff 2012). Se marca recién arriba de 7 o debajo de 5,5,
+  // porque entre fuentes el rango va de 5,5 a 7,2. Sin sales, más de 8,2 es lo habitual (Huala 2012): no se marca.
+  phOrina(ph, sales){
+    const v = Number(ph), si = sales === 'si';
+    const r = { ref: si ? '6,2 a 6,8' : sales === 'no' ? 'más de 8,2 es lo habitual sin sales' : '', autor: si ? 'Espino y otros 2006; Amaral-Phillips 2017' : sales === 'no' ? 'Huala 2012' : '', estado: '', fuera: false };
+    if(!si || !(v > 0)) return r;
+    r.fuera = v > 7 || v < 5.5;
+    r.estado = r.fuera ? 'Fuera' : v >= 6.2 && v <= 6.8 ? 'Dentro' : 'Cerca';
+    return r;
+  },
   campoDeCria(e){ return /cr[ií]a/i.test((e && (e.system || e.sistema)) || ''); },
   campoDeFeedlot(e){ return /feedlot/i.test((e && (e.system || e.sistema)) || ''); },
   sistemaDelCampo(e){ return GG.campoDeFeedlot(e) ? 'feedlot' : GG.campoDeCria(e) ? 'cria' : 'tambo'; },
@@ -126,11 +181,29 @@ const GG = {
     const m4 = GG.leer(CLAVES.RODEO), est = GG.establecimiento();
     if(!m4 || typeof m4 !== 'object' || !est) return m4;
     const mio = x => !x.establishmentId || x.establishmentId === est.id, lista = l => Array.isArray(l) ? l : [];
+    // Los corrales de tambo viejos no tienen anotado el campo: en feedlot no se toman (tiene su propio Rodeo)
+    const corralMio = x => GG.campoDeFeedlot(est) ? x.establishmentId === est.id : mio(x);
     const ajenos = new Set(lista(m4.animales).filter(a => !mio(a)).map(a => a.id));
     return Object.assign({}, m4, {
-      corralesNRC: lista(m4.corralesNRC).filter(mio), corrales: lista(m4.corrales).filter(mio),
+      corralesNRC: lista(m4.corralesNRC).filter(mio), corrales: lista(m4.corrales).filter(corralMio),
       animales: lista(m4.animales).filter(mio), registros: lista(m4.registros).filter(r => !ajenos.has(r.animalId))
     });
+  },
+
+  // Lotes de ordeñe cargados por cantidad, sin caravanas. Si el corral tiene animales con caravana, cuentan esos.
+  porCantidad(r){
+    r = r || GG.rodeo() || {};
+    const con = new Set((r.animales || []).filter(a => a.activo !== false).map(a => a.corralId));
+    return (r.corrales || []).filter(c => Number(c.cantidad) > 0 && !con.has(c.id)).map(c => ({ id: c.id, nombre: c.nombre, cabezas: Number(c.cantidad), litrosVaca: Number(c.litrosVaca) || 0 }));
+  },
+  // "cerca del 7 de enero", contando desde la visita
+  fechaAprox(dias){
+    if(dias === null || dias === undefined || !isFinite(dias)) return '';
+    if(dias < 1) return 'en menos de un día';
+    if(dias > 365) return 'en más de un año';
+    const d = new Date(GG.fechaVisita() + 'T12:00:00'), y = d.getFullYear();
+    d.setDate(d.getDate() + Math.floor(dias));
+    return 'cerca del ' + d.getDate() + ' de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][d.getMonth()] + (d.getFullYear() !== y ? ' de ' + d.getFullYear() : '');
   },
 
   // Balance guarda el mixer, las humedades y lo anotado en los corrales: cada campo tiene lo suyo.
@@ -145,7 +218,7 @@ const GG = {
   balance(){ const e = GG.establecimiento(); return GG._balancePorCampo()[e ? e.id : 'default'] || {}; },
   // Lo observado en un corral vale solo para su visita: en otra fecha arranca vacío y lo anterior queda en porFecha.
   DATOS_DE_VISITA: ['scoreComedero', 'ajusteOfertaPct', 'pctRechazo', 'factorExterno', 'obs', 'scoreBosta', 'pctRumia', 'saludRuminal', 'estadoComedero',
-    'psEntSup', 'psEntMed', 'psEntInf', 'psEntFon', 'psPostSup', 'psPostMed', 'psPostInf', 'psPostFon'],
+    'psEntSup', 'psEntMed', 'psEntInf', 'psEntFon', 'psPostSup', 'psPostMed', 'psPostInf', 'psPostFon', 'mzMarca', 'mzVals'],
   operativaDeVisita(op){
     const f = GG.fechaVisita();
     if(!op || !Object.keys(op).length) return { fecha: f };
@@ -157,6 +230,34 @@ const GG = {
     Object.assign(r, r.porFecha[f]);
     delete r.porFecha[f];
     return r;
+  },
+  // Tambo lee el comedero con la escala de Fattore 2014: 0 limpio, 1 menos de 10 %, 2 de 25 a 50 %, 3 más de 50 %, 4 sin tocar.
+  // Lo guardado con la escala anterior (0,5 / 1 / 2 hasta 10 %; 3 de 10 a 20 %; 4 intacto) se pasa una sola vez.
+  _pasarNotas(){
+    const campos = (GG.leer(CLAVES.CAMPO) || {}).establishments || [], t = GG._balancePorCampo(), hechos = {};
+    let hay = false;
+    const pasa = x => {
+      if(x.scoreComedero === undefined || x.scoreComedero === '' || x.scoreComedero === null) return;
+      const n = Number(x.scoreComedero), p = parseFloat(x.pctRechazo);
+      if(n > 0) x.scoreComedero = n <= 2 ? '1' : !Number.isFinite(p) ? (n === 4 ? '4' : '2') : p < 10 ? '1' : p <= 50 ? '2' : '3';
+    };
+    campos.filter(e => GG.sistemaDelCampo(e) === 'tambo').forEach(e => {
+      Object.entries((t[e.id] || {}).operativaPorCorral || {}).forEach(([id, op]) => {
+        if(!op || op.escala === 'fattore') return;
+        pasa(op); Object.values(op.porFecha || {}).forEach(pasa);
+        op.escala = 'fattore'; hechos[id] = op.scoreComedero; hay = true;
+      });
+    });
+    if(!hay) return;
+    localStorage.setItem(CLAVES.BALANCE, JSON.stringify({ porEstablecimiento: t }));
+    const arreglar = b => { Object.entries((b && b.corrales) || {}).forEach(([k, c]) => { const id = c && (c.id || k); if(c && c.scoreComedero && hechos[id]) c.scoreComedero = hechos[id]; }); return b; };
+    const b = GG.leer(CLAVES.BALANCE_PUENTE);
+    if(b) localStorage.setItem(CLAVES.BALANCE_PUENTE, JSON.stringify(arreglar(b)));
+    const pc = GG.leer(CLAVES.POR_CAMPO);
+    if(pc){
+      Object.values(pc).forEach(x => { if(x && x.BALANCE_PUENTE) try { x.BALANCE_PUENTE = JSON.stringify(arreglar(JSON.parse(x.BALANCE_PUENTE))); } catch(_) {} });
+      localStorage.setItem(CLAVES.POR_CAMPO, JSON.stringify(pc));
+    }
   },
   guardarBalance(estado){
     const e = GG.establecimiento(), t = GG._balancePorCampo(), id = e ? e.id : 'default';
@@ -235,13 +336,30 @@ const GG = {
     [CLAVES.BALANCE_PUENTE, CLAVES.ECONOMIA_PUENTE, CLAVES.FORRAJE_INFORME, CLAVES.CLIMA_INFORME].forEach(k => { if(suyo(GG.leer(k))) localStorage.removeItem(k); });
     const s = GG.leer(CLAVES.FORRAJE_STOCKS);
     if(s && s.stocks){ s.stocks = s.stocks.filter(x => !suyo(x)); poner(CLAVES.FORRAJE_STOCKS, s); }
-    [CLAVES.VISITAS, CLAVES.TANQUE, CLAVES.LLUVIA, CLAVES.CRIA_TEMPERATURAS, CLAVES.CRIA_FORRAJES, CLAVES.CRIA_RODEO, CLAVES.CRIA_ADMIN, CLAVES.FEEDLOT_RODEO].forEach(k => { const v = GG.leer(k); if(v && id in v){ delete v[id]; poner(k, v); } });
+    [CLAVES.VISITAS, CLAVES.TOLERANCIAS, CLAVES.TANQUE, CLAVES.LLUVIA, CLAVES.CRIA_TEMPERATURAS, CLAVES.CRIA_FORRAJES, CLAVES.CRIA_RODEO, CLAVES.CRIA_ADMIN, CLAVES.FEEDLOT_RODEO].forEach(k => { const v = GG.leer(k); if(v && id in v){ delete v[id]; poner(k, v); } });
     const pc = GG.leer(CLAVES.POR_CAMPO);
     if(pc && id in pc){ delete pc[id]; poner(CLAVES.POR_CAMPO, pc); }
     const queda = GG.establecimiento();
     if(eraActivo && queda) GG.cambiarCampo(null, queda.id);
     const inf = GG.leer(CLAVES.INFORMES);
     if(inf && inf.porCampo){ delete inf.porCampo[id]; poner(CLAVES.INFORMES, inf); }
+  },
+
+  // Tambo: ITH con temperatura y humedad promedio del día, y alerta en 68 (INTA Rafaela 2017, Publicación Miscelánea V-2).
+  // Feedlot: la máxima con la humedad mínima, que se dan casi a la misma hora. Cría sigue con la humedad del momento.
+  // Los dos con la referencia de ganado de carne: 75 (Livestock Weather Safety Index, LCI 1970).
+  esTambo(){ return !GG.esFeedlot() && !GG.esCria(); },
+  ithAlerta(){ return GG.esTambo() ? 68 : 75; },
+  ithMedio(d, i){
+    const v = k => { const x = d && Array.isArray(d[k]) ? d[k][i] : null; return x === null || x === undefined || isNaN(Number(x)) ? null : Number(x); };
+    const t = v('temperature_2m_mean'), h = v('relative_humidity_2m_mean');
+    return t === null || h === null ? null : 0.81 * t + (h / 100) * (t - 14.4) + 46.4; // sin los promedios no se calcula
+  },
+
+  ithPico(d, i){
+    const v = k => { const x = d && Array.isArray(d[k]) ? d[k][i] : null; return x === null || x === undefined || isNaN(Number(x)) ? null : Number(x); };
+    const t = v('temperature_2m_max'), h = v('relative_humidity_2m_min');
+    return t === null || h === null ? null : 0.81 * t + (h / 100) * (t - 14.4) + 46.4; // sin la humedad de esa hora no se calcula
   },
 
   // Índice de calor (ITH) del día de la visita según el pronóstico guardado en Clima.
@@ -253,6 +371,10 @@ const GG = {
     if(!dias || !Array.isArray(dias.time)) return [];
     const fecha = GG.fechaVisita();
     const i = dias.time.indexOf(fecha);
+    if(GG.esTambo() || GG.esFeedlot()){
+      const m = i < 0 ? null : GG.esTambo() ? GG.ithMedio(dias, i) : GG.ithPico(dias, i);
+      return m === null ? [] : [{ fecha, ith: Number(m.toFixed(1)) }];
+    }
     const t = i >= 0 ? (dias.temperature_2m_max || [])[i] : null;
     if(t === null || t === undefined || isNaN(Number(t))) return [];
     const tol = clima.tolerancias || {};
@@ -287,7 +409,7 @@ const GG = {
     const item = m => '<a class="nav-item' + (m.id === actual ? ' active' : '') + '" href="' + encodeURI(m.archivo) + '">' +
       '<span class="nav-icon">' + GGIconos.MENU[m.id] + '</span><span>' + m.nombre + '</span></a>';
     caja.innerHTML =
-      '<a class="sidebar-brand" href="index.html"><img class="brand-logo" src="comun/logo-cabeza.png" alt="">' +
+      '<a class="sidebar-brand" href="index.html" title="Volver a elegir Tambo, Feedlot o Cría"><img class="brand-logo" src="comun/logo-cabeza.png" alt="">' +
       '<div><h1>' + GG.NOMBRE + '</h1><small>' + GG.LEMA + '</small></div></a>' +
       '<nav class="sidebar-nav">' + GG.menuDelSistema().map(item).join('') + '</nav>' +
       '<button type="button" class="nav-item" id="ggPantalla" title="Ocupar toda la pantalla"></button>';
@@ -297,6 +419,8 @@ const GG = {
     if(act && window.innerWidth <= 700) act.parentElement.scrollLeft = act.offsetLeft - 16;
   }
 };
+
+try { GG._pasarNotas(); } catch(_) {}
 
 // En feedlot, los textos marcados con data-feedlot se cambian por su versión de feedlot (ej.: "tambo" por "feedlot").
 document.addEventListener('DOMContentLoaded', () => {

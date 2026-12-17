@@ -28,7 +28,7 @@ const GGCelular = (function(){
 
   // Tipos de muestra: los campos que pide cada uno (todos llevan además texto, voz, foto y lugar)
   const TIPOS = {
-    comedero: { nombre: 'Comedero', lugar: 'Corral', campos: [['lectura', 'Lectura del comedero (0 a 5)', 'num'], ['sobrante', 'Sobrante (%)', 'num']] },
+    comedero: { nombre: 'Comedero', lugar: 'Corral', campos: [['lectura', 'Lectura del comedero (0 a 4)', 'num'], ['sobrante', 'Sobrante (%)', 'num']] },
     bosta:    { nombre: 'Bosta', lugar: 'Corral o lote', campos: [['score', 'Score de bosta (1 a 5)', 'num']] },
     cc:       { nombre: 'Condición corporal', lugar: 'Corral, lote o grupo', campos: [['cc', 'Condición corporal (1 a 5)', 'num'], ['cabezas', 'Animales mirados', 'num']] },
     pasto:    { nombre: 'Pasto', lugar: 'Potrero', campos: [['marco', 'Marco (m²)', 'num'], ['verde', 'Peso verde (g)', 'num'], ['seco', 'Peso seco (g)', 'num'], ['altura', 'Altura (cm)', 'num'], ['cobertura', 'Cobertura (%)', 'num']] },
@@ -45,7 +45,7 @@ const GGCelular = (function(){
 
   // Qué se carga en cada módulo de cada sistema ('potrero' = dibujar con GPS)
   const CARGAS = {
-    tambo:   { inicio: ['potrero', 'lluvia', 'nota'], forraje: ['silo', 'pasto', 'agua', 'nota'], rodeo: ['cc', 'nota'], balance: ['mixer', 'comedero', 'bosta', 'nota'] },
+    tambo:   { otras: ['nota', 'pasto', 'lluvia', 'potrero'] }, // lo demás va por la recorrida (celular-recorrida.js)
     feedlot: { inicio: ['potrero', 'lluvia', 'nota'], forraje: ['silo', 'agua', 'nota'], rodeofeed: ['pesada', 'nota'], balance: ['mixer', 'comedero', 'bosta', 'nota'] },
     cria:    { inicio: ['potrero', 'pasto', 'lluvia', 'nota'], pasturas: ['aguada', 'nota'], rodeocria: ['cc', 'tacto', 'destete', 'nota'] }
   };
@@ -79,9 +79,14 @@ const GGCelular = (function(){
   // Agrega sin duplicar (mismo id = mismo registro). Devuelve cuántos entraron.
   async function importar(obj){
     if(!obj || obj.tipo !== 'gg-celular' || !Array.isArray(obj.registros)) throw new Error('No es un archivo del celular');
-    const ya = new Set((await todos()).map(r => r.id));
+    const ya = Object.fromEntries((await todos()).map(r => [r.id, r]));
     let n = 0;
-    for(const r of obj.registros){ if(!r || !r.id || ya.has(r.id)) continue; r.estado = 'sin revisar'; r.importado = new Date().toISOString(); await guardar(r); n++; }
+    for(const r of obj.registros){
+      // Ya traído: entra de nuevo solo si se corrigió en el celular después
+      if(!r || !r.id || (ya[r.id] && !(r.modificado && r.modificado > (ya[r.id].modificado || '')))) continue;
+      r.corregido = !!ya[r.id]; if(ya[r.id] && ya[r.id].destino) r.destino = ya[r.id].destino;
+      r.estado = 'sin revisar'; r.importado = new Date().toISOString(); await guardar(r); n++;
+    }
     return n;
   }
 

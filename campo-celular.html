@@ -19,7 +19,7 @@ body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:va
 label{display:block;font-size:13px;color:var(--text-muted);margin:10px 0 4px}
 input,select,textarea{width:100%;box-sizing:border-box;font-size:17px;padding:11px 12px;border:1px solid var(--border-hi,#BBB);border-radius:9px;background:#fff;font-family:inherit}
 textarea{min-height:84px;resize:vertical}
-.grande{display:block;width:100%;font-size:17px;padding:15px;border-radius:11px;margin:8px 0;border:0;background:var(--green,#2E5E4E);color:#fff;font-weight:600;font-family:inherit}
+.grande{display:block;box-sizing:border-box;width:100%;font-size:17px;padding:15px;border-radius:11px;margin:8px 0;border:0;background:var(--green,#2E5E4E);color:#fff;font-weight:600;font-family:inherit}
 .grande.claro{background:var(--bg-card,#fff);color:var(--text,#222);border:1px solid var(--border-hi,#BBB)}
 .grande:disabled{opacity:.5}
 .fila{display:flex;gap:8px}.fila>*{flex:1}
@@ -64,7 +64,18 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 .modulos svg{width:34px;height:34px;color:var(--green,#2E5E4E)}
 .modulos small{font-weight:400;font-size:12px;color:var(--text-muted)}
 .cargas button{display:block;width:100%;text-align:left;font:inherit;font-size:17px;padding:15px 14px;margin:8px 0;border-radius:11px;border:1px solid var(--border-hi,#BBB);background:#fff;color:var(--text,#1F2925)}
+/* Recorrida del tambo */
+.pasos{margin-top:8px}
+.paso{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-size:16px;padding:14px 4px;border:0;border-top:1px solid var(--border,#DDD);background:none;color:var(--text,#1F2925)}
+.paso span{flex:1 1 45%}.paso small{flex:0 1 55%;text-align:right;font-size:13px;color:var(--text-muted)}
+.paso.listo small{color:var(--green,#2E5E4E);font-weight:600}
+.opciones{display:grid;gap:7px}.opciones.cortas{grid-template-columns:1fr 1fr}
+#mCampos .opciones button{font:inherit;font-size:15px;text-align:left;padding:12px;border-radius:9px;border:1px solid var(--border-hi,#BBB);background:#fff;color:var(--text,#1F2925)}
+#mCampos .opciones button[aria-pressed=true]{background:var(--green,#2E5E4E);border-color:var(--green,#2E5E4E);color:#fff}
+.fila>*{min-width:0}.filaM{margin-bottom:7px}.marca{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--text,#1F2925);padding:7px 0;margin:0}.marca input{width:22px;height:22px;flex:none}
+summary{font-size:15px;padding:6px 0}
 </style>
+
 </head>
 <body>
 <!-- Entrada: elegir el sistema -->
@@ -101,6 +112,7 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 
   <!-- Inicio: módulos del sistema -->
   <section id="vInicio">
+    <div id="reco" hidden></div>
     <div class="modulos" id="modulos"></div>
     <button class="grande claro" data-ir="vLista" id="btnLista" style="margin-top:14px">Lo cargado</button>
     <button class="grande claro" data-ir="vPasar">Pasar a la notebook</button>
@@ -113,7 +125,17 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
       <h2 id="moduloTitulo"></h2>
       <div class="cargas" id="cargas"></div>
     </div>
-    <button class="grande claro" data-ir="vInicio">Volver a los módulos</button>
+    <button class="grande claro" data-ir="vInicio">Volver</button>
+  </section>
+
+  <!-- Recorrida: corrales, silos o raciones de una medición -->
+  <section id="vPaso" hidden>
+    <div class="caja">
+      <h2 id="pasoTitulo"></h2>
+      <div class="pasos" id="pasoItems"></div>
+      <button class="grande claro" id="pasoOtro" type="button"></button>
+    </div>
+    <button class="grande claro" data-ir="vInicio">Volver a la visita</button>
   </section>
 
   <!-- Muestra -->
@@ -186,6 +208,7 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 <script src="comun/base.js"></script>
 <script src="comun/iconos.js"></script>
 <script src="comun/celular-datos.js"></script>
+<script src="comun/celular-recorrida.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -215,11 +238,13 @@ document.querySelectorAll('[data-sistema]').forEach(b => {
 $('btnSistema').onclick = mostrarEntrada;
 
 // ---------- Campo (solo los del sistema elegido) ----------
-const m1 = GG.leer(CLAVES.CAMPO) || {}, todosLosCampos = Array.isArray(m1.establishments) ? m1.establishments : [];
+const m1 = GG.leer(CLAVES.CAMPO) || {};
+// Los campos de este aparato, más los que vinieron con su lista desde la notebook
+const todosLosCampos = () => { const l = Array.isArray(m1.establishments) ? m1.establishments.slice() : []; Object.values(GGRecorrida.listas()).forEach(x => { if(!l.some(e => e.id === x.campo.id)) l.push(x.campo); }); return l; };
 const ULTIMO = 'gg_celular_campo';
 let campos = [];
 function armarCampos(){
-  campos = todosLosCampos.filter(e => GG.sistemaDelCampo(e) === sistema);
+  campos = todosLosCampos().filter(e => GG.sistemaDelCampo(e) === sistema);
   const s = $('campo'), ult = localStorage.getItem(ULTIMO);
   s.innerHTML = campos.map(e => `<option value="${esc(e.id)}">${esc(e.name || 'Campo')}</option>`).join('') + '<option value="__otro">Otro campo (escribir el nombre)</option>';
   s.value = campos.some(e => e.id === ult) ? ult : (campos[0] ? campos[0].id : '__otro');
@@ -228,9 +253,10 @@ function armarCampos(){
 function cambioCampo(){
   const otro = $('campo').value === '__otro';
   $('campoOtro').hidden = !otro;
-  $('campoNota').textContent = campos.length ? '' : 'Este celular todavía no tiene campos de ' + NOMBRE_SIS[sistema].toLowerCase() + ' de la notebook. Escribí el nombre; al pasarlo, en la notebook elegís a qué campo va.';
+  $('campoNota').textContent = campos.length || sistema === 'tambo' ? '' : 'Este celular todavía no tiene campos de ' + NOMBRE_SIS[sistema].toLowerCase() + ' de la notebook. Escribí el nombre; al pasarlo, en la notebook elegís a qué campo va.';
   if(!otro) localStorage.setItem(ULTIMO, $('campo').value);
   armarLugares();
+  if(sistema === 'tambo' && !$('vInicio').hidden) GGReco.inicio();
 }
 function campoElegido(){
   const v = $('campo').value;
@@ -241,14 +267,17 @@ function campoElegido(){
 }
 function armarLugares(){
   const { estId } = campoElegido();
-  const lotes = (m1.lots || []).filter(l => l.establishmentId === estId).map(l => l.name).filter(Boolean);
+  const lotes = (m1.lots || []).filter(l => l.establishmentId === estId).map(l => l.name).filter(Boolean).concat((GGRecorrida.listas()[estId] || {}).potreros || []);
   $('lugares').innerHTML = [...new Set(lotes)].map(n => `<option value="${esc(n)}">`).join('');
 }
 $('campo').onchange = cambioCampo;
+$('campoOtro').onchange = () => { if(sistema === 'tambo' && !$('vInicio').hidden) GGReco.inicio(); };
 
 // ---------- Módulos ----------
 const nombreCarga = k => k === 'potrero' ? GGCelular.NOMBRE_POTRERO[sistema] : GGCelular.TIPOS[k].nombre;
 function armarModulos(){
+  $('reco').hidden = sistema !== 'tambo'; $('modulos').hidden = sistema === 'tambo';
+  if(sistema === 'tambo') return;
   const cargas = GGCelular.CARGAS[sistema];
   $('modulos').innerHTML = Object.keys(cargas).map(id => {
     const m = GG.MODULOS.find(x => x.id === id), ic = (window.GGIconos && GGIconos.MENU[id]) || '';
@@ -259,7 +288,7 @@ function armarModulos(){
 function abrirModulo(id){
   modulo = id;
   const m = GG.MODULOS.find(x => x.id === id);
-  $('moduloTitulo').textContent = m ? m.nombre : id;
+  $('moduloTitulo').textContent = m ? m.nombre : 'Otras cargas';
   $('cargas').innerHTML = GGCelular.CARGAS[sistema][id].map(k => `<button type="button" data-carga="${k}">${esc(nombreCarga(k))}</button>`).join('');
   $('cargas').querySelectorAll('[data-carga]').forEach(b => b.onclick = () => {
     if(b.dataset.carga === 'potrero'){ $('potreroTitulo').textContent = nombreCarga('potrero'); ir('vPotrero'); }
@@ -270,11 +299,12 @@ function abrirModulo(id){
 
 // ---------- Pantallas ----------
 function ir(id){
-  ['vInicio', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'].forEach(v => $(v).hidden = v !== id);
+  if(id === 'vModulo' && GGReco.activa()) return GGReco.volver();
+  ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'].forEach(v => $(v).hidden = v !== id);
   if(id === 'vMuestra') empezarMuestra();
   if(id === 'vLista') dibujarLista();
   if(id === 'vPasar') prepararPasar();
-  if(id === 'vInicio') contar();
+  if(id === 'vInicio'){ contar(); GGReco.salir(); if(sistema === 'tambo') GGReco.inicio(); }
   scrollTo(0, 0);
 }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
@@ -297,6 +327,7 @@ function dondeEstoy(){
 let tipo = null, fotos = [], audio = null, lugarGps = null;
 function empezarMuestra(){
   tipo = null; fotos = []; audio = null; lugarGps = null;
+  $('mLugarEt').hidden = $('mLugar').hidden = false; $('btnGuardar').textContent = 'Guardar muestra'; $('mCampos').oninput = $('mCampos').onclick = null;
   $('mTexto').value = ''; $('mLugar').value = ''; $('mFotos').innerHTML = ''; $('audioNota').textContent = '';
   $('mGps').textContent = gpsOk ? 'Buscando dónde estás…' : 'Este celular no da la ubicación.';
   dondeEstoy().then(g => { lugarGps = g; $('mGps').textContent = g ? 'Lugar marcado (precisión ' + g.prec + ' m).' : 'Sin ubicación: se guarda igual, sin el punto en el mapa.'; });
@@ -349,6 +380,7 @@ $('btnAudio').onclick = async () => {
 };
 $('btnGuardar').onclick = async () => {
   if(!tipo) return;
+  if(GGRecorrida.esTipo(tipo)) return GGReco.guardar();
   const t = GGCelular.TIPOS[tipo], valores = {};
   t.campos.forEach(([c, , f]) => { const v = $('c_' + c).value.trim(); if(v !== '') valores[c] = f === 'num' ? Number(v.replace(',', '.')) : v; });
   for(const [c, n, f] of t.campos) if(f === 'num' && c in valores && !isFinite(valores[c])){ avisar('Revisá "' + n + '": no es un número.'); return; }
@@ -356,10 +388,13 @@ $('btnGuardar').onclick = async () => {
   if(!Object.keys(valores).length && !texto && !fotos.length && !audio){ avisar('La muestra está vacía: cargá un dato, una observación, una foto o un audio.'); return; }
   const ahora = new Date();
   try {
-    await GGCelular.guardar(Object.assign(campoElegido(), { id: GGCelular.nuevoId(), tipo, lugar, valores, texto, fotos, audio, gps: lugarGps, fecha: hoyTexto(), hora: ahora.toTimeString().slice(0, 5), creado: ahora.toISOString() }));
+    await GGCelular.guardar(Object.assign(campoElegido(), { id: GGCelular.nuevoId(), tipo, lugar, valores, texto, fotos, audio, gps: lugarGps, fecha: fechaCarga(), hora: ahora.toTimeString().slice(0, 5), creado: ahora.toISOString() }));
   } catch(_){ avisar('No se pudo guardar: el celular no tiene lugar. Pasá lo cargado a la notebook y borralo del celular.'); return; }
   ir('vModulo');
 };
+
+// En tambo todo lleva la fecha de la visita
+const fechaCarga = () => sistema === 'tambo' ? GGReco.fecha() : hoyTexto();
 
 // ---------- Potrero con GPS ----------
 let puntos = [], siguiendo = null;
@@ -400,13 +435,14 @@ $('btnPotrero').onclick = async () => {
   const nombre = $('pNombre').value.trim();
   if(!nombre){ avisar('Poné el nombre del potrero.'); $('pNombre').focus(); return; }
   const ahora = new Date();
-  await GGCelular.guardar(Object.assign(campoElegido(), { id: GGCelular.nuevoId(), tipo: 'potrero', lugar: nombre, puntos: puntos.slice(), ha: Math.round(GGCelular.hectareas(puntos) * 100) / 100, valores: {}, texto: '', fotos: [], fecha: hoyTexto(), hora: ahora.toTimeString().slice(0, 5), creado: ahora.toISOString() }));
+  await GGCelular.guardar(Object.assign(campoElegido(), { id: GGCelular.nuevoId(), tipo: 'potrero', lugar: nombre, puntos: puntos.slice(), ha: Math.round(GGCelular.hectareas(puntos) * 100) / 100, valores: {}, texto: '', fotos: [], fecha: fechaCarga(), hora: ahora.toTimeString().slice(0, 5), creado: ahora.toISOString() }));
   salirPotrero();
 };
 
 // ---------- Lista ----------
-const nombreTipo = r => r.tipo === 'potrero' ? 'Potrero (GPS)' : (GGCelular.TIPOS[r.tipo] || {}).nombre || r.tipo;
+const nombreTipo = r => GGRecorrida.esTipo(r.tipo) ? GGRecorrida.pasoDe(r.tipo).nombre : r.tipo === 'potrero' ? 'Potrero (GPS)' : (GGCelular.TIPOS[r.tipo] || {}).nombre || r.tipo;
 function resumen(r){
+  if(GGRecorrida.esTipo(r.tipo)) return GGRecorrida.texto(r.tipo, r.valores).join(' · ');
   if(r.tipo === 'potrero') return String(r.ha).replace('.', ',') + ' ha, ' + r.puntos.length + ' puntos';
   const t = GGCelular.TIPOS[r.tipo] || { campos: [] };
   return t.campos.filter(([c]) => c in (r.valores || {})).map(([c, n]) => n.replace(/ \(.*\)/, '') + ': ' + String(r.valores[c]).replace('.', ',')).join(' · ');
@@ -424,15 +460,15 @@ async function dibujarLista(){
 async function prepararPasar(){
   const l = await GGCelular.todos(), n = l.filter(r => !r.exportado).length;
   $('pasarNota').textContent = n ? 'Hay ' + n + ' cargas sin pasar.' : 'Todo lo cargado ya se pasó. Podés mandar el archivo igual: en la notebook no se repite.';
-  $('btnEnviar').hidden = !(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.json', { type: 'application/json' })] }));
+  $('btnEnviar').hidden = !(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.txt', { type: 'text/plain' })] }));
 }
-async function armarArchivo(){
+async function armarArchivo(enviar){
   const obj = await GGCelular.exportar(false);
   const nombre = 'celular-' + hoyTexto() + '-' + new Date().toTimeString().slice(0, 5).replace(':', '') + '.json';
-  return { obj, archivo: new File([JSON.stringify(obj)], nombre, { type: 'application/json' }) };
+  return { obj, archivo: enviar ? new File([JSON.stringify(obj)], nombre.replace('.json', '.txt'), { type: 'text/plain' }) : new File([JSON.stringify(obj)], nombre, { type: 'application/json' }) };
 }
 $('btnEnviar').onclick = async () => {
-  const { obj, archivo } = await armarArchivo();
+  const { obj, archivo } = await armarArchivo(true);
   try { await navigator.share({ files: [archivo], title: 'Datos del campo' }); await GGCelular.marcarExportados(obj.registros.map(r => r.id)); prepararPasar(); }
   catch(e){ if(e.name !== 'AbortError') avisar('No se pudo enviar. Probá con "Guardar el archivo en el celular".'); }
 };
@@ -450,6 +486,9 @@ $('btnLimpiar').onclick = async () => {
   prepararPasar();
 };
 
+</script>
+<script src="comun/celular-pantalla.js"></script>
+<script>
 if(GGCelular.CARGAS[sistema]) elegirSistema(sistema); else mostrarEntrada();
 GGIconos.pintar();
 </script>

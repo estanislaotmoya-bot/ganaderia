@@ -101,3 +101,19 @@ html.gg-sis-feedlot .gg-menu .sidebar-brand small,html.gg-sis-feedlot #ggPantall
 html.gg-sis-feedlot{--bg-sidebar:#262624;--green:#45443F;--green-hi:#57564F;--green-light:#ECEBE7}
 /* Textos que son solo de tambo: no se ven en feedlot ni en cría */
 html.gg-sis-feedlot .gg-solo-tambo,html.gg-sis-cria .gg-solo-tambo{display:none!important}
+
+/* Mapas en toda la pantalla (ver comun/mapa-grande.js). Las ventanas para poner el nombre quedan por encima */
+.leaflet-container .gg-mapa-boton{display:flex;align-items:center;gap:6px;min-height:36px;padding:6px 11px;background:#FFF;color:#1F2925;border:1px solid rgba(0,0,0,.3);border-radius:6px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.leaflet-container .gg-mapa-boton:hover{background:#F1F3F0}
+.leaflet-container .gg-mapa-boton.gg-solo-grande{display:none}
+.gg-mapa-grande .gg-mapa-boton.gg-solo-grande{display:flex}
+html.gg-con-mapa-grande,html.gg-con-mapa-grande body{overflow:hidden}
+.gg-mapa-grande{position:fixed!important;inset:0;z-index:3000!important;width:auto!important;height:auto!important;max-width:none;margin:0!important;border:0!important;border-radius:0!important}
+.gg-mapa-grande[data-mapa-caja]{display:flex;flex-direction:column;gap:6px;padding:8px 10px!important}
+.gg-mapa-grande[data-mapa-caja]>h2,.gg-mapa-grande[data-mapa-caja]>h2+.note{display:none}
+.gg-mapa-grande[data-mapa-caja]>*{margin:0!important;flex:0 0 auto}
+.gg-mapa-grande[data-mapa-caja]>.map-box{flex:1 1 0;height:auto!important;min-height:0}
+@media(max-width:700px){
+  .gg-mapa-grande[data-mapa-caja]>.row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .gg-mapa-grande[data-mapa-caja]>.row>button{flex:0 0 auto;width:auto;white-space:nowrap}
+}
