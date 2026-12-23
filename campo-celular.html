@@ -8,7 +8,10 @@
 <link rel="icon" href="comun/logo-cabeza.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="comun/icono-celular.png">
 <link rel="stylesheet" href="comun/base.css">
 <style>
-body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--text,#1F2925);line-height:1.4;background:var(--bg,#F4F3EF);font-size:16px;-webkit-tap-highlight-color:transparent}
+/* Letra propia, elegida por el usuario: se ve igual en cualquier teléfono y sin señal */
+@font-face{font-family:Inter;font-weight:400 700;font-display:swap;src:url(comun/letra/inter.woff2) format('woff2')}
+body,button,input,select,textarea{font-family:Inter,'Segoe UI',system-ui,sans-serif}
+body{margin:0;color:var(--text,#1F2925);line-height:1.4;background:var(--bg,#F4F3EF);font-size:16px;-webkit-tap-highlight-color:transparent}
 .cel{max-width:560px;margin:0 auto;padding:12px 14px 90px}
 .cab{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .cab img{width:34px;height:34px}
@@ -256,6 +259,7 @@ function elegirSistema(s){
 }
 function mostrarEntrada(){
   $('vSistema').hidden = $('entradaSistema').hidden = false; $('entradaCampo').hidden = true;
+  Atras.marcar();
 }
 const ADENTRO = 'gg_celular_adentro'; // mientras la aplicación está abierta no vuelve a preguntar
 function entrar(){ sessionStorage.setItem(ADENTRO, '1'); $('vSistema').hidden = true; ir('vInicio'); }
@@ -295,6 +299,7 @@ function pedirCampo(){
   $('campoTraer').hidden = sistema !== 'tambo'; $('campoNuevo').value = '';
   document.querySelectorAll('#vSistema .fondo').forEach(f => f.classList.toggle('ver', f.dataset.fondo === sistema));
   $('vSistema').hidden = $('entradaCampo').hidden = false; $('entradaSistema').hidden = true;
+  Atras.marcar();
 }
 function entrarAl(id){ localStorage.setItem(ULTIMO, id); armarCampos(); entrar(); }
 $('campoCrear').onsubmit = e => {
@@ -360,8 +365,45 @@ function ir(id){
   if(id === 'vPasar') prepararPasar();
   if(id === 'vInicio'){ contar(); GGReco.salir(); if(sistema === 'tambo') GGReco.inicio(); }
   scrollTo(0, 0);
+  Atras.marcar();
 }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
+
+// ---------- Botón de atrás del celular ----------
+// Cada pantalla que se abre queda anotada en el navegador; atrás vuelve a la anterior. Si una pantalla
+// ya estaba en el camino (guardar, volver), se retrocede hasta ella en vez de sumar otra.
+const Atras = (function(){
+  const ID = Date.now(), camino = [];
+  let propio = 0, sucio = false; // propio: retrocesos pedidos por la aplicación, que ya dibujó la pantalla
+  const SECCIONES = ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'];
+  const pantalla = () => !$('vSistema').hidden ? ($('entradaCampo').hidden ? 'sistema' : 'campo') : SECCIONES.find(v => !$(v).hidden);
+  const anotar = como => history[como]({ id: ID, n: camino.length - 1 }, '');
+  function marcar(){
+    const p = pantalla(), i = camino.indexOf(p);
+    if(p === 'vMuestra') sucio = false;
+    if(i >= 0){ const k = camino.length - 1 - i; if(k){ camino.length = i + 1; propio++; history.go(-k); } return; }
+    camino.push(p); anotar(camino.length === 1 ? 'replaceState' : 'pushState');
+  }
+  addEventListener('popstate', e => {
+    if(propio){ propio--; return; }
+    const s = e.state || {};
+    if(s.id !== ID || s.n >= camino.length) return history.back(); // de antes de recargar, o "adelante"
+    const antes = camino[camino.length - 1];
+    if(antes === 'vMuestra' && sucio && !confirm('Lo que cargaste acá no está guardado. ¿Salir igual?') ||
+      antes === 'vPotrero' && puntos.length && !confirm('¿Descartar el potrero dibujado?')) return anotar('pushState');
+    camino.length = s.n + 1;
+    const p = camino[s.n];
+    if(antes === 'vPotrero') return salirPotrero();
+    if(p === 'sistema') return mostrarEntrada();
+    if(p === 'campo') return pedirCampo();
+    $('vSistema').hidden = true;
+    if(p === 'vPaso') GGReco.volver(); else ir(p);
+  });
+  // El cronómetro se guarda solo a cada toque: no cuenta como algo sin guardar
+  const tocado = e => { if(!e.target.closest('.crono') && (e.type !== 'click' || e.target.closest('[data-o],#btnAudio'))) sucio = true; };
+  ['input', 'change', 'click'].forEach(t => $('formMuestra').addEventListener(t, tocado));
+  return { marcar };
+})();
 async function contar(){
   const l = await GGCelular.todos(), nuevos = l.filter(r => !r.exportado).length;
   $('btnLista').textContent = 'Lo cargado (' + l.length + (nuevos ? ', ' + nuevos + ' sin pasar' : '') + ')';

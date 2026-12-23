@@ -4,7 +4,9 @@
 // ============================================================
 const GGReco = (function(){
   const R = GGRecorrida, ELEGIDOS = 'gg_celular_pasos';
-  let dia = null, paso = null, item = null, reg = null, dibujo = 0, crono = null, toque = 0;
+  // La fecha elegida se mantiene aunque el celular cierre la página un rato; al otro día vuelve a ser la de hoy
+  const DIA = 'gg_celular_dia';
+  let dia = (() => { const d = GG.leer(DIA) || {}; return d.hoy === hoyTexto() ? d.dia : null; })(), paso = null, item = null, reg = null, dibujo = 0, crono = null, toque = 0;
   const fecha = () => dia || hoyTexto();
   const diaAr = f => f.split('-').reverse().join('/');
   const lista = () => R.listas()[campoElegido().estId] || {};
@@ -49,14 +51,14 @@ const GGReco = (function(){
       return titulo + '<button type="button" class="paso' + (todo && !seco ? ' listo' : '') + '" data-paso="' + p.k + '"><span>' + p.nombre + '</span><small>' + t + '</small></button>';
     }).join('');
     $('reco').innerHTML = '<div class="caja"><h2>Visita del ' + diaAr(fecha()) + '</h2><p class="chico" style="margin:0 0 8px">' + hechos + ' de ' + pasos.length + ' mediciones empezadas</p>' +
+      '<label for="recoFecha">Fecha de la visita (tocá para cambiarla)</label><input type="date" id="recoFecha" value="' + fecha() + '" max="' + hoyTexto() + '" style="margin-bottom:8px">' +
       (c.estId && l.tipo ? '' : '<p class="estado">Este celular no tiene la lista de este campo: vas a escribir los nombres a mano. Para tenerla, en la notebook tocá "Preparar el celular" y traé acá el archivo.</p>') +
       (l.tipo ? '' : traer('Traer la lista del campo')) +
       '<div class="pasos"><h3 class="mod">Campo</h3><button type="button" class="paso" data-otras><span>Notas, pasto, lluvia y potreros</span><small></small></button>' + filas + '</div>' +
-      '<label for="recoFecha">Fecha de la visita</label><input type="date" id="recoFecha" value="' + fecha() + '" max="' + hoyTexto() + '">' +
       '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + R.PASOS.map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + (l.tipo ? traer('Actualizar la lista del campo') : '') + '</div>';
     $('reco').querySelectorAll('[data-paso]').forEach(b => b.onclick = () => abrir(R.PASOS.find(p => p.k === b.dataset.paso)));
     $('reco').querySelector('[data-otras]').onclick = () => { paso = null; abrirModulo('otras'); };
-    $('recoFecha').onchange = e => { const f = e.target.value; dia = f && f < hoyTexto() ? f : null; inicio(); };
+    $('recoFecha').onchange = e => { const f = e.target.value; if(f > hoyTexto()) avisar('La visita no puede tener una fecha que todavía no llegó.'); dia = f && f < hoyTexto() ? f : null; localStorage.setItem(DIA, JSON.stringify({ hoy: hoyTexto(), dia })); inicio(); };
     $('reco').querySelectorAll('[data-ver]').forEach(i => i.onchange = () => {
       const t = GG.leer(ELEGIDOS) || {}; t[clave()] = [...$('reco').querySelectorAll('[data-ver]:checked')].map(x => x.dataset.ver).concat('_2');
       localStorage.setItem(ELEGIDOS, JSON.stringify(t));
