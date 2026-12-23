@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2B3E50">
+<meta name="theme-color" content="#1F3A2E">
 <title>Cargar en el campo — GestionGanaderaEM</title>
-<link rel="icon" href="comun/logo-cabeza.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="comun/logo-cabeza.png">
+<link rel="icon" href="comun/logo-cabeza.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="comun/icono-celular.png">
 <link rel="stylesheet" href="comun/base.css">
 <style>
 body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--text,#1F2925);line-height:1.4;background:var(--bg,#F4F3EF);font-size:16px;-webkit-tap-highlight-color:transparent}
@@ -35,15 +35,15 @@ textarea{min-height:84px;resize:vertical}
 .grabando{background:#9B2C2C!important;color:#fff!important}
 svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:10px;margin-top:8px}
 [hidden]{display:none!important}
-/* Entrada: igual que la de la computadora */
+/* Entrada: como la de la computadora, sin el recuadro blanco (pedido del usuario) */
 #vSistema{position:fixed;inset:0;z-index:50;display:flex;padding:18px;overflow:auto;background:#1F3A2E}
 #vSistema .fondo{position:fixed;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease}
 #vSistema .fondo.ver{opacity:1}
-#vSistema .velo{position:fixed;inset:0;background:linear-gradient(rgba(246,247,244,.28),rgba(246,247,244,.48))}
-#vSistema .caja{position:relative;margin:auto auto 24px;width:100%;max-width:520px;text-align:center;background:rgba(255,255,255,.82);border-radius:18px;padding:18px 18px 20px;box-shadow:0 10px 40px rgba(31,41,37,.18)}
+#vSistema .velo{position:fixed;inset:0;background:linear-gradient(rgba(31,58,46,.05) 35%,rgba(31,58,46,.88) 72%)}
+#vSistema .caja{position:relative;margin:auto auto 24px;width:100%;max-width:520px;text-align:center;padding:0;background:none;border:0}
 #vSistema img{width:64px;border-radius:50%}
-#vSistema h1{font-size:21px;margin:4px 0 2px}
-#vSistema p{color:#3F4A45;margin:0 0 14px}
+#vSistema h1{font-size:21px;margin:4px 0 2px;color:#fff}
+#vSistema p{color:rgba(255,255,255,.88);margin:0 0 14px}
 #vSistema .opciones{display:grid;gap:12px}
 #vSistema button{font:inherit;font-size:15px;background:#FFF;border:1px solid #C7D0CA;border-radius:12px;padding:15px;color:#1F2925}
 #vSistema button b{display:block;font-size:19px;color:#1F3A2E}
@@ -76,6 +76,8 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 #mCampos select{width:100%;font:inherit;font-size:15px;padding:12px 4px;border-radius:9px;border:1px solid var(--border-hi,#BBB);background:#fff;color:var(--text,#1F2925);box-sizing:border-box}
 .fila.varias>*{flex:1 1 0}.fila.varias>:first-child{flex-grow:1.5}.fila.varias input{padding-left:8px;padding-right:4px}
 .grupo{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:8px 12px;margin:14px 0}.grupo summary{font-weight:600;color:var(--green,#2E5E4E)}
+.crono{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:12px 14px;margin-bottom:6px}.crono b{font-size:38px;font-variant-numeric:tabular-nums;line-height:1.1}.crono p{margin:4px 0 6px}
+.entro{display:flex;justify-content:space-between;gap:10px;font-size:16px;padding:10px 2px;border-top:1px solid var(--border,#DDD)}.entro span{color:var(--text-muted);white-space:nowrap}
 summary{font-size:15px;padding:6px 0}
 </style>
 
@@ -201,7 +203,7 @@ summary{font-size:15px;padding:6px 0}
       <p class="chico" id="pasarNota"></p>
       <button class="grande" id="btnEnviar" type="button">Enviar el archivo</button>
       <button class="grande claro" id="btnBajar" type="button">Guardar el archivo en el celular</button>
-      <p class="chico">En la notebook: Campo, "Lo cargado con el celular", botón "Traer archivo del celular". Lo que ya pasaste no se repite.</p>
+      <p class="chico">En la notebook: Campo, botón "Abrir uno guardado", y elegí este archivo. Lo que ya pasaste no se repite.</p>
       <button class="grande claro" id="btnLimpiar" type="button">Borrar del celular lo ya pasado</button>
     </div>
     <button class="grande claro" data-ir="vInicio">Volver</button>

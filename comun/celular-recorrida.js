@@ -7,7 +7,8 @@ const GGRecorrida = (function(){
   const PASOS = [
     { k: 'comedero', nombre: 'Comederos', tipo: 'rcomedero', items: 'raciones', uno: 'corral' },
     { k: 'penn', nombre: 'Penn State', tipo: 'rpenn', items: 'raciones', uno: 'ración' },
-    { k: 'mixer', nombre: 'Mixer y kilos entregados', tipo: 'rmixer', items: 'raciones', uno: 'corral' },
+    { k: 'mixer', nombre: 'Mixer: kilos entregados en el día', tipo: 'rmixer', items: 'raciones', uno: 'corral' },
+    { k: 'carga', nombre: 'Mixer: una carga con cronómetro', tipo: 'rcarga', items: 'raciones', uno: 'corral' },
     { k: 'mezcla', nombre: 'Mixer: tiempos y cuchillas', tipo: 'rmezcla' },
     { k: 'silo', nombre: 'Silos: cubicar y muestrear', tipo: 'rsilo', items: 'silos', uno: 'silo' },
     { k: 'lote', nombre: 'Pastura: materia seca y cortes', tipo: 'rlote', items: 'lotes', uno: 'lote' },
@@ -17,6 +18,11 @@ const GGRecorrida = (function(){
     { k: 'leche', nombre: 'Leche del tanque', tipo: 'rleche' }
   ];
   const esTipo = t => PASOS.some(p => p.tipo === t), pasoDe = t => PASOS.find(p => p.tipo === t);
+  // Los tiempos de una carga, de los toques del cronómetro (los mismos que guarda carga-mixer.js), en minutos
+  const tiempos = z => Object.fromEntries([['carga', 'ini', 'cargado'], ['mezcla', 'cargado', 'mezclado'], ['reparto', 'mezclado', 'fin']].filter(([, a, b]) => z && z[a] && z[b]).map(([k, a, b]) => [k, Math.round((z[b] - z[a]) / 6000) / 10]));
+  // Las mismas opciones que Mezcla pareja en la notebook (mezcla.js)
+  const MARCAS = [['sal', 'Sal (%)'], ['mineral', 'Otro mineral (%)'], ['proteina', 'Proteína (%)'], ['fibra', 'Fibra, FDN (%)'], ['medio', 'Penn State, 8 a 19 mm (%)'], ['fondo', 'Penn State, fondo (%)'], ['ms', 'Materia seca (%)']], PAREJA = 'Mezcla pareja: diez muestras de la descarga';
+  const VALE = 'Lo demás del vale', ANALISIS = 'Análisis del vale';
   const TOMAN = [['ordene', 'Vacas en ordeñe'], ['prenadas', 'Preñadas o preparto'], ['secas', 'Secas'], ['guachera', 'Guachera'], ['recria', 'Recría'], ['toros', 'Toros']];
 
   // Cubicar: las mismas medidas que pide Forrajes para cada forma de silo
@@ -53,12 +59,14 @@ const GGRecorrida = (function(){
     switch(tipo){
       case 'rcomedero': return [
         { k: 'nota', n: 'Nota de comedero, antes de servir', t: 'op', op: [['0', '0. Limpio'], ['1', '1. Capa fina, menos de 10%'], ['2', '2. De 25 a 50%'], ['3', '3. Más de 50%'], ['4', '4. Sin tocar']] },
-        n('sobrante', 'Sobrante, a ojo (%)', 0, 50), n('frente', 'Largo del comedero que usan (m)', 0, 2000),
+        n('sobrante', 'Sobrante, a ojo (%)', 0, 50), n('pesaKg', 'Sobrante pesado en un tramo, en vez de a ojo (kg)', 0, 100000), n('pesaM', 'Metros que tenía ese tramo (m)', 0.1, 2000), n('frente', 'Largo del comedero que usan (m)', 0, 2000),
         { k: 'compet', n: 'Competencia al servir', t: 'op', op: [['sin_competencia', 'Comen parejo'], ['moderada', 'Moderada al servir'], ['alta', 'Alta, se amontonan']] },
         { k: 'batea', n: 'Estado del comedero', t: 'op', op: [['limpio', 'Limpio'], ['con_fermentacion', 'Restos fermentados o calientes'], ['barro_agua', 'Agua o barro']] }];
       case 'rmezcla': return [n('tiempo', 'Mezcla con todo cargado (min)', 0, 120), n('ciclo', 'Carga, mezcla y reparto, en total (min)', 0, 600),
         { k: 'cuchillas', n: 'Cuchillas y picado', t: 'op', op: [['ok', 'Normal'], ['desgaste', 'Cuchillas gastadas'], ['sobrepicado', 'Sobrepicado']] }];
-      case 'rpenn': return [n('t19', 'Más de 19 mm', 0, 5000), n('t8', '8 a 19 mm', 0, 5000), n('t4', '4 a 8 mm', 0, 5000), n('pan', 'Fondo', 0, 5000)];
+      case 'rpenn': return [n('t19', 'Más de 19 mm', 0, 5000), n('t8', '8 a 19 mm', 0, 5000), n('t4', '4 a 8 mm', 0, 5000), n('pan', 'Fondo', 0, 5000), n('grano', 'Grano que quedó en las tres cribas (opcional)', 0, 5000)];
+      case 'rcarga': return [{ k: 'crono', n: 'Cronómetro', t: 'crono' }].concat((item.mezcla || []).map(x => n('kg:' + x.key, x.nombre + ', balanza en esta carga (kg)', 0, 100000)),
+        { k: 'mzMarca', g: PAREJA, n: 'Qué se midió', t: 'op', op: MARCAS, corto: true }, { k: 'mzVals', g: PAREJA, n: 'Una muestra cada 10 a 12 metros, de 300 a 400 gramos', t: 'filas', col: [['v', 'Valor']], uno: 'muestra', min: 0, max: 100, de: 10 });
       case 'rmixer': return (item.mezcla || []).map(x => n('kg:' + x.key, x.nombre + ' (kg en el día)', 0, 100000)).concat(kg);
       case 'rsilo': return [n('largo', item._est === 'Bunker / Trinchera' ? 'Largo que queda, sin la rampa (m)' : 'Largo que queda, en el piso (m)', 0, 500)].concat(cubicar(n, item), seco, ms, n('ph', 'pH', 0, 14), n('temp', 'Temperatura del frente (°C)', -5, 90), n('amb', 'Temperatura del ambiente (°C)', -15, 55), n('avance', 'Avance del frente (cm/día)', 0, 500),
         { k: 'pinchazos', g: 'Densidad con el calador', n: 'Pinchazos: peso recién calado', t: 'filas', col: [['lugar', 'Lugar', 'sel', ['Arriba', 'Medio', 'Abajo', 'Costado']], ['prof', 'Hondo, cm'], ['peso', 'Peso, g', 'g'], ['temp', '°C']], uno: 'pinchazo', max: 5000 },
@@ -78,7 +86,9 @@ const GGRecorrida = (function(){
           n('miradas', 'Vacas miradas para la rumia', 1, 5000), n('rumiando', 'De esas, cuántas rumiaban', 0, 5000), vacas('cc', 'Condición corporal (1 a 5), una por vaca', 1, 5)]
           .concat(item.preparto ? [vacas('orina', 'pH de orina, uno por vaca', 4, 9.5)] : []);
       }
-      case 'rleche': return [{ k: 'dia', n: 'Día del vale', t: 'fecha' }, n('litros', 'Litros del tanque', 1, 500000), n('temp', 'Temperatura (°C)', 0, 40)];
+      case 'rleche': return [{ k: 'dia', n: 'Día del vale', t: 'fecha' }, n('litros', 'Litros del tanque', 1, 500000), n('temp', 'Temperatura (°C)', 0, 40),
+        { k: 'inhib', g: VALE, n: 'Inhibidores', t: 'op', op: [['-', 'Negativo'], ['+', 'Positivo']], corto: true }, n('crios', 'Crioscopía, con o sin el signo menos', -1, 1, { g: VALE }), n('aguado', 'Aguado (%)', 0, 100, { g: VALE }),
+        n('grasa', 'Grasa butirosa (%)', 0, 15, { g: ANALISIS }), n('proteina', 'Proteína (%)', 0, 15, { g: ANALISIS }), n('ccs', 'Células somáticas (cel/ml)', 0, 100000000, { g: ANALISIS }), n('mesofilos', 'Mesófilos (UFC/ml)', 0, 1000000000, { g: ANALISIS }), n('urea', 'Urea (mg/dl)', 0, 200, { g: ANALISIS })];
     }
     return [];
   }
@@ -101,7 +111,14 @@ const GGRecorrida = (function(){
       const k = ['t19', 't8', 't4', 'pan'];
       if(k.some(x => v[x] !== undefined) && k.some(x => v[x] === undefined)) return 'Faltan bandejas: cargá las cuatro. Si una quedó vacía, poné 0.';
       if(k.every(x => v[x] === 0)) return 'Las cuatro bandejas están en 0.';
+      if(v.grano !== undefined && k.some(x => v[x] === undefined)) return 'Faltan las cuatro bandejas.';
+      if(v.grano > v.t19 + v.t8 + v.t4) return 'El grano no puede pesar más que lo que quedó en las tres cribas.';
     }
+    if(tipo === 'rcomedero'){
+      if((v.pesaKg === undefined) !== (v.pesaM === undefined)) return 'Para lo pesado hacen falta los dos datos: los kilos y los metros.';
+      if(v.pesaM > v.frente) return 'Pesaste más metros que los del comedero.';
+    }
+    if(tipo === 'rcarga' && (v.mzVals || []).length && !v.mzMarca) return 'Elegí qué se midió en las muestras de mezcla pareja.';
     if((v.muestras || []).some(m => m.s > m.f)) return 'El peso seco no puede ser mayor que el fresco.';
     if((v.muestras || []).some(m => m.s !== undefined && m.f === undefined)) return 'Hay una muestra con peso seco y sin peso fresco.';
     if(tipo === 'rsilo' && midio(v)){
@@ -114,7 +131,7 @@ const GGRecorrida = (function(){
     if((v.cortes || []).some(c => !(c.p > 0) || !(c.m > 0))) return 'A cada corte le hacen falta el peso y la superficie del marco.';
     if(v.rumiando > v.miradas) return 'No pueden rumiar más vacas que las miradas.';
     if((v.rumiando !== undefined) !== (v.miradas !== undefined)) return 'Para la rumia hacen falta los dos números: las vacas miradas y cuántas rumiaban.';
-    if(tipo === 'rleche' && v.litros === undefined && v.temp !== undefined) return 'Faltan los litros.';
+    if(tipo === 'rleche' && v.litros === undefined && Object.keys(v).some(k => k !== 'dia')) return 'Faltan los litros.';
     return '';
   }
   // La cuenta que se ve mientras se carga
@@ -123,6 +140,8 @@ const GGRecorrida = (function(){
       const k = ['t19', 't8', 't4', 'pan'], t = k.reduce((s, x) => s + (v[x] || 0), 0);
       return t > 0 && k.every(x => v[x] !== undefined) ? 'En % del total: ' + k.map(x => coma(v[x] / t * 100, 0)).join(' / ') + '.' : 'En gramos o en %, las cuatro bandejas.';
     }
+    if(tipo === 'rcomedero' && v.pesaKg !== undefined && v.pesaM > 0) return coma(v.pesaKg / v.pesaM, 1) + ' kg por metro' + (v.frente > 0 ? ', ' + coma(v.pesaKg / v.pesaM * v.frente, 0) + ' kg en todo el comedero.' : '. Para llevarlo a todo el comedero hace falta el largo.');
+    if(tipo === 'rcarga'){ const l = vals(v.mzVals), k = Object.keys(v).filter(x => x.startsWith('kg:')); return [k.length && 'Cargado: ' + coma(k.reduce((s, x) => s + v[x], 0), 0) + ' kg.', l.length && 'Mezcla pareja: ' + l.length + ' de 10 muestras, de ' + coma(Math.min(...l)) + ' a ' + coma(Math.max(...l)) + '.'].filter(Boolean).join(' '); }
     if(['rsilo', 'rlote', 'rguardado'].includes(tipo)){
       const m = materiaSeca(v, tipo), t = [];
       if(tipo === 'rsilo'){
@@ -142,16 +161,22 @@ const GGRecorrida = (function(){
     return '';
   }
 
+  const x_ = l => l.length + (l.length === 1 ? ' muestra' : ' muestras') + ', de ' + coma(Math.min(...vals(l))) + ' a ' + coma(Math.max(...vals(l)));
   // Lo cargado, en palabras. Sirve en el celular y en la notebook.
   function texto(tipo, v, item){
     v = v || {};
     const l = campos(tipo, Object.assign({}, item, { _est: v.est, rollo: !!(item && item.rollo) || v.pesos !== undefined || v.capa !== undefined })), conocidas = new Set(l.map(c => c.k));
     if(tipo === 'rmixer') Object.keys(v.nombres || {}).forEach(k => { if(!conocidas.has('kg:' + k) && v['kg:' + k] !== undefined) l.unshift({ k: 'kg:' + k, n: v.nombres[k] + ' (kg en el día)', t: 'num' }); });
+    if(tipo === 'rcarga') Object.keys(v.nombres || {}).forEach(k => { if(!conocidas.has('kg:' + k) && v['kg:' + k] !== undefined) l.splice(1, 0, { k: 'kg:' + k, n: v.nombres[k] + ' (kg)', t: 'num' }); });
     if(tipo === 'ranimal' && v.orina && !conocidas.has('orina')) l.push({ k: 'orina', n: 'pH de orina', t: 'filas', col: [['v']] });
     const unidad = c => (c.k === 'ce' ? { us: ' µS/cm', ms: ' mS/cm', ppm: ' ppm' }[v.unidad || 'us'] : c.k === 'cantidad' && v.en ? ' ' + v.en : (c.n.match(/\((kg|cm\/día|cm|min|m|%|°C)\b|\((%|°C)\)/) || ['', ''])[0].replace('(', ' ').replace(')', ''));
     const cub = tipo === 'rsilo' && volumen(v) > 0, d = tipo === 'rsilo' ? densidad(v) : null;
     return l.filter(c => v[c.k] !== undefined && c.k !== 'unidad' && !(c.k === 'est' && !midio(v)) && !(c.k === 'calador' && !d)).map(c => {
       const x = v[c.k], nom = c.n.replace(/ \(.*\)/, '').split(/[,;]/)[0], elegido = k => (c.op.find(o => o[0] === k) || [])[1] || k;
+      if(c.k === 'crono'){ const t = tiempos(x), N = v.nombres || {};
+        return [x.marcas.length && 'Orden: ' + x.marcas.map(m => N[m[0]] || m[0]).join(', '), t.carga !== undefined && 'carga ' + coma(t.carga, 1) + ' min', t.mezcla !== undefined && 'mezcla ' + coma(t.mezcla, 1) + ' min', t.reparto !== undefined && 'reparto ' + coma(t.reparto, 1) + ' min', !x.fin && 'cronómetro sin terminar'].filter(Boolean).join(' · '); }
+      if(c.k === 'mzMarca') return v.mzVals ? 'Mezcla pareja, ' + elegido(x) + ': ' + x_(v.mzVals) : '';
+      if(c.k === 'mzVals') return '';
       if(c.t === 'op') return nom + ': ' + elegido(x);
       if(c.t === 'multi') return x.length ? nom + ': ' + x.map(elegido).join(', ') : '';
       if(c.t === 'si') return x ? nom : '';
@@ -165,7 +190,7 @@ const GGRecorrida = (function(){
         : nom + ': ' + coma(prom(x.map(y => y.v))) + ' en ' + x.length + (x.length === 1 ? ' vaca' : ' vacas');
       if(c.k === 'miradas') return 'Rumiando: ' + rumia(v) + '% (' + v.rumiando + ' de ' + v.miradas + ')';
       if(c.k === 'rumiando') return '';
-      return nom + ': ' + coma(x) + unidad(c);
+      return nom + ': ' + coma(x, c.k === 'crios' ? 4 : 2) + unidad(c);
     }).concat(cub ? ['Volumen: ' + coma(volumen(v), 0) + ' m³'] : []).filter(Boolean);
   }
 
@@ -179,7 +204,7 @@ const GGRecorrida = (function(){
     const grupos = (r.corrales || []).concat(r.corralesNRC || []).filter(c => (c.nombreCorral || c.nombre) && !/guachera|terner/i.test((c.categoria || '') + ' ' + (c.nombreCorral || c.nombre)));
     const pre = c => c.etapa === 'preparto' || /pre ?-?parto/i.test((c.categoria || '') + ' ' + (c.nombreCorral || c.nombre || ''));
     const corrales = grupos.map(c => ({ id: String(c.id), nombre: c.nombreCorral || c.nombre, preparto: pre(c) || undefined }));
-    const raciones = ((GG.leer(CLAVES.NUTRICION) || {}).categorias || []).filter(c => suyo(c) && (c.ingredientes || []).some(i => i.alimentoKey))
+    const raciones = ((GG.leer(CLAVES.NUTRICION) || {}).categorias || []).filter(c => suyo(c) && c.istate !== 'guachera' && (c.ingredientes || []).some(i => i.alimentoKey))
       .map(c => ({ id: String(c.corralM4Id || c.id), nombre: c.nombre, mezcla: (puente[c.corralM4Id || c.id] || {}).mezcla || [] }));
     const UN = { tn_TC: 'toneladas', kg_TC: 'kg', tn_MS: 'toneladas de materia seca', kg_MS: 'kg de materia seca' };
     const aguas = {};
@@ -198,5 +223,5 @@ const GGRecorrida = (function(){
     if(!x || x.tipo !== 'gg-lista' || !x.campo || !x.campo.id) throw new Error('No es la lista de un campo');
     const t = listas(); t[x.campo.id] = x; localStorage.setItem(LISTAS, JSON.stringify(t));
   }
-  return { PASOS, esTipo, pasoDe, campos, error, cuenta, texto, materiaSeca, midio, silo, volumen, pinchazos, densidad, biomasa, vals, faltaSeco, rumia, prom, armarLista, listas, guardarLista };
+  return { PASOS, tiempos, esTipo, pasoDe, campos, error, cuenta, texto, materiaSeca, midio, silo, volumen, pinchazos, densidad, biomasa, vals, faltaSeco, rumia, prom, armarLista, listas, guardarLista };
 })();

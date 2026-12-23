@@ -36,6 +36,10 @@ const CLAVES = Object.freeze({
   INFORMES: 'agrodecision_informes_v3',
   VISITAS: 'agrodecision_visitas',
   TANQUE: 'agrodecision_tanque',
+  ENTRADAS: 'agrodecision_entradas',
+  RACIONES: 'agrodecision_raciones',
+  BAJAS: 'agrodecision_bajas',
+  PRECIOS: 'agrodecision_precios',
   LLUVIA: 'agrodecision_lluvia',
   ESPECIES: 'agrodecision_especies',
   CRIA_TEMPERATURAS: 'agrodecision_cria_temperaturas',
@@ -45,7 +49,10 @@ const CLAVES = Object.freeze({
   FEEDLOT_RODEO: 'agrodecision_feedlot_rodeo',
   POR_CAMPO: 'agrodecision_por_campo',
   PANEL: 'agrodecision_panel',
-  TOLERANCIAS: 'agrodecision_tolerancias'
+  TOLERANCIAS: 'agrodecision_tolerancias',
+  CADA_CUANTO: 'agrodecision_cada_cuanto',
+  VISITA_CARGAS: 'agrodecision_visita_cargas',
+  AGRICULTURA: 'agrodecision_agricultura'
 });
 
 const GG = {
@@ -66,6 +73,7 @@ const GG = {
     { id: 'admincria', nombre: 'Rdo. económico', archivo: '07-02-administracion-cria.html' },
     { id: 'economia',  nombre: 'Rdo. económico',    archivo: '07-03Economia.html' },
     { id: 'seguimiento', nombre: 'Seguimiento', archivo: '09-Seguimiento.html' },
+    { id: 'agricultura', nombre: 'Agricultura', archivo: '11-Agricultura.html' },
     { id: 'informes',  nombre: 'Informes',  archivo: '08.03-Informes.html' }
   ],
 
@@ -75,6 +83,7 @@ const GG = {
   // Feedlot: lo mismo que tambo, con su propio Rodeo (corrales).
   SOLO_FEEDLOT: ['rodeofeed'],
   NO_FEEDLOT: ['rodeo'],
+  PENDIENTE: 'gg_visita_pendiente', // pantallas que faltan recalcular (las dejó la pantalla Visita, que ya no está)
 
   leer(clave){
     try { return JSON.parse(localStorage.getItem(clave) || 'null'); } catch(_) { return null; }
@@ -84,6 +93,8 @@ const GG = {
   sistema(){ try { return sessionStorage.getItem('gg_sistema') || 'tambo'; } catch(_) { return 'tambo'; } },
   esCria(){ return GG.sistema() === 'cria'; },
   esFeedlot(){ return GG.sistema() === 'feedlot'; },
+  // Logo de cada sistema: Holando en tambo, vaca de carne en feedlot y cría
+  logoDelSistema(){ return GG.esFeedlot() || GG.esCria() ? 'comun/logo-cabeza-carne.png' : 'comun/logo-cabeza-tambo.png'; },
 
   // Mismo forraje repartido en varias bolsas, lotes o tandas de rollos: los días que alcanza se cuentan todos juntos.
   // Los silos de un cultivo van juntos aunque la tabla los separe por % de MS. Los granos y balanceados no se juntan:
@@ -169,6 +180,7 @@ const GG = {
     return c && c.quien && c.fecha ? { quien: c.quien, fecha: c.fecha, vigente: c.firma === GG.firmaRacion(cat, balanceados) } : null;
   },
 
+  rotuloFecha(){ return GG.esCria() ? 'Fecha Visita' : 'Fecha del relevamiento'; },
   fechaVisita(){
     const f = localStorage.getItem(CLAVES.FECHA_VISITA);
     if(f && /^\d{4}-\d{2}-\d{2}$/.test(f)) return f;
@@ -217,7 +229,7 @@ const GG = {
   },
   balance(){ const e = GG.establecimiento(); return GG._balancePorCampo()[e ? e.id : 'default'] || {}; },
   // Lo observado en un corral vale solo para su visita: en otra fecha arranca vacío y lo anterior queda en porFecha.
-  DATOS_DE_VISITA: ['scoreComedero', 'ajusteOfertaPct', 'pctRechazo', 'factorExterno', 'obs', 'scoreBosta', 'pctRumia', 'saludRuminal', 'estadoComedero',
+  DATOS_DE_VISITA: ['scoreComedero', 'ajusteOfertaPct', 'pctRechazo', 'pesaje', 'factorExterno', 'obs', 'scoreBosta', 'pctRumia', 'saludRuminal', 'estadoComedero', 'competencia',
     'psEntSup', 'psEntMed', 'psEntInf', 'psEntFon', 'psPostSup', 'psPostMed', 'psPostInf', 'psPostFon', 'mzMarca', 'mzVals'],
   operativaDeVisita(op){
     const f = GG.fechaVisita();
@@ -336,7 +348,7 @@ const GG = {
     [CLAVES.BALANCE_PUENTE, CLAVES.ECONOMIA_PUENTE, CLAVES.FORRAJE_INFORME, CLAVES.CLIMA_INFORME].forEach(k => { if(suyo(GG.leer(k))) localStorage.removeItem(k); });
     const s = GG.leer(CLAVES.FORRAJE_STOCKS);
     if(s && s.stocks){ s.stocks = s.stocks.filter(x => !suyo(x)); poner(CLAVES.FORRAJE_STOCKS, s); }
-    [CLAVES.VISITAS, CLAVES.TOLERANCIAS, CLAVES.TANQUE, CLAVES.LLUVIA, CLAVES.CRIA_TEMPERATURAS, CLAVES.CRIA_FORRAJES, CLAVES.CRIA_RODEO, CLAVES.CRIA_ADMIN, CLAVES.FEEDLOT_RODEO].forEach(k => { const v = GG.leer(k); if(v && id in v){ delete v[id]; poner(k, v); } });
+    [CLAVES.VISITAS, CLAVES.TOLERANCIAS, CLAVES.CADA_CUANTO, CLAVES.VISITA_CARGAS, CLAVES.AGRICULTURA, CLAVES.TANQUE, CLAVES.ENTRADAS, CLAVES.RACIONES, CLAVES.BAJAS, CLAVES.PRECIOS, CLAVES.LLUVIA, CLAVES.CRIA_TEMPERATURAS, CLAVES.CRIA_FORRAJES, CLAVES.CRIA_RODEO, CLAVES.CRIA_ADMIN, CLAVES.FEEDLOT_RODEO].forEach(k => { const v = GG.leer(k); if(v && id in v){ delete v[id]; poner(k, v); } });
     const pc = GG.leer(CLAVES.POR_CAMPO);
     if(pc && id in pc){ delete pc[id]; poner(CLAVES.POR_CAMPO, pc); }
     const queda = GG.establecimiento();
@@ -348,6 +360,8 @@ const GG = {
   // Tambo: ITH con temperatura y humedad promedio del día, y alerta en 68 (INTA Rafaela 2017, Publicación Miscelánea V-2).
   // Feedlot: la máxima con la humedad mínima, que se dan casi a la misma hora. Cría sigue con la humedad del momento.
   // Los dos con la referencia de ganado de carne: 75 (Livestock Weather Safety Index, LCI 1970).
+  // Forrajes: con qué fecha se midió un dato. medPor lleva una por dato; lo cargado antes tiene una sola, medFecha.
+  fechaMedida(x, k){ return (x.medPor && k in x.medPor ? x.medPor[k] : x.medFecha) || null; },
   esTambo(){ return !GG.esFeedlot() && !GG.esCria(); },
   ithAlerta(){ return GG.esTambo() ? 68 : 75; },
   ithMedio(d, i){
@@ -409,7 +423,7 @@ const GG = {
     const item = m => '<a class="nav-item' + (m.id === actual ? ' active' : '') + '" href="' + encodeURI(m.archivo) + '">' +
       '<span class="nav-icon">' + GGIconos.MENU[m.id] + '</span><span>' + m.nombre + '</span></a>';
     caja.innerHTML =
-      '<a class="sidebar-brand" href="index.html" title="Volver a elegir Tambo, Feedlot o Cría"><img class="brand-logo" src="comun/logo-cabeza.png" alt="">' +
+      '<a class="sidebar-brand" href="index.html" title="Volver a elegir Tambo, Feedlot o Cría"><img class="brand-logo" src="' + GG.logoDelSistema() + '" alt="">' +
       '<div><h1>' + GG.NOMBRE + '</h1><small>' + GG.LEMA + '</small></div></a>' +
       '<nav class="sidebar-nav">' + GG.menuDelSistema().map(item).join('') + '</nav>' +
       '<button type="button" class="nav-item" id="ggPantalla" title="Ocupar toda la pantalla"></button>';
@@ -421,6 +435,16 @@ const GG = {
 };
 
 try { GG._pasarNotas(); } catch(_) {}
+
+// Gráficos nítidos y con letra legible en todas las pantallas: se dibujan con el doble de puntos que la pantalla.
+GG._graficosNitidos = () => {
+  if(typeof Chart === 'undefined') return false;
+  Chart.defaults.devicePixelRatio = Math.max(2, (window.devicePixelRatio || 1) * 1.5);
+  Chart.defaults.font.size = 13;
+  Chart.defaults.color = '#1F2925';
+  return true;
+};
+if(!GG._graficosNitidos()) document.addEventListener('DOMContentLoaded', GG._graficosNitidos);
 
 // En feedlot, los textos marcados con data-feedlot se cambian por su versión de feedlot (ej.: "tambo" por "feedlot").
 document.addEventListener('DOMContentLoaded', () => {
@@ -437,7 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const d = document.createElement('div');
         d.id = 'ggSinLugar'; d.setAttribute('role', 'alert');
         d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;background:#9B4A4A;color:#fff;padding:12px 16px;font-size:14px;text-align:center';
-        d.textContent = 'No se guardó el último cambio: no queda lugar en este navegador. Guardá una copia desde Campo y borrá informes guardados viejos o campos que no uses.';
+        d.textContent = 'No se guardó el último cambio: no queda lugar en este navegador. Tocá Guardar relevamiento en Campo y borrá informes guardados viejos o campos que no uses.';
         document.body.append(d);
       }
       throw e;

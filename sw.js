@@ -5,11 +5,11 @@
 // Los datos cargados no pasan por acá: quedan en el aparato (localStorage e IndexedDB).
 // Solo funciona publicada en internet (https) o en localhost.
 // ============================================================
-const GUARDADO = 'gg-cel-v6';
+const GUARDADO = 'gg-cel-v13';
 const ARCHIVOS = [
   "./", "index.html", "campo-celular.html",
   "comun/base.js", "comun/base.css", "comun/iconos.js", "comun/celular-datos.js", "comun/silos.js", "comun/celular-recorrida.js", "comun/celular-pantalla.js",
-  "comun/logo-cabeza.png", "comun/icono-512.png",
+  "comun/logo-cabeza.png", "comun/logo-cabeza-tambo.png", "comun/logo-cabeza-carne.png", "comun/icono-celular.png",
   "comun/fondos/tambo.jpg", "comun/fondos/feedlot.jpg", "comun/fondos/cria.jpg",
   "libs/chart.umd.min.js", "manifest.webmanifest"
 ];
