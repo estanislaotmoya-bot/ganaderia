@@ -11,7 +11,8 @@ const GGReco = (function(){
   const clave = () => { const c = campoElegido(); return c.estId || 'nombre:' + c.estNombre; };
   // El que ya había elegido qué medir antes de que existiera el cronómetro, también lo ve
   const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return !l ? R.PASOS.map(p => p.k) : l.includes('_2') ? l : l.concat('carga'); };
-  const mismo = r => { const c = campoElegido(); return (r.estId || null) === (c.estId || null) && (c.estId || r.estNombre === c.estNombre) && r.fecha === fecha(); };
+  // Lo cargado cuando el campo solo tenía nombre sigue siendo suyo cuando llega de la notebook
+  const mismo = r => { const c = campoElegido(); return (r.estId ? r.estId === c.estId : r.sistema === c.sistema && nombreIgual(r.estNombre, c.estNombre)) && r.fecha === fecha(); };
   const cargas = async () => (await GGCelular.todos()).filter(r => R.esTipo(r.tipo) && mismo(r));
   const nombreIgual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
   const de = (p, regs, it) => regs.find(r => r.tipo === p.tipo && (!p.items || (it.id ? r.itemId === it.id || (!r.itemId && nombreIgual(r.lugar, it.nombre)) : nombreIgual(r.lugar, it.nombre))));
@@ -21,6 +22,16 @@ const GGReco = (function(){
     const l = (lista()[p.items] || []).slice();
     regs.filter(r => r.tipo === p.tipo && !l.some(it => de(p, [r], it))).forEach(r => l.push({ id: r.itemId || null, nombre: r.lugar }));
     return l;
+  }
+
+  // Archivo de "Preparar el celular": deja el campo elegido
+  async function traerLista(f){
+    let x;
+    try { x = JSON.parse((await f.text()).replace(/^﻿/, '')); R.guardarLista(x); } catch(_){ avisar('Ese archivo no es la lista de un campo. Se arma en la notebook: Campo, "Preparar el celular".'); return false; }
+    localStorage.setItem(ULTIMO, x.campo.id);
+    armarCampos();
+    avisar('Quedó la lista de ' + x.campo.name + '.');
+    return true;
   }
 
   async function inicio(){
@@ -53,12 +64,7 @@ const GGReco = (function(){
     $('recoTraer').onclick = () => $('recoArchivo').click();
     $('recoArchivo').onchange = async e => {
       const f = e.target.files[0]; e.target.value = '';
-      if(!f) return;
-      let x;
-      try { x = JSON.parse((await f.text()).replace(/^﻿/, '')); R.guardarLista(x); } catch(_){ return avisar('Ese archivo no es la lista de un campo. Se arma en la notebook: Campo, "Preparar el celular".'); }
-      localStorage.setItem(ULTIMO, x.campo.id);
-      armarCampos(); inicio();
-      avisar('Quedó la lista de ' + x.campo.name + '.');
+      if(f) traerLista(f);
     };
   }
 
@@ -238,5 +244,5 @@ const GGReco = (function(){
   }
   function volver(){ if(paso && paso.items) abrir(paso); else { paso = null; ir('vInicio'); } }
 
-  return { inicio, guardar, volver, fecha, activa: () => !!paso, salir: () => { paso = null; } };
+  return { inicio, guardar, volver, fecha, traerLista, activa: () => !!paso, salir: () => { paso = null; } };
 })();

@@ -49,6 +49,17 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 #vSistema button b{display:block;font-size:19px;color:#1F3A2E}
 #vSistema button span{font-size:13px;color:#3F4A45}
 #vSistema a{display:inline-block;margin-top:14px;font-size:13px;color:#3F4A45}
+#vSistema h2{font-size:15px;margin:0 0 8px;text-align:left;color:#fff}
+#vSistema h1,#vSistema h2,#vSistema p{text-shadow:0 1px 6px rgba(0,0,0,.55)}
+#campoLista{display:grid;gap:8px;max-height:38vh;overflow:auto;margin:8px 0 16px}
+#vSistema #campoLista button{text-align:left;padding:12px 16px}
+#vSistema #campoLista button b{font-size:17px}
+#vSistema #campoLista button.actual{border-left:4px solid #B08D57}
+#campoCrear{display:flex;gap:8px;margin-bottom:12px}
+#campoCrear input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px;border:1px solid #C7D0CA;border-radius:12px;background:#fff;color:#1F2925;box-sizing:border-box}
+#vSistema #campoCrear button{background:#2F6B4F;border-color:#2F6B4F;color:#fff}
+#vSistema .otros{display:grid;gap:8px}
+#vSistema .otros button{padding:12px}
 /* Barra de arriba con el color del sistema */
 .barra{background:var(--bg-sidebar,#1F3A2E);color:#fff;margin:-12px -14px 12px;padding:12px 14px 14px}
 .barra .fila1{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -90,7 +101,7 @@ summary{font-size:15px;padding:6px 0}
   <div class="fondo" data-fondo="feedlot" style="background-image:url(comun/fondos/feedlot.jpg);background-position:center 45%"></div>
   <div class="fondo" data-fondo="cria" style="background-image:url(comun/fondos/cria.jpg);background-position:center 10%"></div>
   <div class="velo"></div>
-  <div class="caja">
+  <div class="caja" id="entradaSistema">
     <img src="comun/logo-cabeza.png" alt="">
     <h1>Cargar en el campo</h1>
     <p>¿Con qué vas a trabajar?</p>
@@ -99,6 +110,18 @@ summary{font-size:15px;padding:6px 0}
       <button type="button" data-sistema="feedlot"><b>Feedlot</b><span>Abrir</span></button>
       <button type="button" data-sistema="cria"><b>Cría</b><span>Abrir</span></button>
     </div>
+  </div>
+  <!-- Después del sistema, el establecimiento: igual que en la notebook -->
+  <div class="caja" id="entradaCampo" hidden>
+    <h1>Elegir establecimiento</h1>
+    <div id="campoLista"></div>
+    <h2><label for="campoNuevo">Crear un establecimiento nuevo</label></h2>
+    <form id="campoCrear"><input id="campoNuevo" maxlength="80" autocomplete="off" placeholder="Nombre"><button type="submit">Crear</button></form>
+    <div class="otros">
+      <button type="button" id="campoTraer">Traer un campo de la notebook</button>
+      <button type="button" id="campoVolver">Volver</button>
+    </div>
+    <input type="file" id="campoArchivo" hidden>
   </div>
 </div>
 
@@ -111,8 +134,7 @@ summary{font-size:15px;padding:6px 0}
       <button type="button" id="btnSistema">Cambiar sistema</button>
     </div>
     <select id="campo" aria-label="Campo"></select>
-    <input id="campoOtro" placeholder="Nombre del campo" hidden style="margin-top:8px">
-    <div class="chico" id="campoNota" style="margin-top:6px"></div>
+
   </div>
 
   <!-- Inicio: módulos del sistema -->
@@ -230,14 +252,15 @@ function elegirSistema(s){
   document.documentElement.classList.remove('gg-sis-tambo', 'gg-sis-feedlot', 'gg-sis-cria');
   document.documentElement.classList.add('gg-sis-' + s);
   $('barraTitulo').textContent = NOMBRE_SIS[s];
-  $('vSistema').hidden = true;
-  armarCampos(); armarModulos(); ir('vInicio');
+  armarCampos(); armarModulos();
 }
 function mostrarEntrada(){
-  $('vSistema').hidden = false;
+  $('vSistema').hidden = $('entradaSistema').hidden = false; $('entradaCampo').hidden = true;
 }
+const ADENTRO = 'gg_celular_adentro'; // mientras la aplicación está abierta no vuelve a preguntar
+function entrar(){ sessionStorage.setItem(ADENTRO, '1'); $('vSistema').hidden = true; ir('vInicio'); }
 document.querySelectorAll('[data-sistema]').forEach(b => {
-  b.onclick = () => elegirSistema(b.dataset.sistema);
+  b.onclick = () => { elegirSistema(b.dataset.sistema); pedirCampo(); };
   const ver = () => document.querySelectorAll('#vSistema .fondo').forEach(f => f.classList.toggle('ver', f.dataset.fondo === b.dataset.sistema));
   b.onmouseenter = ver; b.onfocus = ver;
 });
@@ -247,29 +270,54 @@ $('btnSistema').onclick = mostrarEntrada;
 const m1 = GG.leer(CLAVES.CAMPO) || {};
 // Los campos de este aparato, más los que vinieron con su lista desde la notebook
 const todosLosCampos = () => { const l = Array.isArray(m1.establishments) ? m1.establishments.slice() : []; Object.values(GGRecorrida.listas()).forEach(x => { if(!l.some(e => e.id === x.campo.id)) l.push(x.campo); }); return l; };
-const ULTIMO = 'gg_celular_campo';
+const ULTIMO = 'gg_celular_campo', CREADOS = 'gg_celular_creados';
 let campos = [];
+const igual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+// Los creados en el celular van solo con el nombre: al pasarlos, en la notebook se elige a qué campo van.
+// Cuando llega de la notebook uno con el mismo nombre, queda ese.
+function crearCampo(name, sis){
+  const l = GG.leer(CREADOS) || [];
+  if(!l.some(x => x.sistema === sis && igual(x.name, name))) localStorage.setItem(CREADOS, JSON.stringify(l.concat({ sistema: sis, name })));
+}
 function armarCampos(){
   campos = todosLosCampos().filter(e => GG.sistemaDelCampo(e) === sistema);
+  campos = campos.concat((GG.leer(CREADOS) || []).filter(x => x.sistema === sistema && !campos.some(e => igual(e.name, x.name))).map(x => ({ id: 'nombre:' + x.name, name: x.name, creado: true })));
   const s = $('campo'), ult = localStorage.getItem(ULTIMO);
-  s.innerHTML = campos.map(e => `<option value="${esc(e.id)}">${esc(e.name || 'Campo')}</option>`).join('') + '<option value="__otro">Otro campo (escribir el nombre)</option>';
+  s.innerHTML = campos.map(e => `<option value="${esc(e.id)}">${esc(e.name || 'Campo')}</option>`).join('') + '<option value="__otro">Otro establecimiento…</option>';
   s.value = campos.some(e => e.id === ult) ? ult : (campos[0] ? campos[0].id : '__otro');
-  cambioCampo();
+  if(campos.length) cambioCampo();
 }
+function pedirCampo(){
+  const ult = localStorage.getItem(ULTIMO);
+  $('campoLista').innerHTML = campos.map((e, i) => `<button type="button" data-n="${i}"${e.id === ult ? ' class="actual"' : ''}><b>${esc(e.name || 'Campo')}</b><span>${e.id === ult ? 'El último abierto' : e.creado ? 'Creado en este celular' : 'De la notebook'}</span></button>`).join('');
+  $('campoLista').hidden = !campos.length;
+  $('campoLista').querySelectorAll('[data-n]').forEach(b => b.onclick = () => entrarAl(campos[b.dataset.n].id));
+  $('campoTraer').hidden = sistema !== 'tambo'; $('campoNuevo').value = '';
+  document.querySelectorAll('#vSistema .fondo').forEach(f => f.classList.toggle('ver', f.dataset.fondo === sistema));
+  $('vSistema').hidden = $('entradaCampo').hidden = false; $('entradaSistema').hidden = true;
+}
+function entrarAl(id){ localStorage.setItem(ULTIMO, id); armarCampos(); entrar(); }
+$('campoCrear').onsubmit = e => {
+  e.preventDefault();
+  const name = $('campoNuevo').value.trim().replace(/\s+/g, ' ');
+  if(!name) return avisar('Poné el nombre del establecimiento.');
+  if(campos.some(x => igual(x.name, name))) return avisar('Ya hay un establecimiento con ese nombre: elegilo de la lista.');
+  crearCampo(name, sistema); entrarAl('nombre:' + name);
+};
+$('campoVolver').onclick = () => mostrarEntrada();
+$('campoTraer').onclick = () => $('campoArchivo').click();
+$('campoArchivo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(f && await GGReco.traerLista(f)) entrar(); };
 function cambioCampo(){
-  const otro = $('campo').value === '__otro';
-  $('campoOtro').hidden = !otro;
-  $('campoNota').textContent = campos.length || sistema === 'tambo' ? '' : 'Este celular todavía no tiene campos de ' + NOMBRE_SIS[sistema].toLowerCase() + ' de la notebook. Escribí el nombre; al pasarlo, en la notebook elegís a qué campo va.';
-  if(!otro) localStorage.setItem(ULTIMO, $('campo').value);
+  if($('campo').value === '__otro'){ armarCampos(); return pedirCampo(); } // queda el que estaba hasta elegir otro
+  localStorage.setItem(ULTIMO, $('campo').value);
   armarLugares();
   if(sistema === 'tambo' && !$('vInicio').hidden) GGReco.inicio();
 }
 function campoElegido(){
   const v = $('campo').value;
   const base = { sistema, modulo };
-  if(v === '__otro') return Object.assign(base, { estId: null, estNombre: $('campoOtro').value.trim() || 'Sin nombre' });
   const e = campos.find(x => x.id === v);
-  return Object.assign(base, { estId: v, estNombre: e ? e.name : '' });
+  return Object.assign(base, e && !e.creado ? { estId: v, estNombre: e.name } : { estId: null, estNombre: e ? e.name : 'Sin nombre' });
 }
 function armarLugares(){
   const { estId } = campoElegido();
@@ -277,7 +325,7 @@ function armarLugares(){
   $('lugares').innerHTML = [...new Set(lotes)].map(n => `<option value="${esc(n)}">`).join('');
 }
 $('campo').onchange = cambioCampo;
-$('campoOtro').onchange = () => { if(sistema === 'tambo' && !$('vInicio').hidden) GGReco.inicio(); };
+
 
 // ---------- Módulos ----------
 const nombreCarga = k => k === 'potrero' ? GGCelular.NOMBRE_POTRERO[sistema] : GGCelular.TIPOS[k].nombre;
@@ -495,8 +543,13 @@ $('btnLimpiar').onclick = async () => {
 </script>
 <script src="comun/celular-pantalla.js"></script>
 <script>
-if(GGCelular.CARGAS[sistema]) elegirSistema(sistema); else mostrarEntrada();
 GGIconos.pintar();
+// Los nombres escritos a mano en cargas anteriores también aparecen en la lista
+GGCelular.todos().then(l => l.forEach(r => { if(!r.estId && r.estNombre && NOMBRE_SIS[r.sistema]) crearCampo(r.estNombre, r.sistema); })).catch(() => {}).then(() => {
+  if(!GGCelular.CARGAS[sistema]) return mostrarEntrada();
+  elegirSistema(sistema);
+  if(sessionStorage.getItem(ADENTRO) && campos.length) entrar(); else mostrarEntrada();
+});
 </script>
 </body>
 </html>
