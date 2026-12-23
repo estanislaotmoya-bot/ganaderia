@@ -3,7 +3,7 @@
   "short_name": "Ganadería",
   "start_url": "campo-celular.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#44775F",
   "theme_color": "#1F3A2E",
   "lang": "es",

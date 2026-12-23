@@ -79,8 +79,16 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 .modulos small{font-weight:400;font-size:12px;color:var(--text-muted)}
 .cargas button{display:block;width:100%;text-align:left;font:inherit;font-size:17px;padding:15px 14px;margin:8px 0;border-radius:11px;border:1px solid var(--border-hi,#BBB);background:#fff;color:var(--text,#1F2925)}
 /* Recorrida del tambo */
-.pasos{margin-top:8px}.mod{font-size:14px;color:var(--green,#2E5E4E);margin:18px 0 6px}
-.paso{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-size:16px;padding:14px 4px;border:0;border-top:1px solid var(--border,#DDD);background:none;color:var(--text,#1F2925)}
+.pasos{margin-top:8px}
+.pasos{display:grid;gap:10px}
+.paso{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;font:inherit;font-size:16px;font-weight:500;min-height:58px;padding:13px 14px;border:1px solid var(--border-hi,#BBB);border-radius:11px;background:#fff;color:var(--text,#1F2925)}
+.paso small{font-weight:400}.paso.listo{border-left:4px solid var(--green,#2E5E4E)}
+/* Pestañas de los módulos, con la línea en la abierta, como en la notebook */
+.pest{display:flex;position:sticky;top:0;z-index:5;margin:-12px -14px 14px;padding:0 6px;background:#fff;border-bottom:1px solid var(--border-hi,#BBB);overflow-x:auto;scrollbar-width:none}
+.pest button{flex:1 0 auto;font:inherit;font-size:14px;padding:14px 5px 11px;border:0;border-bottom:3px solid transparent;background:none;color:var(--text-muted,#5F6B65)}
+.pest button[aria-selected=true]{color:#1F3A2E;font-weight:600;border-bottom-color:var(--green,#2E5E4E)}
+.barra select:disabled,.barra input:disabled{opacity:.75;color:#1F2925}
+.barra .datos{display:flex;gap:8px}.barra .datos>*{flex:1 1 0;min-width:0;height:46px;padding:0 10px;font-size:15px}
 .paso span{flex:1 1 45%}.paso small{flex:0 1 55%;text-align:right;font-size:13px;color:var(--text-muted)}
 .paso.listo small{color:var(--green,#2E5E4E);font-weight:600}
 .opciones{display:grid;gap:7px}.opciones.cortas{grid-template-columns:1fr 1fr}
@@ -136,7 +144,7 @@ summary{font-size:15px;padding:6px 0}
       <button type="button" data-pantalla class="pant"></button>
       <button type="button" id="btnSistema">Cambiar sistema</button>
     </div>
-    <select id="campo" aria-label="Campo"></select>
+    <div class="datos"><select id="campo" aria-label="Campo"></select><input type="date" id="recoFecha" aria-label="Fecha de la visita" hidden></div>
 
   </div>
 
@@ -335,7 +343,7 @@ $('campo').onchange = cambioCampo;
 // ---------- Módulos ----------
 const nombreCarga = k => k === 'potrero' ? GGCelular.NOMBRE_POTRERO[sistema] : GGCelular.TIPOS[k].nombre;
 function armarModulos(){
-  $('reco').hidden = sistema !== 'tambo'; $('modulos').hidden = sistema === 'tambo';
+  $('reco').hidden = $('recoFecha').hidden = sistema !== 'tambo'; $('modulos').hidden = sistema === 'tambo';
   if(sistema === 'tambo') return;
   const cargas = GGCelular.CARGAS[sistema];
   $('modulos').innerHTML = Object.keys(cargas).map(id => {
@@ -349,17 +357,20 @@ function abrirModulo(id){
   const m = GG.MODULOS.find(x => x.id === id);
   $('moduloTitulo').textContent = m ? m.nombre : 'Otras cargas';
   $('cargas').innerHTML = GGCelular.CARGAS[sistema][id].map(k => `<button type="button" data-carga="${k}">${esc(nombreCarga(k))}</button>`).join('');
-  $('cargas').querySelectorAll('[data-carga]').forEach(b => b.onclick = () => {
-    if(b.dataset.carga === 'potrero'){ $('potreroTitulo').textContent = nombreCarga('potrero'); ir('vPotrero'); }
-    else { ir('vMuestra'); elegirTipo(b.dataset.carga); }
-  });
+  $('cargas').querySelectorAll('[data-carga]').forEach(b => b.onclick = () => abrirCarga(b.dataset.carga));
   ir('vModulo');
+}
+function abrirCarga(k){
+  if(k === 'potrero'){ $('potreroTitulo').textContent = nombreCarga('potrero'); ir('vPotrero'); }
+  else { ir('vMuestra'); elegirTipo(k); }
 }
 
 // ---------- Pantallas ----------
 function ir(id){
   if(id === 'vModulo' && GGReco.activa()) return GGReco.volver();
+  if(id === 'vModulo' && sistema === 'tambo') id = 'vInicio'; // en tambo las cargas sueltas están en la pestaña Campo
   ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'].forEach(v => $(v).hidden = v !== id);
+  $('campo').disabled = $('recoFecha').disabled = id !== 'vInicio'; // con una medición abierta no se cambia de campo ni de fecha
   if(id === 'vMuestra') empezarMuestra();
   if(id === 'vLista') dibujarLista();
   if(id === 'vPasar') prepararPasar();
@@ -402,7 +413,28 @@ const Atras = (function(){
   // El cronómetro se guarda solo a cada toque: no cuenta como algo sin guardar
   const tocado = e => { if(!e.target.closest('.crono') && (e.type !== 'click' || e.target.closest('[data-o],#btnAudio'))) sucio = true; };
   ['input', 'change', 'click'].forEach(t => $('formMuestra').addEventListener(t, tocado));
-  return { marcar };
+  return { marcar, hay: () => camino.length > 1 };
+})();
+
+// ---------- Pantalla completa ----------
+// Instalada, la aplicación ya abre a pantalla completa (manifest) y atrás solo cambia de pantalla.
+// Abierta en el navegador, Android usa el botón de atrás para salir de pantalla completa: se toma como
+// un "atrás" de la aplicación y se vuelve a pantalla completa con el próximo toque.
+(function(){
+  if(matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement){ document.querySelectorAll('[data-pantalla]').forEach(b => { b.hidden = true; }); return; }
+  if(!matchMedia('(pointer: coarse)').matches) return;
+  let quiere = false, otro = 0; // otro: último momento en que pudo salir por otra causa (botón, cartel, cámara, archivos)
+  const anotar = () => { otro = Date.now(); };
+  ['alert', 'confirm'].forEach(k => { const f = window[k].bind(window); window[k] = m => { anotar(); const r = f(m); anotar(); return r; }; });
+  addEventListener('blur', anotar); addEventListener('focus', anotar); document.addEventListener('visibilitychange', anotar);
+  document.addEventListener('click', e => {
+    if(e.target.closest('[data-pantalla]')){ anotar(); quiere = !document.fullscreenElement; return; }
+    if(quiere && !document.fullscreenElement && !e.target.closest('input,label,select')) document.documentElement.requestFullscreen().catch(() => {});
+  }, true);
+  document.addEventListener('fullscreenchange', () => {
+    if(document.fullscreenElement || !quiere) return;
+    setTimeout(() => { if(quiere && Date.now() - otro > 1200 && !document.hidden && document.hasFocus() && Atras.hay()) history.back(); }, 250);
+  });
 })();
 async function contar(){
   const l = await GGCelular.todos(), nuevos = l.filter(r => !r.exportado).length;
