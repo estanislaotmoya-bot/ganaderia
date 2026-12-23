@@ -5,7 +5,7 @@
 // Los datos cargados no pasan por acá: quedan en el aparato (localStorage e IndexedDB).
 // Solo funciona publicada en internet (https) o en localhost.
 // ============================================================
-const GUARDADO = 'gg-cel-v15';
+const GUARDADO = 'gg-cel-v16';
 const ARCHIVOS = [
   "./", "index.html", "campo-celular.html",
   "comun/base.js", "comun/base.css", "comun/iconos.js", "comun/celular-datos.js", "comun/silos.js", "comun/celular-recorrida.js", "comun/celular-pantalla.js",

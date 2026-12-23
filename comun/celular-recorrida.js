@@ -4,18 +4,19 @@
 // La lista del campo lleva solo nombres: se arma en Campo, "Preparar el celular".
 // ============================================================
 const GGRecorrida = (function(){
+  // En el orden de los módulos y las pestañas de la notebook
   const PASOS = [
-    { k: 'comedero', nombre: 'Comederos', tipo: 'rcomedero', items: 'raciones', uno: 'corral' },
-    { k: 'penn', nombre: 'Penn State', tipo: 'rpenn', items: 'raciones', uno: 'ración' },
-    { k: 'mixer', nombre: 'Mixer: kilos entregados en el día', tipo: 'rmixer', items: 'raciones', uno: 'corral' },
-    { k: 'carga', nombre: 'Mixer: una carga con cronómetro', tipo: 'rcarga', items: 'raciones', uno: 'corral' },
-    { k: 'mezcla', nombre: 'Mixer: tiempos y cuchillas', tipo: 'rmezcla' },
-    { k: 'silo', nombre: 'Silos: cubicar y muestrear', tipo: 'rsilo', items: 'silos', uno: 'silo' },
-    { k: 'lote', nombre: 'Pastura: materia seca y cortes', tipo: 'rlote', items: 'lotes', uno: 'lote' },
-    { k: 'guardado', nombre: 'Rollos, granos y balanceados', tipo: 'rguardado', items: 'guardado', uno: 'alimento' },
-    { k: 'agua', nombre: 'Agua', tipo: 'ragua', items: 'aguas', uno: 'punto de agua' },
-    { k: 'animal', nombre: 'Bosta, rumia y condición', tipo: 'ranimal', items: 'corrales', uno: 'corral' },
-    { k: 'leche', nombre: 'Leche del tanque', tipo: 'rleche' }
+    { k: 'lote', m: 'Forrajes', nombre: 'Pastura: materia seca y cortes', tipo: 'rlote', items: 'lotes', uno: 'lote' },
+    { k: 'silo', m: 'Forrajes', nombre: 'Silos: cubicar y muestrear', tipo: 'rsilo', items: 'silos', uno: 'silo' },
+    { k: 'guardado', m: 'Forrajes', nombre: 'Rollos, granos y balanceados', tipo: 'rguardado', items: 'guardado', uno: 'alimento' },
+    { k: 'agua', m: 'Forrajes', nombre: 'Agua', tipo: 'ragua', items: 'aguas', uno: 'punto de agua' },
+    { k: 'animal', m: 'Rodeo', nombre: 'Bosta, rumia y condición', tipo: 'ranimal', items: 'corrales', uno: 'corral' },
+    { k: 'leche', m: 'Rodeo', nombre: 'Leche del tanque', tipo: 'rleche' },
+    { k: 'penn', m: 'Nutrición', nombre: 'Penn State', tipo: 'rpenn', items: 'raciones', uno: 'ración' },
+    { k: 'mixer', m: 'Balance', nombre: 'Mixer: kilos entregados en el día', tipo: 'rmixer', items: 'raciones', uno: 'corral' },
+    { k: 'carga', m: 'Balance', nombre: 'Mixer: una carga con cronómetro', tipo: 'rcarga', items: 'raciones', uno: 'corral' },
+    { k: 'mezcla', m: 'Balance', nombre: 'Mixer: tiempos y cuchillas', tipo: 'rmezcla' },
+    { k: 'comedero', m: 'Balance', nombre: 'Comederos', tipo: 'rcomedero', items: 'raciones', uno: 'corral' }
   ];
   const esTipo = t => PASOS.some(p => p.tipo === t), pasoDe = t => PASOS.find(p => p.tipo === t);
   // Los tiempos de una carga, de los toques del cronómetro (los mismos que guarda carga-mixer.js), en minutos

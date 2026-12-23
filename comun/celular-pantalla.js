@@ -39,18 +39,19 @@ const GGReco = (function(){
     if(turno !== dibujo) return;
     const pasos = R.PASOS.filter(p => ver.includes(p.k));
     const traer = t => '<button type="button" class="grande claro" id="recoTraer">' + t + '</button><input type="file" id="recoArchivo" hidden>';
-    let hechos = 0;
+    let hechos = 0, mod = '';
     const filas = pasos.map(p => {
+      const titulo = p.m !== mod ? '<h3 class="mod">' + p.m + '</h3>' : ''; mod = p.m;
       const its = items(p, regs), n = its.filter(it => de(p, regs, it)).length, todo = n > 0 && n === its.length && (!p.items || (l[p.items] || []).length);
       const seco = regs.some(r => r.tipo === p.tipo && R.faltaSeco(r.valores || {}));
       if(n) hechos++;
       const t = seco ? 'Falta el peso seco' : !n ? 'Sin cargar' : todo ? 'Listo' : (l[p.items] || []).length ? n + ' de ' + its.length : n + (n === 1 ? ' cargado' : ' cargados');
-      return '<button type="button" class="paso' + (todo && !seco ? ' listo' : '') + '" data-paso="' + p.k + '"><span>' + p.nombre + '</span><small>' + t + '</small></button>';
+      return titulo + '<button type="button" class="paso' + (todo && !seco ? ' listo' : '') + '" data-paso="' + p.k + '"><span>' + p.nombre + '</span><small>' + t + '</small></button>';
     }).join('');
     $('reco').innerHTML = '<div class="caja"><h2>Visita del ' + diaAr(fecha()) + '</h2><p class="chico" style="margin:0 0 8px">' + hechos + ' de ' + pasos.length + ' mediciones empezadas</p>' +
       (c.estId && l.tipo ? '' : '<p class="estado">Este celular no tiene la lista de este campo: vas a escribir los nombres a mano. Para tenerla, en la notebook tocá "Preparar el celular" y traé acá el archivo.</p>') +
       (l.tipo ? '' : traer('Traer la lista del campo')) +
-      '<div class="pasos">' + filas + '<button type="button" class="paso" data-otras><span>Notas, pasto, lluvia y potreros</span><small></small></button></div>' +
+      '<div class="pasos"><h3 class="mod">Campo</h3><button type="button" class="paso" data-otras><span>Notas, pasto, lluvia y potreros</span><small></small></button>' + filas + '</div>' +
       '<label for="recoFecha">Fecha de la visita</label><input type="date" id="recoFecha" value="' + fecha() + '" max="' + hoyTexto() + '">' +
       '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + R.PASOS.map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + (l.tipo ? traer('Actualizar la lista del campo') : '') + '</div>';
     $('reco').querySelectorAll('[data-paso]').forEach(b => b.onclick = () => abrir(R.PASOS.find(p => p.k === b.dataset.paso)));
