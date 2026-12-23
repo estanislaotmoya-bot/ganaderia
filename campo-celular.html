@@ -35,6 +35,8 @@ textarea{min-height:84px;resize:vertical}
 .reg div{flex:1;font-size:14px}
 .reg button{font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-hi,#BBB);background:#fff}
 .estado{font-size:14px;padding:9px 11px;border-radius:9px;background:var(--bg-alt,#EEE);margin-top:8px}
+.fotos span{display:grid;gap:4px}.fotos [data-quita],#audioNota [data-quita]{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--border,#DDD);border-radius:8px;background:#fff;color:var(--text,#1F2925)}
+#audioNota:not(:empty){display:flex;gap:8px;align-items:center;margin-top:8px}#audioNota audio{flex:1;min-width:0;height:44px}
 .grabando{background:#9B2C2C!important;color:#fff!important}
 svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:10px;margin-top:8px}
 [hidden]{display:none!important}
@@ -190,10 +192,15 @@ summary{font-size:15px;padding:6px 0}
         <button class="grande claro" id="btnDictar" type="button">Dictar</button>
         <button class="grande claro" id="btnAudio" type="button">Grabar audio</button>
       </div>
-      <div class="chico" id="audioNota"></div>
-      <label class="grande claro" style="text-align:center;color:var(--text,#222);margin-top:4px">Sacar foto
-        <input type="file" accept="image/*" capture="environment" id="mFoto" hidden multiple>
-      </label>
+      <div id="audioNota"></div>
+      <div class="fila">
+        <label class="grande claro" style="text-align:center;color:var(--text,#222)">Sacar foto
+          <input type="file" accept="image/*" capture="environment" id="mFoto" hidden>
+        </label>
+        <label class="grande claro" style="text-align:center;color:var(--text,#222)">Elegir foto
+          <input type="file" accept="image/*" id="mGaleria" hidden multiple>
+        </label>
+      </div>
       <div class="fotos" id="mFotos"></div>
       <div class="estado" id="mGps">Buscando dónde estás…</div>
       <button class="grande" id="btnGuardar" type="button">Guardar muestra</button>
@@ -369,6 +376,7 @@ function abrirCarga(k){
 function ir(id){
   if(id === 'vModulo' && GGReco.activa()) return GGReco.volver();
   if(id === 'vModulo' && sistema === 'tambo') id = 'vInicio'; // en tambo las cargas sueltas están en la pestaña Campo
+  cortarVoz();
   ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'].forEach(v => $(v).hidden = v !== id);
   $('campo').disabled = $('recoFecha').disabled = id !== 'vInicio'; // con una medición abierta no se cambia de campo ni de fecha
   if(id === 'vMuestra') empezarMuestra();
@@ -411,7 +419,7 @@ const Atras = (function(){
     if(p === 'vPaso') GGReco.volver(); else ir(p);
   });
   // El cronómetro se guarda solo a cada toque: no cuenta como algo sin guardar
-  const tocado = e => { if(!e.target.closest('.crono') && (e.type !== 'click' || e.target.closest('[data-o],#btnAudio'))) sucio = true; };
+  const tocado = e => { if(!e.target.closest('.crono') && (e.type !== 'click' || e.target.closest('[data-o],[data-quita],#btnAudio'))) sucio = true; };
   ['input', 'change', 'click'].forEach(t => $('formMuestra').addEventListener(t, tocado));
   return { marcar, hay: () => camino.length > 1 };
 })();
@@ -452,14 +460,35 @@ function dondeEstoy(){
 }
 
 // ---------- Muestra ----------
-let tipo = null, fotos = [], audio = null, lugarGps = null;
+// abierta: número de la muestra que está en pantalla. Lo que llega tarde (ubicación, foto, audio, voz) de otra ya cerrada no se mezcla.
+let tipo = null, fotos = [], audio = null, lugarGps = null, abierta = 0, buscaGps = null, leyendo = Promise.resolve();
 function empezarMuestra(){
+  const n = ++abierta;
   tipo = null; fotos = []; audio = null; lugarGps = null;
   $('mLugarEt').hidden = $('mLugar').hidden = false; $('btnGuardar').textContent = 'Guardar muestra'; $('mCampos').oninput = $('mCampos').onclick = null;
-  $('mTexto').value = ''; $('mLugar').value = ''; $('mFotos').innerHTML = ''; $('audioNota').textContent = '';
+  $('mTexto').value = ''; $('mLugar').value = ''; verAdjuntos();
   $('mGps').textContent = gpsOk ? 'Buscando dónde estás…' : 'Este celular no da la ubicación.';
-  dondeEstoy().then(g => { lugarGps = g; $('mGps').textContent = g ? 'Lugar marcado (precisión ' + g.prec + ' m).' : 'Sin ubicación: se guarda igual, sin el punto en el mapa.'; });
+  buscaGps = dondeEstoy();
+  buscaGps.then(g => { if(n !== abierta || !buscaGps) return; lugarGps = g; $('mGps').textContent = g ? 'Lugar marcado (precisión ' + g.prec + ' m).' : 'Sin ubicación: se guarda igual, sin el punto en el mapa.'; });
 }
+// Al corregir una carga vale el lugar donde se midió, no donde se corrige
+function lugarYaMedido(g){ buscaGps = null; lugarGps = g || null; $('mGps').textContent = g ? 'Lugar marcado cuando se midió.' : 'Se guardó sin ubicación.'; }
+// Si se guardó antes de que el celular encontrara el lugar, se completa cuando llega
+function completarLugar(id){
+  if(lugarGps || !buscaGps) return;
+  buscaGps.then(async g => { const r = g && (await GGCelular.todos()).find(x => x.id === id); if(r && !r.gps){ r.gps = g; await GGCelular.guardar(r); } }).catch(() => {});
+}
+function verAdjuntos(){
+  $('mFotos').innerHTML = fotos.map((f, i) => `<span><img src="${f}" alt="Foto ${i + 1}"><button type="button" data-quita="${i}">Quitar</button></span>`).join('');
+  $('audioNota').innerHTML = audio ? `<audio controls src="${audio}"></audio><button type="button" data-quita="audio">Quitar</button>` : '';
+  if(!grabador) $('btnAudio').textContent = audio ? 'Grabar otro audio' : 'Grabar audio';
+}
+$('mFotos').onclick = $('audioNota').onclick = e => {
+  const b = e.target.closest('[data-quita]'), q = b && b.dataset.quita;
+  if(!b || !confirm(q === 'audio' ? '¿Quitar este audio?' : '¿Quitar esta foto?')) return;
+  if(q === 'audio') audio = null; else fotos.splice(q, 1);
+  verAdjuntos();
+};
 function elegirTipo(k){
   tipo = k;
   const t = GGCelular.TIPOS[k];
@@ -468,58 +497,98 @@ function elegirTipo(k){
   $('mCampos').innerHTML = t.campos.map(([c, n, f]) => `<label for="c_${c}">${esc(n)}</label><input id="c_${c}" ${f === 'num' ? 'inputmode="decimal"' : ''}>`).join('');
   $('mLugar').focus();
 }
-$('mFoto').onchange = async e => {
-  for(const f of e.target.files){
-    try { const d = await GGCelular.achicarFoto(f); fotos.push(d); $('mFotos').insertAdjacentHTML('beforeend', `<img src="${d}" alt="">`); }
-    catch(_){ avisar('No se pudo leer una foto.'); }
-  }
-  e.target.value = '';
+$('mFoto').onchange = $('mGaleria').onchange = e => {
+  const l = [...e.target.files], n = abierta; e.target.value = '';
+  leyendo = leyendo.then(async () => {
+    for(const f of l){
+      try { const d = await GGCelular.achicarFoto(f); if(n === abierta){ fotos.push(d); verAdjuntos(); } }
+      catch(_){ avisar('No se pudo leer una foto.'); }
+    }
+  });
 };
 
 // Dictado: si el celular convierte la voz en texto, se escribe en la observación
 const Reconocer = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SIN_MICROFONO = 'El celular no deja usar el micrófono. Se habilita en los permisos de la aplicación o del navegador.';
+let dictado = null; // { r, fin }: fin se cumple cuando ya llegó el texto
 if(!Reconocer) $('btnDictar').hidden = true;
-$('btnDictar').onclick = () => {
-  const r = new Reconocer(); r.lang = 'es-AR'; r.interimResults = false;
-  const b = $('btnDictar'); b.classList.add('grabando'); b.textContent = 'Escuchando…';
-  r.onresult = ev => { const t = [...ev.results].map(x => x[0].transcript).join(' '); $('mTexto').value = ($('mTexto').value + ' ' + t).trim(); };
-  r.onerror = ev => { if(ev.error === 'network') avisar('Para pasar la voz a texto este celular necesita señal. Usá "Grabar audio" o el micrófono del teclado.'); };
-  r.onend = () => { b.classList.remove('grabando'); b.textContent = 'Dictar'; };
-  r.start();
+$('btnDictar').onclick = async () => {
+  if(dictado) return dictado.r.stop();
+  await pararAudio();
+  const r = new Reconocer(), n = abierta; r.lang = 'es-AR'; r.interimResults = false;
+  const b = $('btnDictar');
+  r.onresult = ev => {
+    if(n !== abierta) return;
+    const t = [...ev.results].map(x => x[0].transcript).join(' '); $('mTexto').value = ($('mTexto').value + ' ' + t).trim();
+    $('mTexto').dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  r.onerror = ev => {
+    if(n !== abierta) return;
+    if(ev.error === 'network') avisar('Para pasar la voz a texto este celular necesita señal. Usá "Grabar audio" o el micrófono del teclado.');
+    else if(ev.error === 'no-speech') avisar('No se escuchó nada. Tocá "Dictar" y hablá cerca del micrófono.');
+    else if(ev.error === 'not-allowed' || ev.error === 'audio-capture') avisar(SIN_MICROFONO);
+    else if(ev.error !== 'aborted') avisar('No se pudo pasar la voz a texto. Usá "Grabar audio" o el micrófono del teclado.');
+  };
+  const fin = new Promise(ok => { r.onend = () => { dictado = null; b.classList.remove('grabando'); b.textContent = 'Dictar'; ok(); }; });
+  dictado = { r, fin };
+  try { r.start(); b.classList.add('grabando'); b.textContent = 'Parar dictado'; } catch(_){ r.onend(); avisar('No se pudo empezar a dictar. Probá de nuevo.'); }
 };
+async function pararDictado(){ if(!dictado) return; const { r, fin } = dictado; r.stop(); await Promise.race([fin, new Promise(ok => setTimeout(ok, 4000))]); }
 // Audio: se guarda tal cual, para escucharlo en la notebook
-let grabador = null, trozos = [];
+let grabador = null, finAudio = null, pidiendo = false;
 if(!window.MediaRecorder || !navigator.mediaDevices) $('btnAudio').hidden = true;
 $('btnAudio').onclick = async () => {
-  const b = $('btnAudio');
-  if(grabador){ grabador.stop(); return; }
+  if(pidiendo) return;
+  if(grabador) return pararAudio();
+  const b = $('btnAudio'), n = abierta;
+  pidiendo = true;
+  let st = null;
   try {
-    const st = await navigator.mediaDevices.getUserMedia({ audio: true });
-    trozos = []; grabador = new MediaRecorder(st);
-    grabador.ondataavailable = e => trozos.push(e.data);
-    grabador.onstop = async () => {
+    await pararDictado();
+    st = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if(n !== abierta || $('vMuestra').hidden) return st.getTracks().forEach(t => t.stop()); // se salió antes de dar el permiso
+    const g = new MediaRecorder(st), trozos = [];
+    g.ondataavailable = e => { if(e.data.size) trozos.push(e.data); };
+    finAudio = new Promise(ok => { g.onstop = async () => {
       st.getTracks().forEach(t => t.stop());
-      audio = await GGCelular.aTexto(new Blob(trozos, { type: grabador.mimeType || 'audio/webm' }));
-      grabador = null; b.classList.remove('grabando'); b.textContent = 'Grabar otro audio';
-      $('audioNota').textContent = 'Audio guardado.';
-    };
-    grabador.start(); b.classList.add('grabando'); b.textContent = 'Parar audio';
-  } catch(_){ avisar('El celular no dejó usar el micrófono.'); }
+      const a = trozos.length ? await GGCelular.aTexto(new Blob(trozos, { type: g.mimeType || 'audio/webm' })) : null;
+      grabador = null; b.classList.remove('grabando');
+      if(n === abierta){ if(a) audio = a; else avisar('No se grabó nada. Probá de nuevo.'); }
+      verAdjuntos(); ok();
+    }; });
+    g.start(); grabador = g; b.classList.add('grabando'); b.textContent = 'Parar audio';
+  } catch(_){ if(st) st.getTracks().forEach(t => t.stop()); avisar(SIN_MICROFONO); }
+  finally { pidiendo = false; }
 };
+async function pararAudio(){ if(!grabador) return; if(grabador.state !== 'inactive') grabador.stop(); await finAudio; }
+// Al salir de la muestra se apagan el micrófono y el dictado
+function cortarVoz(){
+  abierta++;
+  if(dictado) dictado.r.abort();
+  if(grabador && grabador.state !== 'inactive') grabador.stop();
+}
+// Antes de guardar se espera lo que falte: el audio que se estaba grabando, lo dictado y las fotos
+let guardando = false;
 $('btnGuardar').onclick = async () => {
-  if(!tipo) return;
+  if(!tipo || guardando) return;
+  guardando = true;
+  try { await pararAudio(); await pararDictado(); await leyendo; await guardarMuestra(); }
+  finally { guardando = false; }
+};
+async function guardarMuestra(){
   if(GGRecorrida.esTipo(tipo)) return GGReco.guardar();
   const t = GGCelular.TIPOS[tipo], valores = {};
   t.campos.forEach(([c, , f]) => { const v = $('c_' + c).value.trim(); if(v !== '') valores[c] = f === 'num' ? Number(v.replace(',', '.')) : v; });
   for(const [c, n, f] of t.campos) if(f === 'num' && c in valores && !isFinite(valores[c])){ avisar('Revisá "' + n + '": no es un número.'); return; }
   const texto = $('mTexto').value.trim(), lugar = $('mLugar').value.trim();
   if(!Object.keys(valores).length && !texto && !fotos.length && !audio){ avisar('La muestra está vacía: cargá un dato, una observación, una foto o un audio.'); return; }
-  const ahora = new Date();
+  const ahora = new Date(), id = GGCelular.nuevoId();
   try {
-    await GGCelular.guardar(Object.assign(campoElegido(), { id: GGCelular.nuevoId(), tipo, lugar, valores, texto, fotos, audio, gps: lugarGps, fecha: fechaCarga(), hora: ahora.toTimeString().slice(0, 5), creado: ahora.toISOString() }));
+    await GGCelular.guardar(Object.assign(campoElegido(), { id, tipo, lugar, valores, texto, fotos, audio, gps: lugarGps, fecha: fechaCarga(), hora: ahora.toTimeString().slice(0, 5), creado: ahora.toISOString() }));
   } catch(_){ avisar('No se pudo guardar: el celular no tiene lugar. Pasá lo cargado a la notebook y borralo del celular.'); return; }
+  completarLugar(id);
   ir('vModulo');
-};
+}
 
 // En tambo todo lleva la fecha de la visita
 const fechaCarga = () => sistema === 'tambo' ? GGReco.fecha() : hoyTexto();
@@ -618,6 +687,7 @@ $('btnLimpiar').onclick = async () => {
 <script src="comun/celular-pantalla.js"></script>
 <script>
 GGIconos.pintar();
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // que el celular no borre lo cargado si le falta lugar
 // Los nombres escritos a mano en cargas anteriores también aparecen en la lista
 GGCelular.todos().then(l => l.forEach(r => { if(!r.estId && r.estNombre && NOMBRE_SIS[r.sistema]) crearCampo(r.estNombre, r.sistema); })).catch(() => {}).then(() => {
   if(!GGCelular.CARGAS[sistema]) return mostrarEntrada();

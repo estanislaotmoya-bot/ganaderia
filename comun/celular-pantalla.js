@@ -12,8 +12,8 @@ const GGReco = (function(){
   const diaAr = f => f.split('-').reverse().join('/');
   const lista = () => R.listas()[campoElegido().estId] || {};
   const clave = () => { const c = campoElegido(); return c.estId || 'nombre:' + c.estNombre; };
-  // El que ya había elegido qué medir antes de que existiera el cronómetro, también lo ve
-  const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return !l ? R.PASOS.map(p => p.k) : l.includes('_2') ? l : l.concat('carga'); };
+  // El que ya había elegido qué medir antes de que existieran el cronómetro y el control lechero, también los ve
+  const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return !l ? R.PASOS.map(p => p.k) : l.concat(l.includes('_2') ? [] : 'carga', l.includes('_3') ? [] : 'control'); };
   // Lo cargado cuando el campo solo tenía nombre sigue siendo suyo cuando llega de la notebook
   const mismo = r => { const c = campoElegido(); return (r.estId ? r.estId === c.estId : r.sistema === c.sistema && nombreIgual(r.estNombre, c.estNombre)) && r.fecha === fecha(); };
   const cargas = async () => (await GGCelular.todos()).filter(r => R.esTipo(r.tipo) && mismo(r));
@@ -66,7 +66,7 @@ const GGReco = (function(){
     $('reco').querySelectorAll('[data-otra]').forEach(b => b.onclick = () => { paso = null; modulo = 'otras'; abrirCarga(b.dataset.otra); });
     $('recoFecha').onchange = e => { const f = e.target.value; if(f > hoyTexto()) avisar('La visita no puede tener una fecha que todavía no llegó.'); dia = f && f < hoyTexto() ? f : null; localStorage.setItem(DIA, JSON.stringify({ hoy: hoyTexto(), dia })); inicio(); };
     $('reco').querySelectorAll('[data-ver]').forEach(i => i.onchange = () => {
-      const t = GG.leer(ELEGIDOS) || {}; t[clave()] = [...$('reco').querySelectorAll('[data-ver]:checked')].map(x => x.dataset.ver).concat('_2');
+      const t = GG.leer(ELEGIDOS) || {}; t[clave()] = [...$('reco').querySelectorAll('[data-ver]:checked')].map(x => x.dataset.ver).concat('_2', '_3');
       localStorage.setItem(ELEGIDOS, JSON.stringify(t));
       inicio().then(() => { $('reco').querySelector('details').open = true; });
     });
@@ -107,12 +107,12 @@ const GGReco = (function(){
     $('mLugar').value = it.nombre || '';
     crono = v.crono ? JSON.parse(JSON.stringify(v.crono)) : null;
     item._est = v.est || item.est; // la forma del silo cambia qué medidas se piden
+    item._tiene = Object.keys(v); // lo ya cargado se sigue viendo aunque la lista del campo diga otra cosa
     dibujarCampos(v, !!reg);
     $('btnGuardar').textContent = 'Guardar';
     if(reg){
       $('mTexto').value = reg.texto || ''; fotos = (reg.fotos || []).slice(); audio = reg.audio || null;
-      $('mFotos').innerHTML = fotos.map(f => '<img src="' + f + '" alt="">').join('');
-      $('audioNota').textContent = audio ? 'Ya hay un audio guardado. Si grabás otro, lo reemplaza.' : '';
+      verAdjuntos(); lugarYaMedido(reg.gps);
     }
     conectar(); contar();
   }
@@ -240,6 +240,7 @@ const GGReco = (function(){
     const ya = reg || (!item.nombre ? de(paso, await cargas(), { nombre: lugar }) : null);
     if(ya && !reg && !confirm('Ya hay una carga de "' + lugar + '" en esta visita. ¿La reemplazo?')) return;
     try { await persistir(v, lugar, texto, ya); } catch(_){ return avisar('No se pudo guardar: el celular no tiene lugar. Pasá lo cargado a la notebook y borralo del celular.'); }
+    completarLugar(reg.id);
     volver();
   }
   async function persistir(v, lugar, texto, ya = reg){
