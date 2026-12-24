@@ -1,5 +1,5 @@
 // ============================================================
-// Celular, tambo: la pantalla de la recorrida. Usa lo de campo-celular.html ($, esc, ir, campoElegido, fotos, audio…).
+// Celular, tambo y feedlot: la pantalla de la recorrida. Usa lo de campo-celular.html ($, esc, ir, campoElegido, fotos, audio…).
 // Una carga por corral (o silo, ración, punto de agua) y por fecha: al volver a entrar, se corrige la misma.
 // ============================================================
 const GGReco = (function(){
@@ -13,7 +13,7 @@ const GGReco = (function(){
   const lista = () => R.listas()[campoElegido().estId] || {};
   const clave = () => { const c = campoElegido(); return c.estId || 'nombre:' + c.estNombre; };
   // El que ya había elegido qué medir antes de que existieran el cronómetro y el control lechero, también los ve
-  const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return !l ? R.PASOS.map(p => p.k) : l.concat(l.includes('_2') ? [] : 'carga', l.includes('_3') ? [] : 'control'); };
+  const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return !l ? R.pasos().map(p => p.k) : l.concat(l.includes('_2') ? [] : 'carga', l.includes('_3') ? [] : 'control'); };
   // Lo cargado cuando el campo solo tenía nombre sigue siendo suyo cuando llega de la notebook
   const mismo = r => { const c = campoElegido(); return (r.estId ? r.estId === c.estId : r.sistema === c.sistema && nombreIgual(r.estNombre, c.estNombre)) && r.fecha === fecha(); };
   const cargas = async () => (await GGCelular.todos()).filter(r => R.esTipo(r.tipo) && mismo(r));
@@ -32,15 +32,15 @@ const GGReco = (function(){
     let x;
     try { x = JSON.parse((await f.text()).replace(/^﻿/, '')); R.guardarLista(x); } catch(_){ avisar('Ese archivo no es la lista de un campo. Se arma en la notebook: Campo, "Preparar el celular".'); return false; }
     localStorage.setItem(ULTIMO, x.campo.id);
-    armarCampos();
+    elegirSistema(GG.sistemaDelCampo(x.campo)); // la lista dice de qué sistema es: puede no ser el elegido
     avisar('Quedó la lista de ' + x.campo.name + '.');
     return true;
   }
 
   async function inicio(){
     const turno = ++dibujo, regs = await cargas(), ver = elegidos(), l = lista(), c = campoElegido();
-    if(turno !== dibujo) return;
-    const pasos = R.PASOS.filter(p => ver.includes(p.k));
+    if(turno !== dibujo || !conRecorrida()) return; // se cambió de sistema mientras leía
+    const pasos = R.pasos().filter(p => ver.includes(p.k));
     const traer = t => '<button type="button" class="grande claro" id="recoTraer">' + t + '</button><input type="file" id="recoArchivo" hidden>';
     const mods = ['Campo', 'Forrajes', 'Rodeo', 'Nutrición', 'Balance'].filter(m => m === 'Campo' || pasos.some(p => p.m === m));
     if(!mods.includes(pest)) pest = 'Campo';
@@ -59,10 +59,10 @@ const GGReco = (function(){
       '<p class="chico" style="margin:0 0 10px">Visita del ' + diaAr(fecha()) + ' · ' + hechos + ' de ' + pasos.length + ' mediciones empezadas</p>' +
       (c.estId && l.tipo ? '' : '<p class="estado">Este celular no tiene la lista de este campo: vas a escribir los nombres a mano. Para tenerla, en la notebook tocá "Preparar el celular" y traé acá el archivo.</p>') +
       (l.tipo ? '' : traer('Traer la lista del campo')) +
-      '<div class="pasos">' + (enCampo ? GGCelular.CARGAS.tambo.otras.map(k => '<button type="button" class="paso" data-otra="' + k + '"><span>' + nombreCarga(k) + '</span></button>').join('') : filas) + '</div>' +
-      (!enCampo ? '' : '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + R.PASOS.map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + (l.tipo ? traer('Actualizar la lista del campo') : ''));
+      '<div class="pasos">' + (enCampo ? GGCelular.CARGAS[sistema].otras.map(k => '<button type="button" class="paso" data-otra="' + k + '"><span>' + nombreCarga(k) + '</span></button>').join('') : filas) + '</div>' +
+      (!enCampo ? '' : '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + R.pasos().map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + (l.tipo ? traer('Actualizar la lista del campo') : ''));
     $('reco').querySelectorAll('[data-pest]').forEach(b => b.onclick = () => { pest = b.dataset.pest; sessionStorage.setItem(PEST, pest); inicio().then(() => scrollTo(0, 0)); });
-    $('reco').querySelectorAll('[data-paso]').forEach(b => b.onclick = () => abrir(R.PASOS.find(p => p.k === b.dataset.paso)));
+    $('reco').querySelectorAll('[data-paso]').forEach(b => b.onclick = () => abrir(R.pasos().find(p => p.k === b.dataset.paso)));
     $('reco').querySelectorAll('[data-otra]').forEach(b => b.onclick = () => { paso = null; modulo = 'otras'; abrirCarga(b.dataset.otra); });
     $('recoFecha').onchange = e => { const f = e.target.value; if(f > hoyTexto()) avisar('La visita no puede tener una fecha que todavía no llegó.'); dia = f && f < hoyTexto() ? f : null; localStorage.setItem(DIA, JSON.stringify({ hoy: hoyTexto(), dia })); inicio(); };
     $('reco').querySelectorAll('[data-ver]').forEach(i => i.onchange = () => {
@@ -227,7 +227,7 @@ const GGReco = (function(){
   }
   function contar(){ const t = R.cuenta(tipo, leer().v), e = $('recoCuenta'); e.textContent = t; e.hidden = !t; }
   // Lo que viene puesto de antes (unidad, quién la toma) no alcanza para decir que se midió
-  const vacio = v => !Object.keys(v).some(k => !['unidad', 'donde', 'sol', 'toma', 'dia', 'est', 'calador', 'que', 'mzMarca'].includes(k));
+  const vacio = v => !Object.keys(v).some(k => !['unidad', 'donde', 'sol', 'toma', 'dia', 'est', 'calador', 'que', 'mzMarca', 'con'].includes(k));
 
   async function guardar(){
     const { v, mal } = leer(), lugar = $('mLugar').value.trim(), texto = $('mTexto').value.trim();

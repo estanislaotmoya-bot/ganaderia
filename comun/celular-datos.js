@@ -46,7 +46,7 @@ const GGCelular = (function(){
   // Qué se carga en cada módulo de cada sistema ('potrero' = dibujar con GPS)
   const CARGAS = {
     tambo:   { otras: ['nota', 'pasto', 'lluvia', 'potrero'] }, // lo demás va por la recorrida (celular-recorrida.js)
-    feedlot: { inicio: ['potrero', 'lluvia', 'nota'], forraje: ['silo', 'agua', 'nota'], rodeofeed: ['pesada', 'nota'], balance: ['mixer', 'comedero', 'bosta', 'nota'] },
+    feedlot: { otras: ['nota', 'lluvia', 'potrero'] },
     cria:    { inicio: ['potrero', 'pasto', 'lluvia', 'nota'], pasturas: ['aguada', 'nota'], rodeocria: ['cc', 'tacto', 'destete', 'nota'] }
   };
   const NOMBRE_POTRERO = { tambo: 'Dibujar lote o corral con GPS', feedlot: 'Dibujar corral con GPS', cria: 'Dibujar potrero con GPS' };

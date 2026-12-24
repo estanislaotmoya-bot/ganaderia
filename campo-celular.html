@@ -80,7 +80,7 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 .modulos svg{width:34px;height:34px;color:var(--green,#2E5E4E)}
 .modulos small{font-weight:400;font-size:12px;color:var(--text-muted)}
 .cargas button{display:block;width:100%;text-align:left;font:inherit;font-size:17px;padding:15px 14px;margin:8px 0;border-radius:11px;border:1px solid var(--border-hi,#BBB);background:#fff;color:var(--text,#1F2925)}
-/* Recorrida del tambo */
+/* Recorrida de tambo y feedlot */
 .pasos{margin-top:8px}
 .pasos{display:grid;gap:10px}
 .paso{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;font:inherit;font-size:16px;font-weight:500;min-height:58px;padding:13px 14px;border:1px solid var(--border-hi,#BBB);border-radius:11px;background:#fff;color:var(--text,#1F2925)}
@@ -265,6 +265,7 @@ const avisar = m => alert(m);
 const SIS = 'gg_celular_sistema', NOMBRE_SIS = { tambo: 'Tambo', feedlot: 'Feedlot', cria: 'Cría' };
 let sistema = localStorage.getItem(SIS);
 let modulo = null;
+const conRecorrida = () => sistema === 'tambo' || sistema === 'feedlot'; // cría sigue con cargas sueltas
 function elegirSistema(s){
   sistema = s; localStorage.setItem(SIS, s); sessionStorage.setItem('gg_sistema', s);
   document.documentElement.classList.remove('gg-sis-tambo', 'gg-sis-feedlot', 'gg-sis-cria');
@@ -311,7 +312,7 @@ function pedirCampo(){
   $('campoLista').innerHTML = campos.map((e, i) => `<button type="button" data-n="${i}"${e.id === ult ? ' class="actual"' : ''}><b>${esc(e.name || 'Campo')}</b><span>${e.id === ult ? 'El último abierto' : e.creado ? 'Creado en este celular' : 'De la notebook'}</span></button>`).join('');
   $('campoLista').hidden = !campos.length;
   $('campoLista').querySelectorAll('[data-n]').forEach(b => b.onclick = () => entrarAl(campos[b.dataset.n].id));
-  $('campoTraer').hidden = sistema !== 'tambo'; $('campoNuevo').value = '';
+  $('campoTraer').hidden = !conRecorrida(); $('campoNuevo').value = '';
   document.querySelectorAll('#vSistema .fondo').forEach(f => f.classList.toggle('ver', f.dataset.fondo === sistema));
   $('vSistema').hidden = $('entradaCampo').hidden = false; $('entradaSistema').hidden = true;
   Atras.marcar();
@@ -331,7 +332,7 @@ function cambioCampo(){
   if($('campo').value === '__otro'){ armarCampos(); return pedirCampo(); } // queda el que estaba hasta elegir otro
   localStorage.setItem(ULTIMO, $('campo').value);
   armarLugares();
-  if(sistema === 'tambo' && !$('vInicio').hidden) GGReco.inicio();
+  if(conRecorrida() && !$('vInicio').hidden) GGReco.inicio();
 }
 function campoElegido(){
   const v = $('campo').value;
@@ -350,8 +351,8 @@ $('campo').onchange = cambioCampo;
 // ---------- Módulos ----------
 const nombreCarga = k => k === 'potrero' ? GGCelular.NOMBRE_POTRERO[sistema] : GGCelular.TIPOS[k].nombre;
 function armarModulos(){
-  $('reco').hidden = $('recoFecha').hidden = sistema !== 'tambo'; $('modulos').hidden = sistema === 'tambo';
-  if(sistema === 'tambo') return;
+  $('reco').hidden = $('recoFecha').hidden = !conRecorrida(); $('modulos').hidden = conRecorrida();
+  if(conRecorrida()) return;
   const cargas = GGCelular.CARGAS[sistema];
   $('modulos').innerHTML = Object.keys(cargas).map(id => {
     const m = GG.MODULOS.find(x => x.id === id), ic = (window.GGIconos && GGIconos.MENU[id]) || '';
@@ -375,14 +376,14 @@ function abrirCarga(k){
 // ---------- Pantallas ----------
 function ir(id){
   if(id === 'vModulo' && GGReco.activa()) return GGReco.volver();
-  if(id === 'vModulo' && sistema === 'tambo') id = 'vInicio'; // en tambo las cargas sueltas están en la pestaña Campo
+  if(id === 'vModulo' && conRecorrida()) id = 'vInicio'; // en tambo y feedlot las cargas sueltas están en la pestaña Campo
   cortarVoz();
   ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'].forEach(v => $(v).hidden = v !== id);
   $('campo').disabled = $('recoFecha').disabled = id !== 'vInicio'; // con una medición abierta no se cambia de campo ni de fecha
   if(id === 'vMuestra') empezarMuestra();
   if(id === 'vLista') dibujarLista();
   if(id === 'vPasar') prepararPasar();
-  if(id === 'vInicio'){ contar(); GGReco.salir(); if(sistema === 'tambo') GGReco.inicio(); }
+  if(id === 'vInicio'){ contar(); GGReco.salir(); if(conRecorrida()) GGReco.inicio(); }
   scrollTo(0, 0);
   Atras.marcar();
 }
@@ -590,8 +591,8 @@ async function guardarMuestra(){
   ir('vModulo');
 }
 
-// En tambo todo lleva la fecha de la visita
-const fechaCarga = () => sistema === 'tambo' ? GGReco.fecha() : hoyTexto();
+// En tambo y feedlot todo lleva la fecha de la visita
+const fechaCarga = () => conRecorrida() ? GGReco.fecha() : hoyTexto();
 
 // ---------- Potrero con GPS ----------
 let puntos = [], siguiendo = null;
@@ -637,9 +638,9 @@ $('btnPotrero').onclick = async () => {
 };
 
 // ---------- Lista ----------
-const nombreTipo = r => GGRecorrida.esTipo(r.tipo) ? GGRecorrida.pasoDe(r.tipo).nombre : r.tipo === 'potrero' ? 'Potrero (GPS)' : (GGCelular.TIPOS[r.tipo] || {}).nombre || r.tipo;
+const nombreTipo = r => GGRecorrida.esTipo(r.tipo) ? GGRecorrida.pasoDe(r.tipo, r.sistema).nombre : r.tipo === 'potrero' ? 'Potrero (GPS)' : (GGCelular.TIPOS[r.tipo] || {}).nombre || r.tipo;
 function resumen(r){
-  if(GGRecorrida.esTipo(r.tipo)) return GGRecorrida.texto(r.tipo, r.valores).join(' · ');
+  if(GGRecorrida.esTipo(r.tipo)) return GGRecorrida.texto(r.tipo, r.valores, { sis: r.sistema }).join(' · ');
   if(r.tipo === 'potrero') return String(r.ha).replace('.', ',') + ' ha, ' + r.puntos.length + ' puntos';
   const t = GGCelular.TIPOS[r.tipo] || { campos: [] };
   return t.campos.filter(([c]) => c in (r.valores || {})).map(([c, n]) => n.replace(/ \(.*\)/, '') + ': ' + String(r.valores[c]).replace('.', ',')).join(' · ');

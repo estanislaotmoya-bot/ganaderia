@@ -1,7 +1,7 @@
 /* GestionGanaderaEM — menú lateral común a todas las pantallas */
 aside.sidebar.gg-menu{background:#1F3A2E;color:#E0E5E1;display:flex;flex-direction:column;overflow-y:auto}
 .gg-menu a.sidebar-brand{padding:18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.08);text-decoration:none}
-.gg-menu .sidebar-brand .brand-logo{width:58px;height:58px;flex-shrink:0;display:block;border:0;border-radius:50%}
+.gg-menu .sidebar-brand .brand-logo{width:62px;height:62px;flex-shrink:0;display:block;border:0;border-radius:0;object-fit:contain}
 .gg-menu .sidebar-brand h1{margin:0;font-size:14px;font-weight:700;color:#FFF;line-height:1.2}
 .gg-menu .sidebar-brand small{display:block;font-size:11px;color:#94A39A;margin-top:3px;font-weight:500}
 .gg-menu .sidebar-nav{flex:1;padding:14px 12px}
@@ -66,7 +66,7 @@ button .gg-ico,a .gg-ico{color:inherit}
   aside.sidebar.gg-menu{width:76px;overflow:hidden auto;scrollbar-width:none}
   .gg-menu a.sidebar-brand{padding:10px 0;justify-content:center}
   .gg-menu a.sidebar-brand>div{display:none}
-  .gg-menu .sidebar-brand .brand-logo{width:54px;height:54px}
+  .gg-menu .sidebar-brand .brand-logo{width:62px;height:62px}
   .gg-menu .sidebar-nav{padding:8px 5px}
   .gg-menu .nav-item{flex-direction:column;gap:3px;padding:8px 2px;margin-bottom:2px;font-size:11px;line-height:1.15;text-align:center;width:100%}
   .gg-menu .nav-icon{width:auto}
@@ -80,7 +80,6 @@ button .gg-ico,a .gg-ico{color:inherit}
 /* Adentro de app.html la barra está afuera */
 .gg-dentro aside.gg-menu{display:none!important}
 @media screen{.gg-dentro .main{margin-left:0!important}}
-.gg-menu .sidebar-brand .brand-logo{background:#FFF}
 .gg-menu .nav-item.active{box-shadow:inset 3px 0 0 #B08D57}
 
 /* Cada sistema con su color en la barra: tambo verde (arriba), cría azul acero, feedlot gris carbón */

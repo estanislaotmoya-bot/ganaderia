@@ -94,7 +94,7 @@ const GG = {
   esCria(){ return GG.sistema() === 'cria'; },
   esFeedlot(){ return GG.sistema() === 'feedlot'; },
   // Logo de cada sistema: Holando en tambo, vaca de carne en feedlot y cría
-  logoDelSistema(){ return GG.esFeedlot() || GG.esCria() ? 'comun/logo-cabeza-carne.png' : 'comun/logo-cabeza-tambo.png'; },
+  logoDelSistema(){ return GG.esFeedlot() || GG.esCria() ? 'comun/logo-borde-carne.png' : 'comun/logo-borde-tambo.png'; },
 
   // Mismo forraje repartido en varias bolsas, lotes o tandas de rollos: los días que alcanza se cuentan todos juntos.
   // Los silos de un cultivo van juntos aunque la tabla los separe por % de MS. Los granos y balanceados no se juntan:
@@ -363,6 +363,22 @@ const GG = {
   // Forrajes: con qué fecha se midió un dato. medPor lleva una por dato; lo cargado antes tiene una sola, medFecha.
   fechaMedida(x, k){ return (x.medPor && k in x.medPor ? x.medPor[k] : x.medFecha) || null; },
   esTambo(){ return !GG.esFeedlot() && !GG.esCria(); },
+  // Tambo y feedlot: relevamiento inicial, visitas y carga diaria, y todo lo que cuelga de eso. Cría no lo tiene.
+  conVisitas(){ return !GG.esCria(); },
+  // Feedlot: los corrales con animales un día y cuántos, con lo cargado en su Rodeo (ingreso, bajas y salida)
+  feedlotAl(f){
+    const n = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; }, e = GG.establecimiento();
+    return ((((GG.leer(CLAVES.FEEDLOT_RODEO) || {})[e && e.id]) || {}).corrales || []).map(c => {
+      const i = c.ingreso || {}, s = c.salida || {}, esta = !(i.fecha && i.fecha > f) && !(s.fecha && s.fecha <= f && n(s.cabezas) > 0);
+      return { id: String(c.id), nombre: c.nombre || 'Sin nombre', cab: esta ? Math.max(0, n(i.cabezas) - (c.bajas || []).filter(b => b.fecha && b.fecha <= f).reduce((t, b) => t + n(b.cabezas), 0)) : 0 };
+    });
+  },
+  // Una ración de feedlot cuenta solo mientras su tropa está en el corral. Lo que no viene de Rodeo cuenta siempre.
+  tropaPresente(id, f){
+    if(!GG.esFeedlot() || !id) return true;
+    const c = GG.feedlotAl(f || GG.fechaVisita()).find(x => x.id === String(id));
+    return !c || c.cab > 0;
+  },
   ithAlerta(){ return GG.esTambo() ? 68 : 75; },
   ithMedio(d, i){
     const v = k => { const x = d && Array.isArray(d[k]) ? d[k][i] : null; return x === null || x === undefined || isNaN(Number(x)) ? null : Number(x); };

@@ -1,30 +1,38 @@
 // ============================================================
-// Recorrida de la visita de tambo en el celular: qué se mide, en orden, y en qué corral, silo o ración.
+// Recorrida de la visita de tambo y feedlot en el celular: qué se mide, en orden, y en qué corral, silo o ración.
 // GGRecorrida: pasos, casilleros y lista del campo (la usan el celular y la notebook). No toca la pantalla.
 // La lista del campo lleva solo nombres: se arma en Campo, "Preparar el celular".
 // ============================================================
 const GGRecorrida = (function(){
-  // En el orden de los módulos y las pestañas de la notebook
+  // En el orden de los módulos y las pestañas de la notebook. sis: solo en ese sistema.
   const PASOS = [
     { k: 'lote', m: 'Forrajes', nombre: 'Pastura: materia seca y cortes', tipo: 'rlote', items: 'lotes', uno: 'lote' },
     { k: 'silo', m: 'Forrajes', nombre: 'Silos: cubicar y muestrear', tipo: 'rsilo', items: 'silos', uno: 'silo' },
     { k: 'guardado', m: 'Forrajes', nombre: 'Rollos, granos y balanceados', tipo: 'rguardado', items: 'guardado', uno: 'alimento' },
     { k: 'agua', m: 'Forrajes', nombre: 'Agua', tipo: 'ragua', items: 'aguas', uno: 'punto de agua' },
-    { k: 'animal', m: 'Rodeo', nombre: 'Corrales: animales, bosta, rumia y condición', tipo: 'ranimal', items: 'corrales', uno: 'corral' },
-    { k: 'leche', m: 'Rodeo', nombre: 'Leche del tanque', tipo: 'rleche' },
-    { k: 'control', m: 'Rodeo', nombre: 'Control lechero, vaca por vaca', tipo: 'rcontrol' },
+    { k: 'animal', m: 'Rodeo', nombre: 'Corrales: animales, bosta, rumia y condición', tipo: 'ranimal', items: 'corrales', uno: 'corral', sis: 'tambo' },
+    { k: 'pesada', m: 'Rodeo', nombre: 'Pesadas de los corrales', tipo: 'rpesada', items: 'corrales', uno: 'corral', sis: 'feedlot' },
+    { k: 'leche', m: 'Rodeo', nombre: 'Leche del tanque', tipo: 'rleche', sis: 'tambo' },
+    { k: 'control', m: 'Rodeo', nombre: 'Control lechero, vaca por vaca', tipo: 'rcontrol', sis: 'tambo' },
     { k: 'penn', m: 'Nutrición', nombre: 'Penn State', tipo: 'rpenn', items: 'raciones', uno: 'ración' },
     { k: 'mixer', m: 'Balance', nombre: 'Mixer: kilos entregados en el día', tipo: 'rmixer', items: 'raciones', uno: 'corral' },
     { k: 'carga', m: 'Balance', nombre: 'Mixer: una carga con cronómetro', tipo: 'rcarga', items: 'raciones', uno: 'corral' },
     { k: 'mezcla', m: 'Balance', nombre: 'Mixer: tiempos y cuchillas', tipo: 'rmezcla' },
-    { k: 'comedero', m: 'Balance', nombre: 'Comederos', tipo: 'rcomedero', items: 'raciones', uno: 'corral' }
+    { k: 'comedero', m: 'Balance', nombre: 'Comederos', tipo: 'rcomedero', items: 'raciones', uno: 'corral' },
+    // En feedlot la bosta y la rumia están en Balance, en la planilla de comederos
+    { k: 'bosta', m: 'Balance', nombre: 'Bosta y rumia', tipo: 'ranimal', items: 'corrales', uno: 'corral', sis: 'feedlot' }
   ];
-  const esTipo = t => PASOS.some(p => p.tipo === t), pasoDe = t => PASOS.find(p => p.tipo === t);
+  const pasos = sis => PASOS.filter(p => !p.sis || p.sis === (sis || GG.sistema()));
+  const esTipo = t => PASOS.some(p => p.tipo === t), pasoDe = (t, sis) => pasos(sis).find(p => p.tipo === t) || PASOS.find(p => p.tipo === t);
   // Los tiempos de una carga, de los toques del cronómetro (los mismos que guarda carga-mixer.js), en minutos
   const tiempos = z => Object.fromEntries([['carga', 'ini', 'cargado'], ['mezcla', 'cargado', 'mezclado'], ['reparto', 'mezclado', 'fin']].filter(([, a, b]) => z && z[a] && z[b]).map(([k, a, b]) => [k, Math.round((z[b] - z[a]) / 6000) / 10]));
   // Las mismas opciones que Mezcla pareja en la notebook (mezcla.js)
   const MARCAS = [['sal', 'Sal (%)'], ['mineral', 'Otro mineral (%)'], ['proteina', 'Proteína (%)'], ['fibra', 'Fibra, FDN (%)'], ['medio', 'Penn State, 8 a 19 mm (%)'], ['fondo', 'Penn State, fondo (%)'], ['ms', 'Materia seca (%)']], PAREJA = 'Mezcla pareja: diez muestras de la descarga';
   const VALE = 'Lo demás del vale', ANALISIS = 'Análisis del vale';
+  // Las mismas notas que Balance: cada sistema con su escala
+  const NOTAS = { tambo: [['0', '0. Limpio'], ['1', '1. Capa fina, menos de 10%'], ['2', '2. De 25 a 50%'], ['3', '3. Más de 50%'], ['4', '4. Sin tocar']],
+    feedlot: [['0', '0. Lambido, sin sobrante'], ['0.5', '0,5. Migas, menos de 2%'], ['1', '1. Capa fina, de 2 a 5%'], ['2', '2. Sobrante moderado, de 5 a 10%'], ['3', '3. Sobrante alto, de 10 a 20%'], ['4', '4. Intacto, más de 20%']] };
+  const TOMAN_FEEDLOT = [['destete', 'Terneros de destete'], ['engorde', 'Engorde']];
   const TOMAN = [['ordene', 'Vacas en ordeñe'], ['prenadas', 'Preñadas o preparto'], ['secas', 'Secas'], ['guachera', 'Guachera'], ['recria', 'Recría'], ['toros', 'Toros']];
 
   // Cubicar: las mismas medidas que pide Forrajes para cada forma de silo
@@ -51,10 +59,18 @@ const GGRecorrida = (function(){
   // Kilos de materia seca por hectárea: todo lo cortado en el marco, llevado a materia seca
   function biomasa(v){ const l = (v.cortes || []).filter(c => c.p > 0 && c.m > 0), ms = materiaSeca(v, 'rlote'); return l.length && ms !== null ? Math.round(prom(l.map(c => c.p / c.m * 10)) * ms / 100) : null; }
 
+  // Pesada del corral: por tandas en la balanza (cabezas y kilos juntos) o el promedio ya sacado. null si no hay peso.
+  function pesada(v){
+    const l = (v.tandas || []).filter(x => x.cab > 0 && x.kg > 0), cab = l.reduce((s, x) => s + x.cab, 0);
+    if(l.length) return { peso: Math.round(l.reduce((s, x) => s + x.kg, 0) / cab * 10) / 10, cabezas: cab, fuente: 'balanza' };
+    return v.peso > 0 ? { peso: v.peso, cabezas: v.cabezas ?? null, fuente: v.con || 'balanza' } : null;
+  }
+
   // Casilleros de cada paso. t: num, op (elegir una), filas (varias muestras), multi, si, fecha
   // Escrito a mano (sin id) no se sabe qué es: se piden todos los casilleros. Lo ya cargado se ve siempre.
   function campos(tipo, item){
     item = item || {};
+    const feed = (item.sis || GG.sistema()) === 'feedlot';
     const va = (cual, ...ks) => !item.id || !!item[cual] || ks.some(k => (item._tiene || []).includes(k));
     const n = (k, nombre, min, max, mas) => Object.assign({ k, n: nombre, t: 'num', min, max }, mas);
     const kg = [n('total', 'Total entregado en el día, si tenés solo el total (kg)', 0, 200000), n('sobranteKg', 'Lo que sobró, pesado (kg)', 0, 100000)];
@@ -62,7 +78,7 @@ const GGRecorrida = (function(){
     const ms = n('ms', 'Materia seca, si ya la tenés (%)', 1, 99);
     switch(tipo){
       case 'rcomedero': return [
-        { k: 'nota', n: 'Nota de comedero, antes de servir', t: 'op', op: [['0', '0. Limpio'], ['1', '1. Capa fina, menos de 10%'], ['2', '2. De 25 a 50%'], ['3', '3. Más de 50%'], ['4', '4. Sin tocar']] },
+        { k: 'nota', n: 'Nota de comedero, antes de servir', t: 'op', op: feed ? NOTAS.feedlot : NOTAS.tambo },
         n('sobrante', 'Sobrante, a ojo (%)', 0, 50), n('pesaKg', 'Sobrante pesado en un tramo, en vez de a ojo (kg)', 0, 100000), n('pesaM', 'Metros que tenía ese tramo (m)', 0.1, 2000), n('frente', 'Largo del comedero que usan (m)', 0, 2000),
         { k: 'compet', n: 'Competencia al servir', t: 'op', op: [['sin_competencia', 'Comen parejo'], ['moderada', 'Moderada al servir'], ['alta', 'Alta, se amontonan']] },
         { k: 'batea', n: 'Estado del comedero', t: 'op', op: [['limpio', 'Limpio'], ['con_fermentacion', 'Restos fermentados o calientes'], ['barro_agua', 'Agua o barro']] }];
@@ -83,17 +99,21 @@ const GGRecorrida = (function(){
         n('ph', 'pH', 0, 14), n('temp', 'Temperatura (°C)', 0, 60),
         { k: 'donde', n: 'Dónde se midió', t: 'op', op: [['bebedero', 'Bebedero'], ['tanque', 'Tanque'], ['pozo', 'Salida del pozo'], ['represa', 'Represa'], ['rio', 'Río o canal'], ['red', 'Red o canilla']], fijo: item.donde || '', corto: true },
         { k: 'sol', n: 'Sol o sombra', t: 'op', op: [['sol', 'Al sol'], ['sombra', 'A la sombra']], corto: true },
-        { k: 'toma', n: 'Quién la toma', t: 'multi', op: TOMAN, fijo: item.toma || [], corto: true },
+        { k: 'toma', n: 'Quién la toma', t: 'multi', op: feed ? TOMAN_FEEDLOT : TOMAN, fijo: item.toma || [], corto: true },
         { k: 'algas', n: 'Algas o verdín a la vista', t: 'si' }, { k: 'sedimento', n: 'Sedimento o agua turbia', t: 'si' }];
       case 'ranimal': {
         const vacas = (k, nombre, min, max) => ({ k, n: nombre, t: 'filas', col: [['v', 'Valor'], ['car', 'Caravana (opcional)', 'txt']], uno: 'vaca', min, max });
+        const bosta = { k: 'bosta', n: 'Nota de bosta', t: 'op', op: [['1', '1. Muy líquida'], ['2', '2. Blanda, sin forma'], ['3', '3. Torta de 3 a 4 cm'], ['4', '4. Firme'], ['5', '5. Muy dura']] };
+        const rumia = [n('miradas', (feed ? 'Animales mirados' : 'Vacas miradas') + ' para la rumia', 1, 5000), n('rumiando', feed ? 'De esos, cuántos rumiaban' : 'De esas, cuántas rumiaban', 0, 5000)];
+        if(feed) return [bosta].concat(rumia);
         const lote = va('lote', 'cantidad', 'peso') ? [n('cantidad', 'Cantidad de animales', 1, 20000), n('peso', 'Peso promedio, a ojo (kg)', 20, 1200)] : [];
         if(item.guachera) return lote;
-        return lote.concat({ k: 'bosta', n: 'Nota de bosta', t: 'op', op: [['1', '1. Muy líquida'], ['2', '2. Blanda, sin forma'], ['3', '3. Torta de 3 a 4 cm'], ['4', '4. Firme'], ['5', '5. Muy dura']] },
-          n('miradas', 'Vacas miradas para la rumia', 1, 5000), n('rumiando', 'De esas, cuántas rumiaban', 0, 5000), vacas('cc', 'Condición corporal (1 a 5), una por vaca', 1, 5))
+        return lote.concat(bosta, rumia, vacas('cc', 'Condición corporal (1 a 5), una por vaca', 1, 5))
           .concat(va('preparto', 'orina', 'sales', 'salesG') ? [vacas('orina', 'pH de orina en el preparto, uno por vaca', 4, 9.5),
             { k: 'sales', n: 'Sales aniónicas en el preparto', t: 'op', op: [['si', 'Les dan'], ['no', 'No les dan']], corto: true }, n('salesG', 'Sales por vaca (g por día)', 0, 2000)] : []);
       }
+      case 'rpesada': return [{ k: 'tandas', n: 'Por tandas en la balanza: cabezas y kilos de todas juntas', t: 'filas', col: [['cab', 'Cabezas'], ['kg', 'Kilos juntos', 'g']], uno: 'tanda', min: 0, max: 100000 },
+        n('peso', 'O el peso promedio, si ya lo tenés (kg por cabeza)', 20, 1500), n('cabezas', 'Cabezas pesadas', 1, 20000), { k: 'con', n: 'Peso tomado con', t: 'op', op: [['balanza', 'Balanza'], ['estimado', 'A ojo']], fijo: 'balanza', corto: true }];
       case 'rcontrol': return [{ k: 'dia', n: 'Día del control', t: 'fecha' }, { k: 'vacas', n: 'Litros de cada vaca. Si tenés solo el total del día, ponelo en Mañana', t: 'filas', col: [['car', 'Caravana', 'txt'], ['am', 'Mañana'], ['pm', 'Tarde']], uno: 'vaca', max: 80 }];
       case 'rleche': return [{ k: 'dia', n: 'Día del vale', t: 'fecha' }, n('litros', 'Litros del tanque', 1, 500000), n('temp', 'Temperatura (°C)', 0, 40),
         { k: 'inhib', g: VALE, n: 'Inhibidores', t: 'op', op: [['-', 'Negativo'], ['+', 'Positivo']], corto: true }, n('crios', 'Crioscopía, con o sin el signo menos', -1, 1, { g: VALE }), n('aguado', 'Aguado (%)', 0, 100, { g: VALE }),
@@ -124,6 +144,15 @@ const GGRecorrida = (function(){
       if(rep) return 'La caravana ' + rep.car + ' está dos veces.';
       if(litros(l).some(x => !(x > 0))) return 'Hay una vaca con 0 litros: sacala o corregila.';
     }
+    if(tipo === 'rpesada'){
+      const l = v.tandas || [];
+      if(l.some(x => !(x.cab > 0) || !(x.kg > 0))) return 'A cada tanda le hacen falta las cabezas y los kilos.';
+      if(l.some(x => x.cab % 1) || v.cabezas % 1) return 'Las cabezas van sin decimales.';
+      if(l.length && v.peso !== undefined) return 'Cargá las tandas o el peso promedio, no los dos.';
+      if(!l.length && v.cabezas !== undefined && v.peso === undefined) return 'Falta el peso.';
+      const p = pesada(v);
+      if(p && !(p.peso >= 20 && p.peso <= 1500)) return 'Da ' + coma(p.peso, 0) + ' kg por cabeza: revisá las cabezas y los kilos de cada tanda.';
+    }
     if(tipo === 'ranimal' && v.cantidad % 1) return 'La cantidad de animales va sin decimales.';
     if(tipo === 'ranimal' && v.salesG > 0 && v.sales === 'no') return 'Dice que no les dan sales y hay gramos cargados.';
     if(tipo === 'rpenn'){
@@ -148,8 +177,8 @@ const GGRecorrida = (function(){
     }
     if((v.pinchazos || []).some(p => p.peso !== undefined && !(p.prof > 0))) return 'Hay un pinchazo sin la profundidad.';
     if((v.cortes || []).some(c => !(c.p > 0) || !(c.m > 0))) return 'A cada corte le hacen falta el peso y la superficie del marco.';
-    if(v.rumiando > v.miradas) return 'No pueden rumiar más vacas que las miradas.';
-    if((v.rumiando !== undefined) !== (v.miradas !== undefined)) return 'Para la rumia hacen falta los dos números: las vacas miradas y cuántas rumiaban.';
+    if(v.rumiando > v.miradas) return 'No pueden rumiar más animales que los mirados.';
+    if((v.rumiando !== undefined) !== (v.miradas !== undefined)) return 'Para la rumia hacen falta los dos números: los animales mirados y cuántos rumiaban.';
     if(tipo === 'rleche' && v.litros === undefined && Object.keys(v).some(k => k !== 'dia')) return 'Faltan los litros.';
     return '';
   }
@@ -160,6 +189,7 @@ const GGRecorrida = (function(){
       const k = ['t19', 't8', 't4', 'pan'], t = k.reduce((s, x) => s + (v[x] || 0), 0);
       return t > 0 && k.every(x => v[x] !== undefined) ? 'En % del total: ' + k.map(x => coma(v[x] / t * 100, 0)).join(' / ') + '.' : 'En gramos o en %, las cuatro bandejas.';
     }
+    if(tipo === 'rpesada'){ const p = (v.tandas || []).length ? pesada(v) : null; return p ? 'Promedio: ' + coma(p.peso, 1) + ' kg por cabeza, en ' + p.cabezas + (p.cabezas === 1 ? ' cabeza.' : ' cabezas.') : ''; }
     if(tipo === 'rcomedero' && v.pesaKg !== undefined && v.pesaM > 0) return coma(v.pesaKg / v.pesaM, 1) + ' kg por metro' + (v.frente > 0 ? ', ' + coma(v.pesaKg / v.pesaM * v.frente, 0) + ' kg en todo el comedero.' : '. Para llevarlo a todo el comedero hace falta el largo.');
     if(tipo === 'rcarga'){ const l = vals(v.mzVals), k = Object.keys(v).filter(x => x.startsWith('kg:')); return [k.length && 'Cargado: ' + coma(k.reduce((s, x) => s + v[x], 0), 0) + ' kg.', l.length && 'Mezcla pareja: ' + l.length + ' de 10 muestras, de ' + coma(Math.min(...l)) + ' a ' + coma(Math.max(...l)) + '.'].filter(Boolean).join(' '); }
     if(['rsilo', 'rlote', 'rguardado'].includes(tipo)){
@@ -198,6 +228,9 @@ const GGRecorrida = (function(){
       if(c.k === 'mzMarca') return v.mzVals ? 'Mezcla pareja, ' + elegido(x) + ': ' + x_(v.mzVals) : '';
       if(c.k === 'mzVals') return '';
       if(c.k === 'vacas') return cuenta(tipo, v).slice(0, -1);
+      if(c.k === 'tandas') return x.length + (x.length === 1 ? ' tanda. ' : ' tandas. ') + cuenta(tipo, v).slice(0, -1);
+      if(c.k === 'con' && !(v.peso > 0)) return '';
+      if(c.k === 'peso' && tipo === 'rpesada') return 'Peso promedio: ' + coma(x, 1) + ' kg';
       if(c.t === 'op') return nom + ': ' + elegido(x);
       if(c.t === 'multi') return x.length ? nom + ': ' + x.map(elegido).join(', ') : '';
       if(c.t === 'si') return x ? nom : '';
@@ -227,7 +260,10 @@ const GGRecorrida = (function(){
     const gua = c => /guachera|terner/i.test((c.categoria || '') + ' ' + (c.nombreCorral || c.nombre || '')), lote = c => (r.corralesNRC || []).includes(c);
     const pre = c => c.etapa === 'preparto' || /pre ?-?parto/i.test((c.categoria || '') + ' ' + (c.nombreCorral || c.nombre || ''));
     const corrales = grupos.filter(c => lote(c) || !gua(c)).map(c => ({ id: String(c.id), nombre: c.nombreCorral || c.nombre || c.categoria, preparto: pre(c) || undefined, lote: lote(c) || undefined, guachera: gua(c) || undefined }));
-    const raciones = ((GG.leer(CLAVES.NUTRICION) || {}).categorias || []).filter(c => suyo(c) && c.istate !== 'guachera' && (c.ingredientes || []).some(i => i.alimentoKey))
+    // Feedlot: los corrales con animales en la fecha de la visita o hoy. La tropa que ya salió no se mide.
+    const feed = GG.esFeedlot(), dias = [GG.fechaVisita(), GG.hoy()], esta = id => dias.some(f => GG.tropaPresente(id, f));
+    const tropas = feed ? GG.feedlotAl(dias[0]).filter((c, i) => c.cab > 0 || GG.feedlotAl(dias[1])[i].cab > 0).map(c => ({ id: c.id, nombre: c.nombre })) : [];
+    const raciones = ((GG.leer(CLAVES.NUTRICION) || {}).categorias || []).filter(c => suyo(c) && (!feed || esta(c.corralM4Id)) && c.istate !== 'guachera' && (c.ingredientes || []).some(i => i.alimentoKey))
       .map(c => ({ id: String(c.corralM4Id || c.id), nombre: c.nombre, mezcla: (puente[c.corralM4Id || c.id] || {}).mezcla || [] }));
     const UN = { tn_TC: 'toneladas', kg_TC: 'kg', tn_MS: 'toneladas de materia seca', kg_MS: 'kg de materia seca' };
     const aguas = {};
@@ -235,7 +271,7 @@ const GGRecorrida = (function(){
     const m1 = GG.leer(CLAVES.CAMPO) || {}, simple = l => (l || []).map(x => ({ id: String(x.id), nombre: x.nombre }));
     return {
       tipo: 'gg-lista', version: 1, creado: new Date().toISOString(), campo: { id: est.id, name: est.name || est.nombre, system: est.system || est.sistema || '' },
-      corrales, raciones, silos: (b.silos || []).map(s => ({ id: String(s.id), nombre: s.nombre, est: FORMAS.some(f => f[0] === s.tipoEstructura) ? s.tipoEstructura : 'Puente / Torta', cubicado: GGSilos.volumen(s) > 0 || undefined, calador: s.calDiamCm || undefined })), lotes: simple(b.lotes),
+      corrales: feed ? tropas : corrales, raciones, silos: (b.silos || []).map(s => ({ id: String(s.id), nombre: s.nombre, est: FORMAS.some(f => f[0] === s.tipoEstructura) ? s.tipoEstructura : 'Puente / Torta', cubicado: GGSilos.volumen(s) > 0 || undefined, calador: s.calDiamCm || undefined })), lotes: simple(b.lotes),
       guardado: (b.rollos || []).map(x => ({ rollo: true, id: String(x.id), nombre: x.nombre, unidad: (x.formato || 'rollo').toLowerCase() + 's' })).concat((b.granos || []).map(x => ({ id: String(x.id), nombre: x.nombre, unidad: UN[x.unidadCarga] || 'toneladas' }))),
       aguas: Object.values(aguas), potreros: (m1.lots || []).filter(l => l.establishmentId === est.id).map(l => l.name).filter(Boolean)
     };
@@ -246,5 +282,5 @@ const GGRecorrida = (function(){
     if(!x || x.tipo !== 'gg-lista' || !x.campo || !x.campo.id) throw new Error('No es la lista de un campo');
     const t = listas(); t[x.campo.id] = x; localStorage.setItem(LISTAS, JSON.stringify(t));
   }
-  return { PASOS, tiempos, esTipo, pasoDe, campos, error, cuenta, texto, materiaSeca, midio, silo, volumen, pinchazos, densidad, biomasa, vals, caravana, faltaSeco, rumia, prom, armarLista, listas, guardarLista };
+  return { PASOS, pasos, pesada, tiempos, esTipo, pasoDe, campos, error, cuenta, texto, materiaSeca, midio, silo, volumen, pinchazos, densidad, biomasa, vals, caravana, faltaSeco, rumia, prom, armarLista, listas, guardarLista };
 })();
