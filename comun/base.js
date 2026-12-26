@@ -428,7 +428,7 @@ const GG = {
       poner(k, f);
     });
     const n = GG.leer(CLAVES.NUTRICION);
-    if(n){ ['categorias', 'balanceados'].forEach(k => { n[k] = lista(n[k]).filter(x => !suyo(x)); }); poner(CLAVES.NUTRICION, n); }
+    if(n){ ['categorias', 'balanceados', 'anotador'].forEach(k => { n[k] = lista(n[k]).filter(x => !suyo(x)); }); poner(CLAVES.NUTRICION, n); }
     const p = GG.leer(CLAVES.NUTRICION_PUENTE);
     if(p){ Object.keys(p).forEach(k => { if(suyo(p[k])) delete p[k]; }); poner(CLAVES.NUTRICION_PUENTE, p); }
     const h = GG.leer(CLAVES.NUTRICION_INFORME);

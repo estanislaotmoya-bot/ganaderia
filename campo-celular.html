@@ -109,6 +109,7 @@ button:focus-visible{outline:2px solid #FFF;outline-offset:2px}
 .grupo{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:8px 12px;margin:14px 0}.grupo summary{font-weight:600;color:var(--claro)}
 .crono{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:12px 14px;margin-bottom:6px}.crono b{font-size:38px;font-variant-numeric:tabular-nums;line-height:1.1}.crono p{margin:4px 0 6px}
 .entro{display:flex;justify-content:space-between;gap:10px;font-size:16px;padding:10px 2px;border-top:1px solid var(--border,#DDD)}.entro span{color:var(--text-muted);white-space:nowrap}
+.fotoDe .grande{text-align:center;color:var(--text)}.fotoDe .fotos img{width:120px;height:120px}
 .punto b{color:var(--claro)}.dePunto{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end}.dePunto>*{min-width:0}.dePunto .ancho{grid-column:1/-1}
 summary{font-size:15px;padding:6px 0}
 </style>
@@ -134,6 +135,7 @@ summary{font-size:15px;padding:6px 0}
       <button type="button" data-sistema="feedlot"><b>Feedlot</b></button>
       <button type="button" data-sistema="cria"><b>Cría</b></button>
     </div>
+    <div class="otros"><button type="button" id="instalar" hidden>Instalar en el celular</button></div>
   </div>
   <div class="caja" id="entradaCampo" hidden>
     <h1>Elegir establecimiento</h1>
@@ -215,9 +217,11 @@ summary{font-size:15px;padding:6px 0}
       <h2 id="muestraTitulo"></h2>
       <label for="mLugar" id="mLugarEt" style="margin-top:0">Lugar</label>
       <input id="mLugar" list="lugares" autocomplete="off">
+      <select id="mLugarSel" aria-labelledby="mLugarEt" hidden></select>
       <datalist id="lugares"></datalist>
       <div id="deNotebook" class="deNotebook" hidden></div>
       <div id="mCampos"></div>
+      <div id="mFotosDe"></div>
       <label for="mTexto">Observación (escribí o dictá)</label>
       <textarea id="mTexto"></textarea>
       <div class="fila">
@@ -491,6 +495,9 @@ const Atras = (function(){
   let propio = 0, sucio = false; // propio: retrocesos pedidos por la aplicación, que ya dibujó la pantalla
   const SECCIONES = ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vDatos', 'vPasar'];
   const pantalla = () => !$('vSistema').hidden ? Object.keys(ENTRADAS).find(k => !$(ENTRADAS[k][0]).hidden) : SECCIONES.find(v => !$(v).hidden);
+  // Piso: atrás en la primera pantalla no cierra la aplicación. Se pone con el primer toque, porque antes el navegador lo saltea.
+  let piso = false;
+  document.addEventListener('click', () => { if(piso || camino.length !== 1) return; piso = true; history.replaceState({ id: ID, n: -1 }, ''); anotar('pushState'); }, true);
   const anotar = como => history[como]({ id: ID, n: camino.length - 1 }, '');
   function marcar(){
     const p = pantalla(), i = camino.indexOf(p);
@@ -503,6 +510,7 @@ const Atras = (function(){
     const s = e.state || {};
     if(s.id !== ID || s.n >= camino.length) return history.back(); // de antes de recargar, o "adelante"
     const antes = camino[camino.length - 1];
+    if(s.n < 0){ if(antes === 'sistema') return anotar('pushState'); camino.length = 0; piso = false; return pedirFecha(); }
     if(antes === 'vMuestra' && sucio && !confirm('Lo que cargaste acá no está guardado. ¿Salir igual?') ||
       antes === 'vPotrero' && puntos.length && !confirm('¿Descartar el potrero dibujado?')) return anotar('pushState');
     camino.length = s.n + 1;
@@ -538,6 +546,17 @@ const Atras = (function(){
     setTimeout(() => { if(quiere && Date.now() - otro > 1200 && !document.hidden && document.hasFocus() && Atras.hay()) history.back(); }, 250);
   });
 })();
+// Solo instalada, el botón de atrás no saca de pantalla completa: en el navegador lo hace Android y no se puede evitar.
+(function(){
+  if(matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches && !document.fullscreenElement || !matchMedia('(pointer: coarse)').matches) return;
+  let pedido = null; const b = $('instalar'); b.hidden = false;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; });
+  addEventListener('appinstalled', () => { b.hidden = true; });
+  b.onclick = async () => {
+    if(!pedido) return avisar('En el menú del navegador tocá "Instalar aplicación" o "Agregar a la pantalla principal". Después abrila desde ese ícono: el botón de atrás ya no saca de la pantalla completa.');
+    const p = pedido; pedido = null; p.prompt();
+  };
+})();
 async function contar(){
   const l = (await GGCelular.todos()).filter(deAca), nuevos = l.filter(r => !r.exportado).length;
   $('btnLista').textContent = 'Lo cargado (' + l.length + (nuevos ? ', ' + nuevos + ' sin pasar' : '') + ')';
@@ -555,10 +574,10 @@ function dondeEstoy(edad = 30000){ // edad: hasta cuándo sirve la última ubica
 
 // ---------- Muestra ----------
 // abierta: número de la muestra que está en pantalla. Lo que llega tarde (ubicación, foto, audio, voz) de otra ya cerrada no se mezcla.
-let tipo = null, fotos = [], audio = null, lugarGps = null, abierta = 0, buscaGps = null, leyendo = Promise.resolve();
+let tipo = null, fotos = [], fotosQue = [], audio = null, lugarGps = null, abierta = 0, buscaGps = null, leyendo = Promise.resolve();
 function empezarMuestra(){
   const n = ++abierta;
-  tipo = null; fotos = []; audio = null; lugarGps = null;
+  tipo = null; fotos = []; fotosQue = []; audio = null; lugarGps = null; $('mFotosDe').innerHTML = ''; $('mLugarSel').hidden = true;
   $('mLugarEt').hidden = $('mLugar').hidden = false; $('btnGuardar').textContent = 'Guardar muestra'; $('btnBorrar').hidden = true; $('mCampos').oninput = $('mCampos').onchange = $('mCampos').onclick = null;
   $('mTexto').value = ''; $('mLugar').value = ''; verAdjuntos();
   $('mGps').textContent = gpsOk ? 'Buscando dónde estás…' : 'Este celular no da la ubicación.';
@@ -573,14 +592,17 @@ function completarLugar(id){
   buscaGps.then(async g => { const r = g && (await GGCelular.todos()).find(x => x.id === id); if(r && !r.gps){ r.gps = g; await GGCelular.guardar(r); } }).catch(() => {});
 }
 function verAdjuntos(){
-  $('mFotos').innerHTML = fotos.map((f, i) => `<span><img src="${f}" alt="Foto ${i + 1}"><button type="button" data-quita="${i}">Quitar</button></span>`).join('');
+  // Las fotos con nombre (fotosQue) se ven en su lugar; las demás, abajo
+  const ver = q => fotos.map((f, i) => (fotosQue[i] || '') === q ? `<span><img src="${f}" alt="Foto ${i + 1}"><button type="button" data-quita="${i}">Quitar</button></span>` : '').join('');
+  $('mFotos').innerHTML = ver('');
+  document.querySelectorAll('[data-fotosde]').forEach(d => { d.innerHTML = ver(d.dataset.fotosde); });
   $('audioNota').innerHTML = audio ? `<audio controls src="${audio}"></audio><button type="button" data-quita="audio">Quitar</button>` : '';
   if(!grabador) $('btnAudio').textContent = audio ? 'Grabar otro audio' : 'Grabar audio';
 }
-$('mFotos').onclick = $('audioNota').onclick = e => {
+$('mFotos').onclick = $('mFotosDe').onclick = $('audioNota').onclick = e => {
   const b = e.target.closest('[data-quita]'), q = b && b.dataset.quita;
   if(!b || !confirm(q === 'audio' ? '¿Quitar este audio?' : '¿Quitar esta foto?')) return;
-  if(q === 'audio') audio = null; else fotos.splice(q, 1);
+  if(q === 'audio') audio = null; else { fotos.splice(q, 1); fotosQue.splice(q, 1); }
   verAdjuntos();
 };
 function elegirTipo(k){
@@ -591,11 +613,11 @@ function elegirTipo(k){
   $('mCampos').innerHTML = t.campos.map(([c, n, f]) => `<label for="c_${c}">${esc(n)}</label><input id="c_${c}" ${f === 'num' ? 'inputmode="decimal"' : ''}>`).join('');
   $('mLugar').focus();
 }
-$('mFoto').onchange = $('mGaleria').onchange = e => {
-  const l = [...e.target.files], n = abierta; e.target.value = '';
+$('mFoto').onchange = $('mGaleria').onchange = $('mFotosDe').onchange = e => {
+  const l = [...e.target.files], n = abierta, que = e.target.dataset.foto || ''; e.target.value = '';
   leyendo = leyendo.then(async () => {
     for(const f of l){
-      try { const d = await GGCelular.achicarFoto(f); if(n === abierta){ fotos.push(d); verAdjuntos(); } }
+      try { const d = await GGCelular.achicarFoto(f); if(n === abierta){ fotosQue[fotos.length] = que; fotos.push(d); verAdjuntos(); } }
       catch(_){ avisar('No se pudo leer una foto.'); }
     }
   });

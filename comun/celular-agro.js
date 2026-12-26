@@ -70,28 +70,30 @@ const GGAgroCel = (function(){
     if(v.carro){ const c = (item.carros || []).find(x => x.id === v.carro); if(c) v.carroDat = Object.assign({}, c); }
     return v;
   }
+  // Solo lo que no puede ser. Lo que falta no frena: ver limpio.
   function error(tipo, v, item){
-    if(tipo === 'rinicial'){
-      if(!siembraDe(v)) return '';
-      if(!v.cultivo) return 'Falta el cultivo.';
-      if(!v.fecha) return 'Falta la fecha de siembra. Si no la sabés justa, poné una y marcá que es aproximada.';
-      if(v.forma) try { densidad(v); } catch(e){ if(typeof e !== 'string') throw e; return e; }
-      else if(hay(v.densidad) && !v.unidad) return 'Falta en qué está medida la densidad.';
-      return '';
-    }
-    if(tipo === 'rrecorrida'){
-      for(const [i, p] of (v.puntos || []).entries()){ const e = X.error(p, v.hileras); if(e) return 'Punto ' + (i + 1) + ': ' + e + '.'; }
-      return '';
-    }
-    if(['Silo', 'Rollo'].includes(v.destino) && !cultivo(v, item)) return 'Falta el cultivo: sin eso no se sabe a qué silo o rollos va.';
+    if(tipo === 'rrecorrida') for(const [i, p] of (v.puntos || []).entries()){ const e = X.error(p, v.hileras); if(e) return 'Punto ' + (i + 1) + ': ' + e + '.'; }
     const total = v.loteHa || (item || {}).ha;
-    if(v.ha && total && v.ha > total * 1.05) return 'Cortaste ' + n(v.ha, 1) + ' ha y el lote tiene ' + n(total, 1) + '.';
-    if(nuevoCarro(v)){
-      if(v.carro) return 'Elegí un carro de la lista o cargá uno nuevo, no los dos.';
-      if(!v.c_nombre) return 'Poné el nombre del carro o rollo nuevo.';
-      if(!K.peso(carro(v))) return 'Del carro nuevo faltan los kilos que lleva. Si no los sabés: largo, ancho, alto y kilos por m³.';
-    }
+    if(tipo === 'rcorte' && v.ha && total && v.ha > total * 1.05) return 'Cortaste ' + n(v.ha, 1) + ' ha y el lote tiene ' + n(total, 1) + '.';
     return '';
+  }
+  // Lo que ya sirve (v) y qué falta para usar el resto (faltan)
+  function limpio(tipo, v0){
+    const v = Object.assign({}, v0), faltan = [], sacar = (t, ks) => { faltan.push(t); ks.forEach(k => { delete v[k]; }); };
+    if(tipo === 'rinicial' && siembraDe(v)){
+      const f = [!v.cultivo && 'el cultivo', !v.fecha && 'la fecha de siembra'].filter(Boolean);
+      if(f.length) sacar(f.join(' y '), X.DE_SIEMBRA.concat('forma'));
+      else if(v.forma) try { densidad(v); } catch(e){ if(typeof e !== 'string') throw e; sacar('para la densidad' + e.replace(/^Falta/, '').replace(/^(?!:)/, ':').replace(/\.$/, ''), ['forma', 'densidad', 'unidad']); }
+      else if(hay(v.densidad) && !v.unidad) sacar('en qué está medida la densidad', ['densidad']);
+    }
+    if(tipo === 'rcorte'){
+      if(['Silo', 'Rollo'].includes(v.destino) && !v.cultivo) sacar('el cultivo: sin eso no se sabe a qué silo o rollos va', ['destino']);
+      if(nuevoCarro(v)){
+        if(!K.peso(carro(v))) sacar('los kilos del carro nuevo, o su largo, ancho, alto y kilos por m³', MEDIDAS.map(m => m[0]).concat('c_nombre', 'c_fuente'));
+        else if(!v.c_nombre) v.c_nombre = 'Carro sin nombre';
+      }
+    }
+    return { v, faltan };
   }
 
   // ---------- En palabras ----------
@@ -135,5 +137,5 @@ const GGAgroCel = (function(){
     return { agro: A.lotes().map(l => { const c = A.cultivo(l), s = X.siembra(l) || {}; return { id: String(l.id), nombre: l.name, ha: Number(l.surface) || undefined, cultivo: c && !c.libre && !c.supuesto ? c.nombre : undefined, hileras: s.hileras, inicial: !!s.id || Object.keys(X.inicial(l)).length > 0 || undefined }; }),
       carros: K.carros().map(c => Object.assign({}, c)) };
   }
-  return { PASOS, es, campos, cerrar, error, cuenta, texto, vacio, densidad, siembraDe, carro, nuevoCarro, lista };
+  return { PASOS, es, campos, cerrar, error, limpio, cuenta, texto, vacio, densidad, siembraDe, carro, nuevoCarro, lista };
 })();
