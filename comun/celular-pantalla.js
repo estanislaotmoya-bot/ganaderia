@@ -73,16 +73,18 @@ const GGReco = (function(){
   }
 
   // Archivo de la notebook: el de "Archivo para el celular" o el de Guardar relevamiento. Deja el campo elegido
-  async function traerLista(f){
-    let x;
-    try { x = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); } catch(_){ x = null; }
+  // recien: llegó mandado desde otra aplicación, sin ningún campo abierto
+  async function traerLista(f, recien){
+    let x, t;
+    try { t = await f.text(); } catch(_){ avisar('No se pudo leer el archivo. Si está en Google Drive hace falta señal.'); return false; }
+    try { x = JSON.parse(t.replace(/^\uFEFF/, '')); } catch(_){ x = null; }
     if(x && x.tipo === 'copia-de-seguridad'){
       if(!x.celular){ avisar('Ese archivo es de una versión anterior. En la notebook guardalo de nuevo y traé el nuevo.'); return false; }
       x = x.celular;
     }
     if(x && Array.isArray(x.registros)){ avisar('Ese archivo lo armó el celular, para la notebook.'); return false; }
     if(!x || x.tipo !== 'gg-lista' || !x.campo || !x.campo.id){ avisar('Ese archivo no es de la notebook. No se cambió nada.'); return false; }
-    const c = campoElegido(), otro = campoId && !$('entradaCampo').offsetParent && !(c.estId === x.campo.id || nombreIgual(c.estNombre, x.campo.name));
+    const c = campoElegido(), otro = !recien && campoId && !$('entradaCampo').offsetParent && !(c.estId === x.campo.id || nombreIgual(c.estNombre, x.campo.name));
     if(otro && !confirm('Ese archivo es de "' + x.campo.name + '" y estás en "' + c.estNombre + '". ¿Abrir "' + x.campo.name + '"?')) return false;
     x.traido = new Date().toISOString();
     try { R.guardarLista(x); } catch(_){ avisar('No se pudo guardar: el celular no tiene lugar.'); return false; }

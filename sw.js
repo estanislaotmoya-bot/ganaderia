@@ -5,7 +5,7 @@
 // Los datos cargados no pasan por acá: quedan en el aparato (localStorage e IndexedDB).
 // Solo funciona publicada en internet (https) o en localhost.
 // ============================================================
-const GUARDADO = 'gg-cel-v32';
+const GUARDADO = 'gg-cel-v33';
 const ARCHIVOS = [
   "./", "index.html", "campo-celular.html",
   "comun/base.js", "comun/base.css", "comun/iconos.js", "comun/celular-datos.js", "comun/silos.js",
@@ -19,10 +19,18 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(GUARDADO).then(c => Promise.allSettled(ARCHIVOS.map(a => c.add(a)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== GUARDADO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== GUARDADO && k !== 'gg-recibido').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
+  // Archivo mandado desde Google Drive u otra aplicación (share_target del manifest): se deja a mano y lo abre campo-celular.html
+  if(r.method === 'POST' && u.origin === location.origin && u.pathname.endsWith('/recibir')){
+    e.respondWith((async () => {
+      try { const f = (await r.formData()).get('archivo'); if(f) await (await caches.open('gg-recibido')).put('archivo', new Response(f)); } catch(_){}
+      return Response.redirect('campo-celular.html?recibido=1', 303);
+    })());
+    return;
+  }
   if(r.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(
     fetch(r).then(resp => {

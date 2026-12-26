@@ -7,6 +7,12 @@
   "background_color": "#44775F",
   "theme_color": "#1F3A2E",
   "lang": "es",
+  "share_target": {
+    "action": "recibir",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "archivo", "accept": ["application/json", "application/octet-stream", "text/plain", ".json", ".txt"] }] }
+  },
   "icons": [
     { "src": "comun/icono-celular.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "comun/icono-celular.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }

@@ -144,7 +144,7 @@ summary{font-size:15px;padding:6px 0}
     <h2><label for="campoNuevo">Crear uno nuevo</label></h2>
     <form class="juntos" id="campoCrear"><input id="campoNuevo" maxlength="80" autocomplete="off" placeholder="Nombre"><button type="submit">Crear</button></form>
     <div class="otros">
-      <button type="button" id="campoTraer">Traer un campo de la notebook</button>
+      <button type="button" id="campoTraer">Traer un campo de la notebook<br><span>De Google Drive o guardado en el celular</span></button>
       <button type="button" id="campoVolver">Volver</button>
     </div>
 
@@ -170,7 +170,8 @@ summary{font-size:15px;padding:6px 0}
   </div>
 </div>
 
-<input type="file" id="campoArchivo" hidden>
+<!-- Sin fotos ni videos: así el celular abre directo el buscador de archivos, donde está Google Drive -->
+<input type="file" id="campoArchivo" accept="application/*,text/*" hidden>
 
 <div class="cel" hidden>
   <div class="barra">
@@ -354,7 +355,7 @@ async function pedirFecha(){
   $('fechaDe').textContent = campoElegido().estNombre + (modo ? ', ' + MODOS[modo].toLowerCase() : '');
   $('fechaOtra').value = ''; $('fechaOtra').max = hoy; $('fechaCaja').hidden = true; $('fechaHoy').querySelector('span').textContent = diaAr(hoy);
   $('fechaTraer').hidden = !conRecorrida();
-  if(conRecorrida()) $('fechaTraer').innerHTML = 'Traer lo de la notebook' + (GGReco.traido() ? '<br><span>Traído el ' + esc(GGReco.traido()) + '</span>' : '');
+  if(conRecorrida()) $('fechaTraer').innerHTML = 'Traer lo de la notebook' + (GGReco.traido() ? '<br><span>Traído el ' + esc(GGReco.traido()) + '</span>' : '<br><span>De Google Drive o guardado en el celular</span>');
   afuera('fecha');
   const por = {}; (await GGCelular.todos()).filter(r => delCampo(r) && delModo(r)).forEach(r => { por[r.fecha] = (por[r.fecha] || 0) + 1; });
   if(por[hoy]) $('fechaHoy').querySelector('span').textContent += ' · ' + mediciones(por[hoy]);
@@ -380,6 +381,17 @@ $('btnFecha').onclick = () => pedirFecha();
 let alTraer = null;
 const traer = despues => { alTraer = despues; $('campoArchivo').click(); };
 $('campoArchivo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(f && await GGReco.traerLista(f)) alTraer(); };
+// Mandado a esta aplicación desde Google Drive, WhatsApp o el correo ("Enviar una copia"): lo guarda sw.js y se abre acá
+async function recibido(){
+  if(!new URLSearchParams(location.search).has('recibido')) return false;
+  history.replaceState(history.state, '', location.pathname);
+  try {
+    const c = await caches.open('gg-recibido'), r = await c.match('archivo'); if(!r) throw 0;
+    const f = await r.blob(); await c.delete('archivo');
+    if(!await GGReco.traerLista(f, true)) return false;
+  } catch(_){ avisar('No llegó el archivo. Probá de nuevo.'); return false; }
+  despuesDelCampo(); return true;
+}
 $('campoTraer').onclick = () => traer(() => despuesDelCampo());
 $('fechaTraer').onclick = () => traer(() => pedirFecha());
 $('datosTraer').onclick = () => traer(() => { adentro(); GGReco.dibujarDatos(); contar(); });
@@ -831,7 +843,8 @@ $('btnLimpiar').onclick = async () => {
 GGIconos.pintar();
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // que el celular no borre lo cargado si le falta lugar
 // Los nombres escritos a mano en cargas anteriores también aparecen en la lista
-GGCelular.todos().then(l => l.forEach(r => { if(!r.estId && r.estNombre && NOMBRE_SIS[r.sistema]) crearCampo(r.estNombre, r.sistema); })).catch(() => {}).then(() => {
+GGCelular.todos().then(l => l.forEach(r => { if(!r.estId && r.estNombre && NOMBRE_SIS[r.sistema]) crearCampo(r.estNombre, r.sistema); })).catch(() => {}).then(async () => {
+  if(await recibido()) return;
   if(!GGCelular.CARGAS[sistema]) return mostrarEntrada();
   elegirSistema(sistema);
   const d = GG.leer(DIA) || {}; // si se recarga en el mismo día, sigue donde estaba
