@@ -83,14 +83,14 @@ const GGReco = (function(){
     const enCampo = pest === 'Campo';
     $('recoFecha').value = fecha(); $('recoFecha').max = hoyTexto();
     $('reco').innerHTML = '<div class="pest" role="tablist">' + mods.map(m => '<button type="button" role="tab" data-pest="' + m + '" aria-selected="' + (m === pest) + '">' + m + '</button>').join('') + '</div>' +
-      '<p class="chico" style="margin:0 0 10px">Visita del ' + diaAr(fecha()) + ' · ' + hechos + ' de ' + pasos.length + ' mediciones empezadas</p>' +
+      '<p class="chico" style="margin:0 0 10px">Mediciones del ' + diaAr(fecha()) + ' · ' + hechos + ' de ' + pasos.length + ' empezadas</p>' +
       (enCampo && !(c.estId && l.tipo) ? '<p class="estado">Podés empezar a cargar así. Los nombres de lotes, corrales y silos se escriben una vez y quedan guardados.</p>' : '') +
       '<div class="pasos">' + (enCampo ? GGCelular.CARGAS[sistema].otras.map(k => '<button type="button" class="paso" data-otra="' + k + '"><span>' + nombreCarga(k) + '</span></button>').join('') : filas) + '</div>' +
       (!enCampo ? '' : '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + R.pasos().map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + traer(l.tipo ? 'Actualizar la lista de la notebook' : 'Traer la lista de la notebook (opcional)'));
     $('reco').querySelectorAll('[data-pest]').forEach(b => b.onclick = () => { pest = b.dataset.pest; sessionStorage.setItem(PEST, pest); inicio().then(() => scrollTo(0, 0)); });
     $('reco').querySelectorAll('[data-paso]').forEach(b => b.onclick = () => abrir(R.pasos().find(p => p.k === b.dataset.paso)));
     $('reco').querySelectorAll('[data-otra]').forEach(b => b.onclick = () => { paso = null; modulo = 'otras'; abrirCarga(b.dataset.otra); });
-    $('recoFecha').onchange = e => { const f = e.target.value; if(f > hoyTexto()) avisar('La visita no puede tener una fecha que todavía no llegó.'); dia = f && f < hoyTexto() ? f : null; localStorage.setItem(DIA, JSON.stringify({ hoy: hoyTexto(), dia })); inicio(); };
+    $('recoFecha').onchange = e => { const f = e.target.value; if(f > hoyTexto()) avisar('Esa fecha todavía no llegó.'); dia = f && f < hoyTexto() ? f : null; localStorage.setItem(DIA, JSON.stringify({ hoy: hoyTexto(), dia })); inicio(); };
     $('reco').querySelectorAll('[data-ver]').forEach(i => i.onchange = () => {
       const t = GG.leer(ELEGIDOS) || {}; t[clave()] = [...$('reco').querySelectorAll('[data-ver]:checked')].map(x => x.dataset.ver).concat('_2', '_3', '_4');
       localStorage.setItem(ELEGIDOS, JSON.stringify(t));
@@ -325,7 +325,7 @@ const GGReco = (function(){
   // Agregado a mano con un nombre que ya se cargó hoy: es la misma carga. false: no la quiso reemplazar
   async function yaCargada(lugar){
     const ya = reg || (!item.nombre ? de(paso, await cargas(), { nombre: lugar }) : null);
-    return ya && !reg && !confirm('Ya hay una carga de "' + lugar + '" en esta visita. ¿La reemplazo?') ? false : ya || null;
+    return ya && !reg && !confirm('Ya hay una carga de "' + lugar + '" en esta fecha. ¿La reemplazo?') ? false : ya || null;
   }
   async function guardar(){
     const { v, mal } = leer(), lugar = $('mLugar').value.trim(), texto = $('mTexto').value.trim();
