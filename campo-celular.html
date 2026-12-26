@@ -25,6 +25,9 @@ textarea{min-height:84px;resize:vertical}
 .grande{display:block;box-sizing:border-box;width:100%;font-size:17px;padding:15px;border-radius:11px;margin:8px 0;border:1px solid rgba(255,255,255,.6);background:rgba(47,107,79,.88);color:#fff;font-weight:600;font-family:inherit}
 .grande.claro{background:var(--bg-card,#fff);color:var(--text,#222);border:1px solid var(--border-hi,#BBB)}
 .grande:disabled{opacity:.5}
+.dato{padding:9px 0;border-top:1px solid var(--border);font-size:15px;overflow-wrap:anywhere}.dato b{display:block}.dato span{color:var(--text-muted);font-size:14px}#vDatos h3{font-size:14px;margin:14px 0 6px;color:var(--claro)}
+.deNotebook{border-left:4px solid #A9BBC8;padding:4px 0 4px 11px;margin:0 0 12px;font-size:14px;color:var(--text-muted);overflow-wrap:anywhere}
+#vSistema .conBorrar{display:flex;gap:8px}#vSistema .conBorrar>:first-child{flex:1;min-width:0}#vSistema .conBorrar>[data-quitar]{flex:none;font-size:14px;border-color:#F0B4B4;color:#FFE3E3}
 .grande.borrar{background:var(--vidrio);border-color:#F0B4B4;color:#FFE3E3}
 .fila{display:flex;gap:8px}.fila>*{flex:1}
 .chico{font-size:13px;color:var(--text-muted)}
@@ -139,10 +142,10 @@ summary{font-size:15px;padding:6px 0}
     <h2><label for="campoNuevo">Crear uno nuevo</label></h2>
     <form class="juntos" id="campoCrear"><input id="campoNuevo" maxlength="80" autocomplete="off" placeholder="Nombre"><button type="submit">Crear</button></form>
     <div class="otros">
-      <button type="button" id="campoTraer">Traer un campo de la notebook (opcional)</button>
+      <button type="button" id="campoTraer">Traer un campo de la notebook</button>
       <button type="button" id="campoVolver">Volver</button>
     </div>
-    <input type="file" id="campoArchivo" hidden>
+
   </div>
   <div class="caja" id="entradaModo" hidden>
     <h1>¿Qué vas a cargar?</h1>
@@ -161,9 +164,11 @@ summary{font-size:15px;padding:6px 0}
     <h2><label for="fechaOtra">Otra fecha</label></h2>
     <form class="juntos" id="fechaElegir" novalidate><input type="date" id="fechaOtra"><button type="submit">Abrir</button></form>
     <div id="fechaCaja"><h2>Fechas ya empezadas</h2><div class="lista" id="fechaLista"></div></div>
-    <div class="otros"><button type="button" id="fechaVolver">Volver</button></div>
+    <div class="otros"><button type="button" id="fechaTraer"></button><button type="button" id="fechaVolver">Volver</button></div>
   </div>
 </div>
+
+<input type="file" id="campoArchivo" hidden>
 
 <div class="cel" hidden>
   <div class="barra">
@@ -179,6 +184,7 @@ summary{font-size:15px;padding:6px 0}
     <div id="reco" hidden></div>
     <div class="modulos" id="modulos"></div>
     <button class="grande claro" data-ir="vLista" id="btnLista" style="margin-top:14px">Lo cargado</button>
+    <button class="grande claro" data-ir="vDatos" id="btnDatos">Datos de la notebook</button>
     <button class="grande claro" data-ir="vPasar">Pasar a la notebook</button>
     <button class="grande claro" type="button" id="btnFecha">Volver</button>
     <p class="chico">Funciona sin señal: todo queda guardado en este celular hasta que lo pases a la notebook.</p>
@@ -210,6 +216,7 @@ summary{font-size:15px;padding:6px 0}
       <label for="mLugar" id="mLugarEt" style="margin-top:0">Lugar</label>
       <input id="mLugar" list="lugares" autocomplete="off">
       <datalist id="lugares"></datalist>
+      <div id="deNotebook" class="deNotebook" hidden></div>
       <div id="mCampos"></div>
       <label for="mTexto">Observación (escribí o dictá)</label>
       <textarea id="mTexto"></textarea>
@@ -262,6 +269,17 @@ summary{font-size:15px;padding:6px 0}
     </div>
     <button class="grande borrar" id="borrarFecha" type="button">Borrar todo lo de esta fecha</button>
     <button class="grande borrar" id="borrarCampo" type="button">Borrar todo el establecimiento</button>
+    <button class="grande claro" data-ir="vInicio">Volver</button>
+  </section>
+
+  <!-- Lo que vino de la notebook -->
+  <section id="vDatos" hidden>
+    <div class="caja">
+      <h2>Datos de la notebook</h2>
+      <p class="chico" id="datosDe" style="margin:0 0 6px"></p>
+      <div id="datosLista"></div>
+    </div>
+    <button class="grande" id="datosTraer" type="button"></button>
     <button class="grande claro" data-ir="vInicio">Volver</button>
   </section>
 
@@ -331,12 +349,17 @@ async function pedirFecha(){
   const mediciones = n => n + (n === 1 ? ' medición' : ' mediciones'), hoy = hoyTexto();
   $('fechaDe').textContent = campoElegido().estNombre + (modo ? ', ' + MODOS[modo].toLowerCase() : '');
   $('fechaOtra').value = ''; $('fechaOtra').max = hoy; $('fechaCaja').hidden = true; $('fechaHoy').querySelector('span').textContent = diaAr(hoy);
+  $('fechaTraer').hidden = !conRecorrida();
+  if(conRecorrida()) $('fechaTraer').innerHTML = 'Traer lo de la notebook' + (GGReco.traido() ? '<br><span>Traído el ' + esc(GGReco.traido()) + '</span>' : '');
   afuera('fecha');
   const por = {}; (await GGCelular.todos()).filter(r => delCampo(r) && delModo(r)).forEach(r => { por[r.fecha] = (por[r.fecha] || 0) + 1; });
   if(por[hoy]) $('fechaHoy').querySelector('span').textContent += ' · ' + mediciones(por[hoy]);
-  const l = Object.keys(por).filter(f => f !== hoy).sort().reverse();
+  // La fecha abierta en la notebook, si es de lo mismo que se va a cargar
+  const nb = conRecorrida() ? GGReco.lista() : {}, suya = nb.modo === modo && nb.fecha && nb.fecha <= hoy ? nb.fecha : '';
+  if(suya === hoy) $('fechaHoy').querySelector('span').textContent += ' · abierta en la notebook';
+  const l = [...new Set(Object.keys(por).concat(suya || []))].filter(f => f !== hoy).sort().reverse();
   $('fechaCaja').hidden = !l.length;
-  $('fechaLista').innerHTML = l.map(f => `<button type="button" data-f="${esc(f)}"><b>${diaAr(f)}</b><span>${mediciones(por[f])}</span></button>`).join('');
+  $('fechaLista').innerHTML = l.map(f => `<button type="button" data-f="${esc(f)}"><b>${diaAr(f)}</b><span>${[f === suya && 'Abierta en la notebook', por[f] && mediciones(por[f])].filter(Boolean).join(' · ')}</span></button>`).join('');
   $('fechaLista').querySelectorAll('[data-f]').forEach(b => b.onclick = () => ponerFecha(b.dataset.f));
 }
 function ponerFecha(f){ dia = f; localStorage.setItem(DIA, JSON.stringify({ hoy: hoyTexto(), dia, modo })); entrar(); }
@@ -349,6 +372,13 @@ $('fechaElegir').onsubmit = e => {
 };
 $('fechaVolver').onclick = () => conRecorrida() ? pedirModo() : pedirCampo();
 $('btnFecha').onclick = () => pedirFecha();
+// Un solo selector de archivo para todas las pantallas; después sigue donde estaba
+let alTraer = null;
+const traer = despues => { alTraer = despues; $('campoArchivo').click(); };
+$('campoArchivo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(f && await GGReco.traerLista(f)) alTraer(); };
+$('campoTraer').onclick = () => traer(() => despuesDelCampo());
+$('fechaTraer').onclick = () => traer(() => pedirFecha());
+$('datosTraer').onclick = () => traer(() => { adentro(); GGReco.dibujarDatos(); contar(); });
 document.querySelectorAll('[data-sistema]').forEach(b => {
   b.onclick = () => { elegirSistema(b.dataset.sistema); pedirCampo(); };
   b.onmouseenter = b.onfocus = () => fondo(b.dataset.sistema);
@@ -375,11 +405,14 @@ function armarCampos(){
   campoId = campos.some(e => e.id === ult) ? ult : campos[0] ? campos[0].id : null;
   armarLugares();
 }
+// En la computadora, los campos de la aplicación se borran en la aplicación, no desde acá
+const deLaApp = e => (m1.establishments || []).some(x => x.id === e.id);
 function pedirCampo(){
   const ult = localStorage.getItem(ULTIMO);
-  $('campoLista').innerHTML = campos.map((e, i) => `<button type="button" data-n="${i}"${e.id === ult ? ' class="actual"' : ''}><b>${esc(e.name || 'Campo')}</b><span>${e.id === ult ? 'El último abierto' : e.creado ? 'Creado en este celular' : 'De la notebook'}</span></button>`).join('');
+  $('campoLista').innerHTML = campos.map((e, i) => `<div class="conBorrar"><button type="button" data-n="${i}"${e.id === ult ? ' class="actual"' : ''}><b>${esc(e.name || 'Campo')}</b><span>${e.id === ult ? 'El último abierto' : e.creado ? 'Creado en este celular' : 'De la notebook'}</span></button>${deLaApp(e) ? '' : `<button type="button" data-quitar="${i}" aria-label="Borrar ${esc(e.name)}">Borrar</button>`}</div>`).join('');
   $('campoLista').hidden = !campos.length;
   $('campoLista').querySelectorAll('[data-n]').forEach(b => b.onclick = () => entrarAl(campos[b.dataset.n].id));
+  $('campoLista').querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => borrarCampo(campos[b.dataset.quitar].id));
   $('campoTraer').hidden = !conRecorrida(); $('campoNuevo').value = '';
   $('campoDe').textContent = NOMBRE_SIS[sistema]; fondo(sistema);
   afuera('campo');
@@ -393,8 +426,6 @@ $('campoCrear').onsubmit = e => {
   crearCampo(name, sistema); entrarAl('nombre:' + name);
 };
 $('campoVolver').onclick = () => mostrarEntrada();
-$('campoTraer').onclick = () => $('campoArchivo').click();
-$('campoArchivo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(f && await GGReco.traerLista(f)) despuesDelCampo(); };
 function campoElegido(){
   const e = campos.find(x => x.id === campoId);
   return Object.assign({ sistema, modulo, modo }, e && !e.creado ? { estId: e.id, estNombre: e.name } : { estId: null, estNombre: e ? e.name : 'Sin nombre' });
@@ -413,7 +444,7 @@ function armarLugares(){
 // ---------- Módulos ----------
 const nombreCarga = k => k === 'potrero' ? GGCelular.NOMBRE_POTRERO[sistema] : GGCelular.TIPOS[k].nombre;
 function armarModulos(){
-  $('reco').hidden = !conRecorrida(); $('modulos').hidden = conRecorrida();
+  $('reco').hidden = $('btnDatos').hidden = !conRecorrida(); $('modulos').hidden = conRecorrida();
   if(conRecorrida()) return;
   const cargas = GGCelular.CARGAS[sistema];
   $('modulos').innerHTML = Object.keys(cargas).map(id => {
@@ -440,10 +471,11 @@ function ir(id){
   if(id === 'vModulo' && GGReco.activa()) return GGReco.volver();
   if(id === 'vModulo' && conRecorrida()) id = 'vInicio'; // en tambo y feedlot las cargas sueltas están en la pestaña Campo
   cortarVoz();
-  ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'].forEach(v => $(v).hidden = v !== id);
+  ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vDatos', 'vPasar'].forEach(v => $(v).hidden = v !== id);
 
-  if(id === 'vMuestra') empezarMuestra();
+  if(id === 'vMuestra'){ empezarMuestra(); $('deNotebook').hidden = true; }
   if(id === 'vLista') dibujarLista();
+  if(id === 'vDatos') GGReco.dibujarDatos();
   if(id === 'vPasar') prepararPasar();
   if(id === 'vInicio'){ contar(); GGReco.salir(); if(conRecorrida()) GGReco.inicio(); }
   scrollTo(0, 0);
@@ -457,7 +489,7 @@ document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.datas
 const Atras = (function(){
   const ID = Date.now(), camino = [];
   let propio = 0, sucio = false; // propio: retrocesos pedidos por la aplicación, que ya dibujó la pantalla
-  const SECCIONES = ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'];
+  const SECCIONES = ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vDatos', 'vPasar'];
   const pantalla = () => !$('vSistema').hidden ? Object.keys(ENTRADAS).find(k => !$(ENTRADAS[k][0]).hidden) : SECCIONES.find(v => !$(v).hidden);
   const anotar = como => history[como]({ id: ID, n: camino.length - 1 }, '');
   function marcar(){
@@ -730,13 +762,16 @@ $('borrarFecha').onclick = async () => {
   const l = (await GGCelular.todos()).filter(deAca);
   if(l.length && await borrarCargas(l, '¿Borrar todo lo de esta fecha? ' + queCargo() + ', ' + campoElegido().estNombre + ': ' + cuantas(l.length) + '.')) ir('vInicio');
 };
-$('borrarCampo').onclick = async () => {
+$('borrarCampo').onclick = () => borrarCampo(campoId);
+async function borrarCampo(id){
+  const antes = campoId; campoId = id;
   const c = campoElegido(), l = (await GGCelular.todos()).filter(delCampo);
-  if(!await borrarCargas(l, '¿Borrar "' + c.estNombre + '" de este celular? También se borran los nombres de sus lotes y corrales. Tiene ' + cuantas(l.length) + ', contando todas las fechas.')) return;
+  if(!await borrarCargas(l, '¿Borrar "' + c.estNombre + '" de este celular? También se borran los nombres de sus lotes y corrales. Tiene ' + cuantas(l.length) + ', contando todas las fechas.')){ campoId = antes; return; }
   GGReco.olvidarCampo(c);
   localStorage.setItem(CREADOS, JSON.stringify((GG.leer(CREADOS) || []).filter(x => !(x.sistema === c.sistema && igual(x.name, c.estNombre)))));
-  localStorage.removeItem(ULTIMO); armarCampos(); pedirCampo();
-};
+  if(localStorage.getItem(ULTIMO) === id) localStorage.removeItem(ULTIMO);
+  armarCampos(); pedirCampo();
+}
 
 // ---------- Pasar a la notebook ----------
 async function prepararPasar(){

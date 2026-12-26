@@ -1,7 +1,7 @@
 // ============================================================
 // Recorrida de la visita de tambo y feedlot en el celular: qué se mide, en orden, y en qué corral, silo o ración.
 // GGRecorrida: pasos, casilleros y lista del campo (la usan el celular y la notebook). No toca la pantalla.
-// La lista del campo lleva solo nombres y es opcional: se arma en Campo, "Lista para el celular". Sin ella, los nombres se escriben en el celular.
+// La lista del campo lleva solo nombres y es opcional: se arma en Campo, "Archivo para el celular", que le suma lo medido (celular-ida.js). Sin ella, los nombres se escriben en el celular.
 // Lo de Agricultura está en celular-agro.js.
 // ============================================================
 const GGRecorrida = (function(){

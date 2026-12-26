@@ -15,6 +15,21 @@ const GGReco = (function(){
   const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return modo === 'diaria' ? pasosDe().map(p => p.k) : !l ? R.pasos().map(p => p.k) : l.concat(l.includes('_2') ? [] : 'carga', l.includes('_3') ? [] : 'control', l.includes('_4') ? [] : GGAgroCel.PASOS.map(p => p.k)); };
   // Lo cargado cuando el campo solo tenía nombre sigue siendo suyo cuando llega de la notebook
 
+  // ---------- Lo que vino de la notebook (celular-ida.js) ----------
+  // Lo que casi no cambia viene puesto siempre; lo medido, solo si es de la misma fecha. Lo demás se ve arriba, como último dato.
+  // Recorridas, cortes y agua se suman a los que ya hay: no vienen puestos, para no pasarlos dos veces.
+  const FIJOS = { rcomedero: ['frente'], rguardado: ['guardado'], ranimal: ['cantidad', 'peso', 'sales', 'salesG'] }, SE_SUMAN = ['rrecorrida', 'rcorte', 'ragua'];
+  const deNotebook = (p, it) => {
+    const t = (lista().datos || {})[p.tipo]; if(!t) return null;
+    if(!p.items) return t.unico || null;
+    const x = it.id ? it : deLista(p).find(y => nombreIgual(y.nombre, it.nombre)); return x && t[x.id] || null;
+  };
+  const puestos = d => !d ? {} : paso.tipo === 'rinicial' ? d.v : JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(d.v).filter(([k]) => (FIJOS[paso.tipo] || []).includes(k) || d.fecha === fecha() && !SE_SUMAN.includes(paso.tipo)))));
+  const mismoValor = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const sinPuestos = v => Object.fromEntries(Object.entries(v).filter(([k, x]) => !mismoValor(x, (item.puesto || {})[k])));
+  const textoDe = (p, d, it) => R.texto(p.tipo, Object.assign({ nombres: Object.fromEntries((it.mezcla || []).map(x => [x.key, x.nombre])) }, d.v), it);
+  const enNotebook = (p, d, it) => 'En la notebook' + (d.fecha && p.tipo !== 'rinicial' ? ', ' + diaAr(d.fecha) : '') + ': ' + textoDe(p, d, it).join(' · ');
+
   const cargas = async () => (await GGCelular.todos()).filter(r => R.esTipo(r.tipo) && deAca(r));
   const nombreIgual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
   const de = (p, regs, it) => regs.find(r => r.tipo === p.tipo && (!p.items || (it.id ? r.itemId === it.id || (!r.itemId && nombreIgual(r.lugar, it.nombre)) : nombreIgual(r.lugar, it.nombre))));
@@ -57,21 +72,46 @@ const GGReco = (function(){
     return l;
   }
 
-  // Archivo de "Lista para el celular": deja el campo elegido
+  // Archivo de la notebook: el de "Archivo para el celular" o el de Guardar relevamiento. Deja el campo elegido
   async function traerLista(f){
     let x;
-    try { x = JSON.parse((await f.text()).replace(/^﻿/, '')); R.guardarLista(x); } catch(_){ avisar('Ese archivo no es la lista de un campo. Se arma en la notebook: Campo, "Lista para el celular".'); return false; }
+    try { x = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); } catch(_){ x = null; }
+    if(x && x.tipo === 'copia-de-seguridad'){
+      if(!x.celular){ avisar('Ese archivo es de una versión anterior. En la notebook guardalo de nuevo y traé el nuevo.'); return false; }
+      x = x.celular;
+    }
+    if(x && Array.isArray(x.registros)){ avisar('Ese archivo lo armó el celular, para la notebook.'); return false; }
+    if(!x || x.tipo !== 'gg-lista' || !x.campo || !x.campo.id){ avisar('Ese archivo no es de la notebook. No se cambió nada.'); return false; }
+    const c = campoElegido(), otro = campoId && !$('entradaCampo').offsetParent && !(c.estId === x.campo.id || nombreIgual(c.estNombre, x.campo.name));
+    if(otro && !confirm('Ese archivo es de "' + x.campo.name + '" y estás en "' + c.estNombre + '". ¿Abrir "' + x.campo.name + '"?')) return false;
+    x.traido = new Date().toISOString();
+    try { R.guardarLista(x); } catch(_){ avisar('No se pudo guardar: el celular no tiene lugar.'); return false; }
     localStorage.setItem(ULTIMO, x.campo.id);
     elegirSistema(GG.sistemaDelCampo(x.campo)); // la lista dice de qué sistema es: puede no ser el elegido
-    avisar('Quedó la lista de ' + x.campo.name + '.');
+    if(otro) avisar('Quedó abierto ' + x.campo.name + '.');
     return true;
+  }
+  const traido = () => { const l = lista(); return l.tipo ? new Date(l.traido || l.creado).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : ''; };
+
+  // Todo lo que vino de la notebook, para mirar
+  function dibujarDatos(){
+    const l = lista(), M = {}, sumar = (m, t, filas) => { if(filas.length) (M[m] = M[m] || []).push('<h3>' + esc(t) + '</h3>' + filas.map(([n, d]) => '<div class="dato"><b>' + esc(n) + '</b><span>' + esc(d || 'Sin datos') + '</span></div>').join('')); };
+    $('datosDe').textContent = l.tipo ? campoElegido().estNombre + (l.fecha ? ' · ' + (MODOS[l.modo] || 'Fecha') + ' del ' + diaAr(l.fecha) : '') + ' · Traído el ' + traido() : 'Todavía no trajiste nada de este establecimiento.';
+    (l.info || []).forEach(([m, t, filas]) => sumar(m, t, filas));
+    R.pasos(sistema).forEach(p => {
+      const t = (l.datos || {})[p.tipo] || {}, its = p.items ? deLista(p) : [{ id: 'unico', nombre: '' }];
+      sumar(p.m, p.nombre, its.filter(it => t[it.id] || ['silos', 'lotes', 'guardado', 'aguas'].includes(p.items)).map(it => { const d = t[it.id]; return [it.nombre || (d.fecha ? diaAr(d.fecha) : ''), d ? (it.nombre && d.fecha && p.tipo !== 'rinicial' ? diaAr(d.fecha) + ': ' : '') + textoDe(p, d, it).join(' · ') : '']; }));
+    });
+    const mods = ['Campo', 'Agricultura', 'Forrajes', 'Rodeo', 'Nutrición', 'Balance'].filter(m => M[m]);
+    $('datosLista').innerHTML = mods.map((m, i) => '<details class="grupo"' + (i ? '' : ' open') + '><summary>' + m + '</summary>' + M[m].join('') + '</details>').join('');
+    $('datosTraer').textContent = l.tipo ? 'Volver a traer lo de la notebook' : 'Traer lo de la notebook';
   }
 
   async function inicio(){
     const turno = ++dibujo, todas = (await GGCelular.todos()).filter(deAca), regs = todas.filter(r => R.esTipo(r.tipo)), diaria = modo === 'diaria', ver = elegidos(), l = lista(), c = campoElegido();
     if(turno !== dibujo || !conRecorrida()) return; // se cambió de sistema mientras leía
     const pasos = pasosDe().filter(p => ver.includes(p.k));
-    const traer = t => '<button type="button" class="grande claro" id="recoTraer">' + t + '</button><input type="file" id="recoArchivo" hidden>';
+
     const mods = ['Campo', 'Agricultura', 'Forrajes', 'Rodeo', 'Nutrición', 'Balance'].filter(m => m === 'Campo' || pasos.some(p => p.m === m));
     if(!mods.includes(pest)) pest = 'Campo';
     let hechos = 0;
@@ -79,7 +119,7 @@ const GGReco = (function(){
       const its = items(p, regs), n = its.filter(it => de(p, regs, it)).length, conLista = deLista(p).length, todo = n > 0 && n === its.length && (!p.items || conLista);
       const seco = regs.some(r => r.tipo === p.tipo && R.faltaSeco(r.valores || {}));
       if(n) hechos++;
-      const t = seco ? 'Falta el peso seco' : !n ? 'Sin cargar' : todo ? 'Listo' : conLista ? n + ' de ' + its.length : n + (n === 1 ? ' cargado' : ' cargados');
+      const t = seco ? 'Falta el peso seco' : !n ? (its.length && its.every(it => { const d = deNotebook(p, it); return d && (p.tipo === 'rinicial' || d.fecha === fecha()); }) ? 'En la notebook' : 'Sin cargar') : todo ? 'Listo' : conLista ? n + ' de ' + its.length : n + (n === 1 ? ' cargado' : ' cargados');
       if(!diaria && p.m !== pest) return '';
       return '<button type="button" class="paso' + (todo && !seco ? ' listo' : '') + '" data-paso="' + p.k + '"><span>' + p.nombre + '</span><small>' + t + '</small></button>';
     }).join('');
@@ -89,7 +129,7 @@ const GGReco = (function(){
       '<p class="chico" style="margin:0 0 10px">' + hechos + ' de ' + pasos.length + ' mediciones empezadas</p>' +
       (enCampo && !(c.estId && l.tipo) ? '<p class="estado">Podés empezar a cargar así. Los nombres de lotes, corrales y silos se escriben una vez y quedan guardados.</p>' : '') +
       '<div class="pasos">' + (enCampo ? sueltas : filas + (diaria ? sueltas : '')) + '</div>' +
-      (!enCampo ? '' : '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + pasosDe().map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + traer(l.tipo ? 'Actualizar la lista de la notebook' : 'Traer la lista de la notebook (opcional)'));
+      (!enCampo ? '' : '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + pasosDe().map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>');
     $('reco').querySelectorAll('[data-pest]').forEach(b => b.onclick = () => { pest = b.dataset.pest; sessionStorage.setItem(PEST, pest); inicio().then(() => scrollTo(0, 0)); });
     $('reco').querySelectorAll('[data-paso]').forEach(b => b.onclick = () => abrir(pasosDe().find(p => p.k === b.dataset.paso)));
     $('reco').querySelectorAll('[data-otra]').forEach(b => b.onclick = () => { paso = null; modulo = 'otras'; abrirCarga(b.dataset.otra); });
@@ -98,12 +138,6 @@ const GGReco = (function(){
       localStorage.setItem(ELEGIDOS, JSON.stringify(t));
       inicio().then(() => { $('reco').querySelector('details').open = true; });
     });
-    if(!$('recoTraer')) return;
-    $('recoTraer').onclick = () => $('recoArchivo').click();
-    $('recoArchivo').onchange = async e => {
-      const f = e.target.files[0]; e.target.value = '';
-      if(f && await traerLista(f)) entrar();
-    };
   }
 
   async function abrir(p){
@@ -113,9 +147,10 @@ const GGReco = (function(){
     const ini = regs.filter(r => r.tipo === 'rinicial');
     // Lo cargado hoy en Datos iniciales sirve para la recorrida y el corte del mismo lote
     if(p.items === 'agro') its.forEach(it => { const r = ini.find(q => de(p, [Object.assign({}, q, { tipo: p.tipo })], it)), v = r && r.valores || {}; if(v.cultivo) it.cultivo = v.cultivo; if(v.hileras) it.hileras = v.hileras; if(v.loteHa && !it.id) it.ha = v.loteHa; });
+    const corto = t => t.length > 95 ? t.slice(0, t.lastIndexOf(' ', 92)) + '…' : t;
     $('pasoTitulo').textContent = p.nombre;
     $('pasoItems').innerHTML = its.map((it, i) => {
-      const r = de(p, regs, it), t = r ? R.texto(p.tipo, r.valores, it).join(' · ') || 'Solo nota o foto' : p.tipo === 'rinicial' && it.inicial ? 'Ya están en la notebook' : 'Sin cargar';
+      const r = de(p, regs, it), nb = deNotebook(p, it), t = r ? R.texto(p.tipo, r.valores, it).join(' · ') || 'Solo nota o foto' : nb ? corto(enNotebook(p, nb, it)) : p.tipo === 'rinicial' && it.inicial ? 'Ya están en la notebook' : 'Sin cargar';
       return '<button type="button" class="paso' + (r && !R.faltaSeco(r.valores || {}) ? ' listo' : '') + '" data-i="' + i + '"><span>' + esc(it.nombre || 'Sin nombre') + '</span><small>' + esc(t) + '</small></button>';
     }).join('') || '<p class="chico">Todavía no hay ninguno. Agregá el primero con su nombre.</p>';
     $('pasoItems').querySelectorAll('[data-i]').forEach(b => b.onclick = () => cargar(its[b.dataset.i]));
@@ -129,7 +164,11 @@ const GGReco = (function(){
     item = Object.assign({}, it); reg = it.nombre ? de(paso, regs, it) || null : null;
     ir('vMuestra'); // limpia fotos, audio y lugar
     tipo = paso.tipo;
-    const v = reg ? reg.valores || {} : {};
+    const nb = it.nombre || !paso.items ? deNotebook(paso, it) : null;
+    item.puesto = puestos(nb);
+    // Lo ya cargado manda; de la notebook se completa lo que no cambió y por eso no se guardó
+    const v = Object.assign({}, reg ? Object.fromEntries(Object.entries(item.puesto).filter(([k]) => (FIJOS[tipo] || []).includes(k))) : item.puesto, reg ? reg.valores : null);
+    $('deNotebook').textContent = nb ? enNotebook(paso, nb, it) : ''; $('deNotebook').hidden = !nb;
     $('muestraTitulo').textContent = paso.nombre + (it.nombre && paso.items ? ': ' + it.nombre : '');
     $('mLugarEt').textContent = 'Nombre del ' + (paso.uno || '');
     if(paso.uno === 'ración') $('mLugarEt').textContent = 'Nombre de la ración';
@@ -335,7 +374,7 @@ const GGReco = (function(){
     if(mal.length) return avisar(fuera(mal[0]));
     const e = R.error(tipo, v, item);
     if(e) return avisar(e);
-    if(vacio(v) && !texto && !fotos.length && !audio) return avisar('No hay nada cargado todavía.');
+    if(vacio(sinPuestos(v)) && !texto && !fotos.length && !audio) return avisar(vacio(v) ? 'No hay nada cargado todavía.' : 'No cambiaste nada: eso ya está en la notebook.');
     const ya = await yaCargada(lugar); if(ya === false) return;
     try { await persistir(v, lugar, texto, ya); } catch(_){ return avisar('No se pudo guardar: el celular no tiene lugar. Pasá lo cargado a la notebook y borralo del celular.'); }
     completarLugar(reg.id);
@@ -344,6 +383,8 @@ const GGReco = (function(){
   async function persistir(v, lugar, texto, ya = reg){
     if(['rmixer', 'rcarga'].includes(tipo) && (item.mezcla || []).length) v.nombres = Object.fromEntries(item.mezcla.map(x => [x.key, x.nombre]));
     if(tipo === 'rguardado' && item.unidad) v.en = item.unidad;
+    // Lo que vino puesto y no se tocó no es una medición nueva: no se guarda
+    (FIJOS[tipo] || []).forEach(k => { if(item.puesto && k in item.puesto && mismoValor(v[k], item.puesto[k])) delete v[k]; });
     if(GGAgroCel.es(tipo)) GGAgroCel.cerrar(tipo, v, item);
     const ahora = new Date(), hora = ahora.toTimeString().slice(0, 5);
     const r = Object.assign(campoElegido(), { id: ya ? ya.id : GGCelular.nuevoId(), tipo, itemId: item.id && item.id !== 'unico' ? item.id : ya ? ya.itemId || null : null, lugar: paso.items ? lugar : '', valores: v, texto, fotos, audio,
@@ -359,5 +400,5 @@ const GGReco = (function(){
   $('btnBorrar').onclick = async () => { if(reg && await borrarCargas([reg], '¿Borrar esta carga? ' + paso.nombre + (reg.lugar ? ', ' + reg.lugar : '') + '.')) volver(); };
   function volver(){ if(paso && paso.items) abrir(paso); else { paso = null; ir('vInicio'); } }
 
-  return { recordar, olvidar, olvidarCampo, inicio, guardar, volver, fecha, traerLista, activa: () => !!paso, salir: () => { paso = null; } };
+  return { recordar, olvidar, olvidarCampo, inicio, guardar, volver, fecha, traerLista, traido, lista, dibujarDatos, activa: () => !!paso, salir: () => { paso = null; } };
 })();
