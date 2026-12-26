@@ -1,0 +1,137 @@
+// ============================================================
+// Agricultura: carga rápida de cortes de todos los lotes y tamaño de los carros.
+// - Carros (o rollos): AGRICULTURA > carros. El peso va directo, o sale de largo x ancho x alto x kilos por m³.
+// - Corte con carros: fresco por hectárea = carros x kilos / hectáreas cortadas. La materia seca se carga en Forrajes, y de ahí sale el rinde (cortes-stock.js).
+// ============================================================
+const GGAgroCortes = (function(){
+  const A = GGAgro, hay = A.hay, $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const n = (v, d) => hay(v) && isFinite(v) ? Number(v).toLocaleString('es-AR', { maximumFractionDigits: d ?? 0 }) : '—';
+  const dia = f => f.split('-').reverse().join('/'), conComa = v => hay(v) ? String(v).replace('.', ',') : '';
+  const FUENTES = ['Pesado en balanza', 'Lo informó el productor', 'Estimado'];
+  const MEDIDAS = [['largo', 'Largo (m)', 0.1, 30], ['ancho', 'Ancho (m)', 0.1, 10], ['alto', 'Alto (m)', 0.1, 10], ['dens', 'Kilos por m³', 20, 1500], ['kilos', 'Kilos que lleva', 1, 60000]];
+
+  const carros = () => A.leer().carros || [];
+  const volumen = c => c && c.largo && c.ancho && c.alto ? c.largo * c.ancho * c.alto : null;
+  const peso = c => !c ? null : c.kilos || (volumen(c) && c.dens ? volumen(c) * c.dens : null);
+  const nombre = id => (carros().find(c => c.id === id) || {}).nombre || '';
+
+  // Completa los kilos frescos de un corte
+  function cerrar(l, r){
+    const p = peso(carros().find(c => c.id === r.carro)), ha = r.ha || Number(l.surface) || 0;
+    if(hay(r.carros) && p && ha) r.verde = Math.round(r.carros * p / ha);
+    return r;
+  }
+  function recalcular(){
+    A.lotes().forEach(l => A.registros(l.id).filter(r => r.tipo === 'corte' && r.carro && hay(r.carros)).forEach(r => {
+      const x = Object.assign({}, r); delete x.verde; cerrar(l, x);
+      if(JSON.stringify(x) !== JSON.stringify(r)) A.guardar(l.id, x);
+    }));
+    GGCortes.alDia();
+  }
+
+  // ---------- Pantalla ----------
+  let sucio = false, aNumero = null;
+  const DESTINOS = () => A.TIPOS.corte.campos.find(c => c[0] === 'destino')[3];
+  const op = (l, v, vacio) => (vacio ? '<option value=""></option>' : '') + l.map(([k, t]) => '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+  const opCarros = v => op(carros().map(c => [c.id, c.nombre]), v || (carros()[0] || {}).id, !carros().length);
+  function renglon(x){
+    const c = l => { const q = A.cultivo(l); return l.name + (q && !q.libre ? ', ' + q.nombre : ''); }, i = (k, t, w, v) => '<td><input data-r="' + k + '" aria-label="' + t + '" inputmode="decimal" autocomplete="off" style="width:' + w + 'px" value="' + esc(v || '') + '"></td>';
+    return '<tr class="ag-ren"><td><select data-r="lote" aria-label="Lote">' + op(A.lotes().map(l => [l.id, c(l)]), x.lote, true) + '</select></td><td><input type="date" data-r="fecha" aria-label="Fecha"></td><td><select data-r="destino" aria-label="Para qué">' + op(DESTINOS().map(d => [d, d]), x.destino, true) + '</select></td>' +
+      i('nro', 'Número de corte', 44) + i('flor', 'Floración al corte, %', 50) + i('ha', 'Hectáreas cortadas', 62, x.ha) + i('carros', 'Cantidad de carros o rollos', 62) + '<td><select data-r="carro" aria-label="Cuál carro">' + opCarros(x.carro) + '</select></td>' + '<td class="der" data-cuenta="verde">—</td><td class="der" data-cuenta="tn">—</td></tr>';
+  }
+  function filaCarro(c, i){
+    const usado = A.lotes().some(l => A.registros(l.id).some(r => r.carro === c.id)), v = volumen(c), p = peso(c);
+    return '<tr data-carro="' + i + '"><td><input data-c="nombre" aria-label="Nombre" value="' + esc(c.nombre) + '" style="width:130px"></td>' + MEDIDAS.map(([k, t]) => '<td><input data-c="' + k + '" aria-label="' + t + '" inputmode="decimal" autocomplete="off" style="width:' + (k === 'kilos' ? 74 : 58) + 'px" value="' + conComa(c[k]) + '"></td>' + (k === 'alto' ? '<td class="der" data-cv>' + n(v, 1) + '</td>' : '')).join('') +
+      '<td class="der" data-cp>' + n(p) + '</td><td><select data-c="fuente" aria-label="Cómo se supo">' + op(FUENTES.map(f => [f, f]), c.fuente, true) + '</select></td><td>' + (usado ? '' : '<button type="button" class="link" data-sincarro="' + i + '">Quitar</button>') + '</td></tr>';
+  }
+  function tablaCarros(){
+    return carros().length ? '<div class="ag-ancha"><table><thead><tr><th>Nombre</th><th>Largo, m</th><th>Ancho, m</th><th>Alto, m</th><th class="der">m³</th><th>Kilos por m³</th><th>Kilos que lleva</th><th class="der">Se usa, kg</th><th>Cómo se supo</th><th></th></tr></thead><tbody>' + carros().map(filaCarro).join('') + '</tbody></table></div>' : '<p class="note" style="margin:0">Todavía no hay ninguno. Con los kilos alcanza; si no se saben, medí la caja.</p>';
+  }
+  function anotados(){
+    const f = GG.fechaVisita(), tope = A.hoy() > f ? A.hoy() : f, l = A.lotes().flatMap(x => A.cortes(x).map(r => ({ x, r }))).filter(o => o.r.fecha <= tope).sort((a, b) => a.x.name.localeCompare(b.x.name, 'es', { numeric: true }) || b.r.fecha.localeCompare(a.r.fecha));
+    return l.length ? '<div class="ag-ancha"><table><thead><tr><th>Lote</th><th>Fecha</th><th>Corte n.º</th><th>Para qué</th><th class="der">Días desde el anterior</th><th class="der">Floración, %</th><th class="der">Carros o rollos</th><th class="der">Fresco, kg/ha</th><th class="der">Fresco, tn</th><th class="der">Rinde, kg MS/ha</th><th></th></tr></thead><tbody>' + l.map(({ x, r }, i) => '<tr><td>' + (i && l[i - 1].x === x ? '' : '<b>' + esc(x.name) + '</b>') + '</td><td>' + dia(r.fecha) + '</td><td>' + r.num + '</td><td>' + esc(r.destino || '—') + '</td><td class="der">' + n(r.dias) + '</td><td class="der">' + n(r.flor) + '</td><td class="der">' + (hay(r.carros) ? n(r.carros, 1) + ' <span class="muted">' + esc(nombre(r.carro)) + '</span>' : '—') + '</td><td class="der">' + n(r.verde) + '</td><td class="der">' + n(r.verde ? r.verde * (r.ha || x.surface) / 1000 : null, 1) + '</td><td class="der">' + n(r.kg) + '</td><td class="der"><button type="button" class="link" data-lote="' + esc(x.id) + '">Abrir lote</button></td></tr>').join('') + '</tbody></table></div>' : '<p class="note" style="margin:0">Todavía no hay cortes.</p>';
+  }
+  function dibujar(caja, num){
+    aNumero = num; sucio = false;
+    caja.innerHTML = '<div class="card"><div class="ag-cab"><h2>Carros y rollos</h2><button type="button" class="sec" data-otrocarro>Agregar</button></div><div id="agCarros">' + tablaCarros() + '</div><p class="ag-mal" role="alert" id="agCarMal"></p></div>' +
+      '<div class="card"><h2>Cargar cortes</h2><div class="ag-ancha"><table class="ag-planilla"><thead><tr><th>Lote</th><th>Fecha</th><th>Para qué</th><th>Corte n.º</th><th>Floración, %</th><th>Hectáreas</th><th>Carros o rollos</th><th>Cuál</th><th class="der">Fresco, kg/ha</th><th class="der">Fresco, tn</th></tr></thead><tbody id="agRen">' + Array.from({ length: 4 }, () => renglon({})).join('') + '</tbody></table></div>' +
+      '<p class="ag-mal" role="alert" id="agCorMal"></p><div class="ag-bot"><button type="button" data-otroren>Agregar renglón</button><button type="button" data-guardacortes>Guardar cortes</button><span class="muted">Con el lote y la fecha alcanza. Lo demás se completa después. La materia seca se carga en Forrajes.</span></div></div>' +
+      '<div class="card"><h2>Cortes anotados</h2><div id="agAnotados">' + anotados() + '</div></div>';
+    caja.querySelector('[data-otroren]').className = 'sec';
+    caja.querySelectorAll('.ag-ren').forEach(cuenta);
+  }
+  const casilla = (tr, k) => tr.querySelector('[data-r="' + k + '"]');
+  const LIM = { flor: [0, 100, 'floración'], ha: [0.01, 5000, 'hectáreas'], carros: [0.1, 5000, 'carros o rollos'], nro: [1, 30, 'número de corte'] };
+  // Lee un renglón. null: vacío. Tira el texto del error.
+  function leer(tr){
+    const v = k => casilla(tr, k).value.trim(), l = A.lotes().find(x => x.id === v('lote'));
+    if(!v('fecha') && !Object.keys(LIM).some(k => k !== 'ha' && v(k))) return null;
+    if(!l) throw 'falta el lote'; if(!v('fecha')) throw 'falta la fecha';
+    const r = { tipo: 'corte', fecha: v('fecha') };
+    if(r.fecha < '1980-01-01') throw 'revisá la fecha';
+    if(r.fecha > A.hoy() && r.fecha > GG.fechaVisita()) throw 'la fecha todavía no llegó';
+    if(v('destino')) r.destino = v('destino');
+    for(const k in LIM) if(v(k)){ const x = aNumero(v(k), LIM[k][1]); if(!(x >= LIM[k][0] && x <= LIM[k][1])) throw 'revisá ' + LIM[k][2] + ': va de ' + n(LIM[k][0], 2) + ' a ' + n(LIM[k][1]); r[k] = x; }
+    if(r.ha > Number(l.surface) * 1.05) throw 'cortaste ' + n(r.ha, 1) + ' ha y el lote tiene ' + n(l.surface, 1);
+    if(hay(r.carros) && v('carro')) r.carro = v('carro');
+    return { l, r: cerrar(l, r) };
+  }
+  function cuenta(tr){
+    const l = A.lotes().find(x => x.id === casilla(tr, 'lote').value); casilla(tr, 'ha').placeholder = l ? n(l.surface, 1) : '';
+    let x = null; try { x = leer(tr); } catch(_){}
+    const v = x && x.r.verde;
+    tr.querySelector('[data-cuenta="verde"]').textContent = v ? n(v) : '—'; tr.querySelector('[data-cuenta="tn"]').textContent = v ? n(v * (x.r.ha || l.surface) / 1000, 1) : '—';
+    const f = casilla(tr, 'fecha').value, ant = l && f ? A.cortes(l).filter(c => c.fecha < f && c.camp === A.campañaDe(f)).pop() : null;
+    casilla(tr, 'nro').placeholder = l && f ? (ant && !ant.fin ? ant.num + 1 : 1) : '';
+  }
+  function guardar(){
+    const todo = [], mal = t => { $('agCorMal').textContent = t; };
+    for(const [i, tr] of [...document.querySelectorAll('.ag-ren')].entries()){
+      try {
+        const x = leer(tr); if(!x) continue;
+        if(todo.some(y => y.l === x.l && y.r.fecha === x.r.fecha) || A.registros(x.l.id).some(r => r.tipo === 'corte' && r.fecha === x.r.fecha)) throw x.l.name + ' ya tiene un corte del ' + dia(x.r.fecha);
+        todo.push(x);
+      } catch(e){ if(typeof e !== 'string') throw e; mal('Renglón ' + (i + 1) + ': ' + e + '.'); return false; }
+    }
+    if(!todo.length){ mal('No hay nada cargado todavía.'); return false; }
+    todo.forEach((x, i) => { x.r.id = 'a' + Date.now().toString(36) + i; A.guardar(x.l.id, x.r); });
+    GGCortes.alDia();
+    return true;
+  }
+  function otro(){
+    const f = [...document.querySelectorAll('.ag-ren')], u = f.reverse().find(t => casilla(t, 'lote').value), x = {};
+    if(u) ['lote', 'destino', 'ha', 'carro'].forEach(k => { x[k] = casilla(u, k).value; });
+    $('agRen').insertAdjacentHTML('beforeend', renglon(x)); const t = $('agRen').lastElementChild; cuenta(t); casilla(t, x.lote ? 'fecha' : 'lote').focus();
+  }
+  // Carros: se guardan al salir de cada casillero
+  const ponerCarros = l => A.cambiar(c => { c.carros = l; });
+  function verCarros(){
+    $('agCarros').innerHTML = tablaCarros();
+    document.querySelectorAll('.ag-ren').forEach(t => { const s = casilla(t, 'carro'); s.innerHTML = opCarros(s.value); cuenta(t); });
+  }
+  function cambioCarro(e){
+    const tr = e.closest('[data-carro]'), l = carros().map(c => Object.assign({}, c)), c = l[tr.dataset.carro], k = e.dataset.c, m = MEDIDAS.find(x => x[0] === k), s = e.value.trim(), mal = $('agCarMal');
+    mal.textContent = '';
+    if(m && s){ const x = aNumero(s, k === 'kilos' ? 60000 : 100); if(!(x >= m[2] && x <= m[3])){ mal.textContent = 'Revisá "' + m[1] + '": va de ' + n(m[2], 1) + ' a ' + n(m[3]) + '.'; return; } c[k] = x; }
+    else if(k === 'nombre' && !s){ e.value = c.nombre; return; }
+    else if(s) c[k] = s; else delete c[k];
+    ponerCarros(l); recalcular();
+    tr.querySelector('[data-cv]').textContent = n(volumen(c), 1); tr.querySelector('[data-cp]').textContent = n(peso(c));
+    document.querySelectorAll('.ag-ren').forEach(t => { const q = casilla(t, 'carro'); q.innerHTML = opCarros(q.value); cuenta(t); });
+    $('agAnotados').innerHTML = anotados(); GG.avisarGuardado('Guardado');
+  }
+  // Devuelve true si el botón era de acá
+  function click(d, listo){
+    if('otroren' in d) otro();
+    else if('guardacortes' in d){ if(guardar()) listo(); }
+    else if('otrocarro' in d){ const l = carros(); let i = l.length + 1; while(l.some(c => c.nombre === 'Carro ' + i)) i++; ponerCarros(l.concat({ id: 'c' + Date.now().toString(36), nombre: 'Carro ' + i })); verCarros(); document.querySelector('[data-carro="' + l.length + '"] [data-c=nombre]').select(); }
+    else if('sincarro' in d){ ponerCarros(carros().filter((c, i) => i !== Number(d.sincarro))); verCarros(); }
+    else return false;
+    return true;
+  }
+  document.addEventListener('input', e => { const t = e.target.closest && e.target.closest('.ag-ren'); if(t){ sucio = true; cuenta(t); } });
+  document.addEventListener('change', e => { if(e.target.dataset && e.target.dataset.c && e.target.closest('[data-carro]')) cambioCarro(e.target); });
+
+  return { MEDIDAS, FUENTES, recalcular, carros, nombre, peso, cerrar, dibujar, click, sucio: () => sucio && !!$('agRen'), limpio: () => { sucio = false; } };
+})();

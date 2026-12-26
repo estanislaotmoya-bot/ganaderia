@@ -59,7 +59,7 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 #campoLista{display:grid;gap:8px;max-height:38vh;overflow:auto;margin:8px 0 16px}
 #vSistema #campoLista button{text-align:left;padding:12px 16px}
 #vSistema #campoLista button b{font-size:17px}
-#vSistema #campoLista button.actual{border-left:4px solid #B08D57}
+#vSistema #campoLista button.actual{border-left:4px solid #A9BBC8}
 #campoCrear{display:flex;gap:8px;margin-bottom:12px}
 #campoCrear input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px;border:1px solid #C7D0CA;border-radius:12px;background:#fff;color:#1F2925;box-sizing:border-box}
 #vSistema #campoCrear button{background:#2F6B4F;border-color:#2F6B4F;color:#fff}
@@ -102,6 +102,7 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 .grupo{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:8px 12px;margin:14px 0}.grupo summary{font-weight:600;color:var(--green,#2E5E4E)}
 .crono{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:12px 14px;margin-bottom:6px}.crono b{font-size:38px;font-variant-numeric:tabular-nums;line-height:1.1}.crono p{margin:4px 0 6px}
 .entro{display:flex;justify-content:space-between;gap:10px;font-size:16px;padding:10px 2px;border-top:1px solid var(--border,#DDD)}.entro span{color:var(--text-muted);white-space:nowrap}
+.punto b{color:var(--green,#2E5E4E)}.dePunto{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end}.dePunto>*{min-width:0}.dePunto .ancho{grid-column:1/-1}
 summary{font-size:15px;padding:6px 0}
 </style>
 
@@ -131,7 +132,7 @@ summary{font-size:15px;padding:6px 0}
     <h2><label for="campoNuevo">Crear un establecimiento nuevo</label></h2>
     <form id="campoCrear"><input id="campoNuevo" maxlength="80" autocomplete="off" placeholder="Nombre"><button type="submit">Crear</button></form>
     <div class="otros">
-      <button type="button" id="campoTraer">Traer un campo de la notebook</button>
+      <button type="button" id="campoTraer">Traer un campo de la notebook (opcional)</button>
       <button type="button" id="campoVolver">Volver</button>
     </div>
     <input type="file" id="campoArchivo" hidden>
@@ -254,6 +255,11 @@ summary{font-size:15px;padding:6px 0}
 <script src="comun/iconos.js"></script>
 <script src="comun/celular-datos.js"></script>
 <script src="comun/silos.js"></script>
+<script src="comun/agricultura.js"></script>
+<script src="comun/agricultura-lote.js"></script>
+<script src="comun/agricultura-cortes.js"></script>
+<script src="comun/agricultura-densidad.js"></script>
+<script src="comun/celular-agro.js"></script>
 <script src="comun/celular-recorrida.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -452,11 +458,11 @@ async function contar(){
 
 // ---------- GPS ----------
 const gpsOk = 'geolocation' in navigator;
-function dondeEstoy(){
+function dondeEstoy(edad = 30000){ // edad: hasta cuándo sirve la última ubicación leída
   return new Promise(ok => {
     if(!gpsOk) return ok(null);
     navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude, prec: Math.round(p.coords.accuracy) }),
-      () => ok(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+      () => ok(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: edad });
   });
 }
 
@@ -466,7 +472,7 @@ let tipo = null, fotos = [], audio = null, lugarGps = null, abierta = 0, buscaGp
 function empezarMuestra(){
   const n = ++abierta;
   tipo = null; fotos = []; audio = null; lugarGps = null;
-  $('mLugarEt').hidden = $('mLugar').hidden = false; $('btnGuardar').textContent = 'Guardar muestra'; $('mCampos').oninput = $('mCampos').onclick = null;
+  $('mLugarEt').hidden = $('mLugar').hidden = false; $('btnGuardar').textContent = 'Guardar muestra'; $('mCampos').oninput = $('mCampos').onchange = $('mCampos').onclick = null;
   $('mTexto').value = ''; $('mLugar').value = ''; verAdjuntos();
   $('mGps').textContent = gpsOk ? 'Buscando dónde estás…' : 'Este celular no da la ubicación.';
   buscaGps = dondeEstoy();
@@ -634,6 +640,7 @@ $('btnPotrero').onclick = async () => {
   if(!nombre){ avisar('Poné el nombre del potrero.'); $('pNombre').focus(); return; }
   const ahora = new Date();
   await GGCelular.guardar(Object.assign(campoElegido(), { id: GGCelular.nuevoId(), tipo: 'potrero', lugar: nombre, puntos: puntos.slice(), ha: Math.round(GGCelular.hectareas(puntos) * 100) / 100, valores: {}, texto: '', fotos: [], fecha: fechaCarga(), hora: ahora.toTimeString().slice(0, 5), creado: ahora.toISOString() }));
+  if(conRecorrida()) GGReco.recordar('agro', { nombre, ha: Math.round(GGCelular.hectareas(puntos) * 100) / 100 }); // ya aparece en Agricultura
   salirPotrero();
 };
 
@@ -651,7 +658,7 @@ async function dibujarLista(){
     <div><b>${esc(nombreTipo(r))}</b>${r.lugar ? ' · ' + esc(r.lugar) : ''}<br><span class="chico">${esc(r.estNombre)} · ${r.fecha.split('-').reverse().join('/')} ${esc(r.hora)}${r.exportado ? ' · pasado' : ''}${r.audio ? ' · con audio' : ''}</span>
     ${resumen(r) ? '<br>' + esc(resumen(r)) : ''}${r.texto ? '<br><i>' + esc(r.texto) + '</i>' : ''}</div>
     <button data-borrar="${esc(r.id)}">Borrar</button></div>`).join('') : '<p class="chico">Todavía no cargaste nada.</p>';
-  $('lista').querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => { if(confirm('¿Borrar esta carga del celular?')){ await GGCelular.borrar(b.dataset.borrar); dibujarLista(); } });
+  $('lista').querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => { if(confirm('¿Borrar esta carga del celular?')){ await GGCelular.borrar(b.dataset.borrar); await GGReco.olvidar(l.find(r => r.id === b.dataset.borrar)); dibujarLista(); } });
 }
 
 // ---------- Pasar a la notebook ----------

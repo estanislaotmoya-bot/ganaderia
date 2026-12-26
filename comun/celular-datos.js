@@ -28,7 +28,7 @@ const GGCelular = (function(){
 
   // Tipos de muestra: los campos que pide cada uno (todos llevan además texto, voz, foto y lugar)
   const TIPOS = {
-    comedero: { nombre: 'Comedero', lugar: 'Corral', campos: [['lectura', 'Lectura del comedero (0 a 4)', 'num'], ['sobrante', 'Sobrante (%)', 'num']] },
+    comedero: { nombre: 'Comedero', lugar: 'Corral', campos: [['lectura', 'Lectura del comedero (0 a 5; engorde, 0 a 4)', 'num'], ['sobrante', 'Sobrante (%)', 'num']] },
     bosta:    { nombre: 'Bosta', lugar: 'Corral o lote', campos: [['score', 'Score de bosta (1 a 5)', 'num']] },
     cc:       { nombre: 'Condición corporal', lugar: 'Corral, lote o grupo', campos: [['cc', 'Condición corporal (1 a 5)', 'num'], ['cabezas', 'Animales mirados', 'num']] },
     pasto:    { nombre: 'Pasto', lugar: 'Potrero', campos: [['marco', 'Marco (m²)', 'num'], ['verde', 'Peso verde (g)', 'num'], ['seco', 'Peso seco (g)', 'num'], ['altura', 'Altura (cm)', 'num'], ['cobertura', 'Cobertura (%)', 'num']] },

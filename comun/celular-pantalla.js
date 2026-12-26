@@ -13,24 +13,51 @@ const GGReco = (function(){
   const lista = () => R.listas()[campoElegido().estId] || {};
   const clave = () => { const c = campoElegido(); return c.estId || 'nombre:' + c.estNombre; };
   // El que ya había elegido qué medir antes de que existieran el cronómetro y el control lechero, también los ve
-  const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return !l ? R.pasos().map(p => p.k) : l.concat(l.includes('_2') ? [] : 'carga', l.includes('_3') ? [] : 'control'); };
+  const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return !l ? R.pasos().map(p => p.k) : l.concat(l.includes('_2') ? [] : 'carga', l.includes('_3') ? [] : 'control', l.includes('_4') ? [] : GGAgroCel.PASOS.map(p => p.k)); };
   // Lo cargado cuando el campo solo tenía nombre sigue siendo suyo cuando llega de la notebook
   const mismo = r => { const c = campoElegido(); return (r.estId ? r.estId === c.estId : r.sistema === c.sistema && nombreIgual(r.estNombre, c.estNombre)) && r.fecha === fecha(); };
   const cargas = async () => (await GGCelular.todos()).filter(r => R.esTipo(r.tipo) && mismo(r));
   const nombreIgual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
   const de = (p, regs, it) => regs.find(r => r.tipo === p.tipo && (!p.items || (it.id ? r.itemId === it.id || (!r.itemId && nombreIgual(r.lugar, it.nombre)) : nombreIgual(r.lugar, it.nombre))));
-  // Lo de la lista, más lo agregado a mano en esta visita
+  // Lotes de Agricultura: con una lista vieja, los nombres dibujados en Campo
+  const deLista = p => { const l = lista(); return p.items === 'agro' && !l.agro ? (l.potreros || []).map(n => ({ id: null, nombre: n })) : l[p.items] || []; };
+
+  // ---------- Nombres escritos en el celular ----------
+  // Quedan guardados por campo: en la próxima medición o visita ya aparecen. Así se puede empezar sin la lista de la notebook.
+  const NOMBRES = 'gg_celular_nombres', GRUPO = { agro: 'lotes', raciones: 'corrales' }; // sin lista, lotes y corrales sirven para todas sus mediciones
+  const claves = () => [...new Set([clave(), 'nombre:' + campoElegido().estNombre])];
+  const sabidos = () => { const t = GG.leer(NOMBRES) || {}; return claves().flatMap(k => t[k] || []); };
+  function recordar(items, x){
+    const t = GG.leer(NOMBRES) || {}, k = clave(), l = t[k] = t[k] || [], ya = l.find(y => y.items === items && nombreIgual(y.nombre, x.nombre));
+    Object.keys(x).forEach(q => { if(x[q] === undefined) delete x[q]; });
+    if(ya) Object.assign(ya, x); else l.push(Object.assign({ items }, x));
+    localStorage.setItem(NOMBRES, JSON.stringify(t));
+  }
+  // Se borró una carga: si nadie más usa ese nombre, deja de aparecer
+  async function olvidar(r){
+    const p = R.esTipo(r.tipo) && R.pasoDe(r.tipo, r.sistema), t = GG.leer(NOMBRES) || {}, k = r.estId || 'nombre:' + r.estNombre; if(!p || !p.items || !t[k]) return;
+    if((await GGCelular.todos()).some(q => (q.estId || 'nombre:' + q.estNombre) === k && nombreIgual(q.lugar, r.lugar))) return;
+    t[k] = t[k].filter(x => !(x.items === p.items && nombreIgual(x.nombre, r.lugar))); localStorage.setItem(NOMBRES, JSON.stringify(t));
+  }
+  // Carros: los de la lista más los cargados en el celular
+  const carros = () => { const l = (lista().carros || []).slice(); sabidos().filter(x => x.items === 'carros' && !l.some(y => nombreIgual(y.nombre, x.nombre))).forEach(x => { const c = Object.assign({ id: 'n:' + x.nombre }, x); delete c.items; l.push(c); }); return l; };
+
+  // Lo de la lista, más lo agregado a mano en esta visita y los nombres ya usados
   function items(p, regs){
     if(!p.items) return [{ id: 'unico', nombre: p.nombre }];
-    const l = (lista()[p.items] || []).slice();
+    const l = deLista(p).slice(), con = !!lista().tipo, g = k => GRUPO[k] || k;
     regs.filter(r => r.tipo === p.tipo && !l.some(it => de(p, [r], it))).forEach(r => l.push({ id: r.itemId || null, nombre: r.lugar }));
+    sabidos().filter(x => con ? x.items === p.items : g(x.items) === g(p.items)).forEach(x => {
+      const ya = l.find(y => nombreIgual(y.nombre, x.nombre));
+      if(!ya) l.push({ id: null, nombre: x.nombre, ha: x.ha, cultivo: x.cultivo, hileras: x.hileras }); else if(!ya.id) ['ha', 'cultivo', 'hileras'].forEach(k => { if(ya[k] === undefined) ya[k] = x[k]; });
+    });
     return l;
   }
 
-  // Archivo de "Preparar el celular": deja el campo elegido
+  // Archivo de "Lista para el celular": deja el campo elegido
   async function traerLista(f){
     let x;
-    try { x = JSON.parse((await f.text()).replace(/^﻿/, '')); R.guardarLista(x); } catch(_){ avisar('Ese archivo no es la lista de un campo. Se arma en la notebook: Campo, "Preparar el celular".'); return false; }
+    try { x = JSON.parse((await f.text()).replace(/^﻿/, '')); R.guardarLista(x); } catch(_){ avisar('Ese archivo no es la lista de un campo. Se arma en la notebook: Campo, "Lista para el celular".'); return false; }
     localStorage.setItem(ULTIMO, x.campo.id);
     elegirSistema(GG.sistemaDelCampo(x.campo)); // la lista dice de qué sistema es: puede no ser el elegido
     avisar('Quedó la lista de ' + x.campo.name + '.');
@@ -42,14 +69,14 @@ const GGReco = (function(){
     if(turno !== dibujo || !conRecorrida()) return; // se cambió de sistema mientras leía
     const pasos = R.pasos().filter(p => ver.includes(p.k));
     const traer = t => '<button type="button" class="grande claro" id="recoTraer">' + t + '</button><input type="file" id="recoArchivo" hidden>';
-    const mods = ['Campo', 'Forrajes', 'Rodeo', 'Nutrición', 'Balance'].filter(m => m === 'Campo' || pasos.some(p => p.m === m));
+    const mods = ['Campo', 'Agricultura', 'Forrajes', 'Rodeo', 'Nutrición', 'Balance'].filter(m => m === 'Campo' || pasos.some(p => p.m === m));
     if(!mods.includes(pest)) pest = 'Campo';
     let hechos = 0;
     const filas = pasos.map(p => {
-      const its = items(p, regs), n = its.filter(it => de(p, regs, it)).length, todo = n > 0 && n === its.length && (!p.items || (l[p.items] || []).length);
+      const its = items(p, regs), n = its.filter(it => de(p, regs, it)).length, conLista = deLista(p).length, todo = n > 0 && n === its.length && (!p.items || conLista);
       const seco = regs.some(r => r.tipo === p.tipo && R.faltaSeco(r.valores || {}));
       if(n) hechos++;
-      const t = seco ? 'Falta el peso seco' : !n ? 'Sin cargar' : todo ? 'Listo' : (l[p.items] || []).length ? n + ' de ' + its.length : n + (n === 1 ? ' cargado' : ' cargados');
+      const t = seco ? 'Falta el peso seco' : !n ? 'Sin cargar' : todo ? 'Listo' : conLista ? n + ' de ' + its.length : n + (n === 1 ? ' cargado' : ' cargados');
       if(p.m !== pest) return '';
       return '<button type="button" class="paso' + (todo && !seco ? ' listo' : '') + '" data-paso="' + p.k + '"><span>' + p.nombre + '</span><small>' + t + '</small></button>';
     }).join('');
@@ -57,16 +84,15 @@ const GGReco = (function(){
     $('recoFecha').value = fecha(); $('recoFecha').max = hoyTexto();
     $('reco').innerHTML = '<div class="pest" role="tablist">' + mods.map(m => '<button type="button" role="tab" data-pest="' + m + '" aria-selected="' + (m === pest) + '">' + m + '</button>').join('') + '</div>' +
       '<p class="chico" style="margin:0 0 10px">Visita del ' + diaAr(fecha()) + ' · ' + hechos + ' de ' + pasos.length + ' mediciones empezadas</p>' +
-      (c.estId && l.tipo ? '' : '<p class="estado">Este celular no tiene la lista de este campo: vas a escribir los nombres a mano. Para tenerla, en la notebook tocá "Preparar el celular" y traé acá el archivo.</p>') +
-      (l.tipo ? '' : traer('Traer la lista del campo')) +
+      (enCampo && !(c.estId && l.tipo) ? '<p class="estado">Podés empezar a cargar así. Los nombres de lotes, corrales y silos se escriben una vez y quedan guardados.</p>' : '') +
       '<div class="pasos">' + (enCampo ? GGCelular.CARGAS[sistema].otras.map(k => '<button type="button" class="paso" data-otra="' + k + '"><span>' + nombreCarga(k) + '</span></button>').join('') : filas) + '</div>' +
-      (!enCampo ? '' : '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + R.pasos().map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + (l.tipo ? traer('Actualizar la lista del campo') : ''));
+      (!enCampo ? '' : '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + R.pasos().map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + traer(l.tipo ? 'Actualizar la lista de la notebook' : 'Traer la lista de la notebook (opcional)'));
     $('reco').querySelectorAll('[data-pest]').forEach(b => b.onclick = () => { pest = b.dataset.pest; sessionStorage.setItem(PEST, pest); inicio().then(() => scrollTo(0, 0)); });
     $('reco').querySelectorAll('[data-paso]').forEach(b => b.onclick = () => abrir(R.pasos().find(p => p.k === b.dataset.paso)));
     $('reco').querySelectorAll('[data-otra]').forEach(b => b.onclick = () => { paso = null; modulo = 'otras'; abrirCarga(b.dataset.otra); });
     $('recoFecha').onchange = e => { const f = e.target.value; if(f > hoyTexto()) avisar('La visita no puede tener una fecha que todavía no llegó.'); dia = f && f < hoyTexto() ? f : null; localStorage.setItem(DIA, JSON.stringify({ hoy: hoyTexto(), dia })); inicio(); };
     $('reco').querySelectorAll('[data-ver]').forEach(i => i.onchange = () => {
-      const t = GG.leer(ELEGIDOS) || {}; t[clave()] = [...$('reco').querySelectorAll('[data-ver]:checked')].map(x => x.dataset.ver).concat('_2', '_3');
+      const t = GG.leer(ELEGIDOS) || {}; t[clave()] = [...$('reco').querySelectorAll('[data-ver]:checked')].map(x => x.dataset.ver).concat('_2', '_3', '_4');
       localStorage.setItem(ELEGIDOS, JSON.stringify(t));
       inicio().then(() => { $('reco').querySelector('details').open = true; });
     });
@@ -82,14 +108,16 @@ const GGReco = (function(){
     paso = p; item = null;
     if(!p.items) return cargar({ id: 'unico', nombre: p.nombre });
     const regs = await cargas(), its = items(p, regs);
+    const ini = regs.filter(r => r.tipo === 'rinicial');
+    // Lo cargado hoy en Datos iniciales sirve para la recorrida y el corte del mismo lote
+    if(p.items === 'agro') its.forEach(it => { const r = ini.find(q => de(p, [Object.assign({}, q, { tipo: p.tipo })], it)), v = r && r.valores || {}; if(v.cultivo) it.cultivo = v.cultivo; if(v.hileras) it.hileras = v.hileras; if(v.loteHa && !it.id) it.ha = v.loteHa; });
     $('pasoTitulo').textContent = p.nombre;
     $('pasoItems').innerHTML = its.map((it, i) => {
-      const r = de(p, regs, it), t = r ? R.texto(p.tipo, r.valores, it).join(' · ') || 'Solo nota o foto' : 'Sin cargar';
+      const r = de(p, regs, it), t = r ? R.texto(p.tipo, r.valores, it).join(' · ') || 'Solo nota o foto' : p.tipo === 'rinicial' && it.inicial ? 'Ya están en la notebook' : 'Sin cargar';
       return '<button type="button" class="paso' + (r && !R.faltaSeco(r.valores || {}) ? ' listo' : '') + '" data-i="' + i + '"><span>' + esc(it.nombre || 'Sin nombre') + '</span><small>' + esc(t) + '</small></button>';
-    }).join('') || '<p class="chico">No hay nada en la lista de este campo.</p>';
+    }).join('') || '<p class="chico">Todavía no hay ninguno. Agregá el primero con su nombre.</p>';
     $('pasoItems').querySelectorAll('[data-i]').forEach(b => b.onclick = () => cargar(its[b.dataset.i]));
-    $('pasoOtro').textContent = 'Agregar otro ' + p.uno;
-    if(p.uno === 'ración') $('pasoOtro').textContent = 'Agregar otra ración';
+    $('pasoOtro').textContent = 'Agregar ' + (its.length ? p.uno === 'ración' ? 'otra ' : 'otro ' : '') + p.uno;
     $('pasoOtro').onclick = () => cargar({ id: null, nombre: '' });
     ir('vPaso');
   }
@@ -107,6 +135,7 @@ const GGReco = (function(){
     $('mLugar').value = it.nombre || '';
     crono = v.crono ? JSON.parse(JSON.stringify(v.crono)) : null;
     item._est = v.est || item.est; // la forma del silo cambia qué medidas se piden
+    item._v = v; item.carros = carros();
     item._tiene = Object.keys(v); // lo ya cargado se sigue viendo aunque la lista del campo diga otra cosa
     dibujarCampos(v, !!reg);
     $('btnGuardar').textContent = 'Guardar';
@@ -114,6 +143,7 @@ const GGReco = (function(){
       $('mTexto').value = reg.texto || ''; fotos = (reg.fotos || []).slice(); audio = reg.audio || null;
       verAdjuntos(); lugarYaMedido(reg.gps);
     }
+    ubicarNuevo();
     conectar(); contar();
   }
 
@@ -126,6 +156,53 @@ const GGReco = (function(){
     });
     $('mCampos').innerHTML = html + '<div class="estado" id="recoCuenta"></div>';
     dibujarCrono();
+  }
+  // Cambió algo de lo que dependen los casilleros (cultivo, forma del silo, cómo se saca la densidad)
+  function redibujar(cambio){
+    const v = Object.assign(leer().v, cambio), alto = scrollY, abiertos = [...$('mCampos').querySelectorAll('details[open]>summary')].map(s => s.textContent);
+    item._v = v; dibujarCampos(v, true);
+    $('mCampos').querySelectorAll('details').forEach(d => { if(abiertos.includes(d.querySelector('summary').textContent)) d.open = true; });
+    scrollTo(0, alto);
+  }
+
+  // ---------- Puntos de la recorrida ----------
+  // Cada punto queda con el lugar donde se tocó "Agregar otro punto". Se guarda al sumar uno: no se pierde si se cierra la aplicación.
+  let nroPunto = 0;
+  const lugarPunto = p => p.lat !== undefined ? 'Lugar marcado.' : 'Sin lugar marcado.';
+  function punto(c, p, i){
+    const id = 'pt' + (++nroPunto) + '_';
+    return '<div class="grupo punto"' + (p.lat !== undefined ? ' data-lat="' + p.lat + '" data-lng="' + p.lng + '"' : '') + '><b>Punto ' + (i + 1) + '</b><div class="dePunto">' + c.sub.map(s => '<div' + (s.t === 'lista' ? ' class="ancho"' : '') + '><label for="' + id + s.k + '">' + esc(s.n) + '</label><input id="' + id + s.k + '" data-p="' + s.k + '" autocomplete="off" ' + (s.t === 'num' ? 'inputmode="decimal"' : 'list="ptMalezas"') + ' value="' + esc(conComa(p[s.k])) + '"></div>').join('') + '</div>' +
+      '<div class="estado" data-donde>' + lugarPunto(p) + '</div><div class="fila"><button type="button" class="grande claro" data-aca>Marcar acá</button><button type="button" class="grande claro" data-sinpunto>Quitar punto</button></div></div>';
+  }
+  const conMalezas = c => '<datalist id="ptMalezas">' + ((c.sub.find(s => s.t === 'lista') || {}).op || []).map(o => '<option value="' + esc(o) + '">').join('') + '</datalist>';
+  const leerPunto = (caja, c, i, mal) => {
+    const p = {};
+    c.sub.forEach(s => { const e = caja.querySelector('[data-p="' + s.k + '"]'), t = e ? e.value.trim() : ''; if(!t) return; const x = s.t === 'num' ? numero(t, s.max >= 5000) : t; if(s.t === 'num' && !(x >= s.min && x <= s.max)) mal.push({ n: 'Punto ' + (i + 1) + ', ' + s.n, min: s.min, max: s.max }); else p[s.k] = x; });
+    if(p.cuenta === undefined){ delete p.surco; delete p.marco; } // viene puesto del punto anterior
+    if(!Object.keys(p).length) return null; // sin datos no cuenta, aunque tenga el lugar
+    if(caja.dataset.lat) Object.assign(p, { lat: Number(caja.dataset.lat), lng: Number(caja.dataset.lng) });
+    return p;
+  };
+  async function ubicar(caja){
+    const t = caja.querySelector('[data-donde]'); if(!gpsOk){ t.textContent = 'Este celular no da la ubicación.'; return; }
+    t.textContent = 'Buscando dónde estás…';
+    const g = await dondeEstoy(0); if(!caja.isConnected) return;
+    if(g){ caja.dataset.lat = Math.round(g.lat * 1e6) / 1e6; caja.dataset.lng = Math.round(g.lon * 1e6) / 1e6; }
+    t.textContent = g ? 'Lugar marcado (precisión ' + g.prec + ' m).' : caja.dataset.lat ? 'Lugar marcado antes: ahora no se pudo leer.' : 'Sin ubicación: se guarda igual.';
+  }
+  // El primer punto de una recorrida nueva se marca solo
+  function ubicarNuevo(){ const c = $('mCampos').querySelector('.punto'); if(c && !reg) ubicar(c); }
+  async function sumarPunto(g){
+    const c = defs()[g.dataset.k], lugar = $('mLugar').value.trim(), cajas = [...g.querySelectorAll('.punto')], ult = cajas[cajas.length - 1];
+    if(!lugar){ avisar('Primero poné el nombre del ' + paso.uno + '.'); return $('mLugar').focus(); }
+    if(!leerPunto(ult, c, cajas.length - 1, [])) return avisar('El punto ' + cajas.length + ' todavía no tiene datos.');
+    const { v, mal } = leer(), e = mal.length ? fuera(mal[0]) : R.error(tipo, v, item); if(e) return avisar(e);
+    const ya = await yaCargada(lugar); if(ya === false) return;
+    try { await persistir(v, lugar, $('mTexto').value.trim(), ya); } catch(_){ return avisar('No se pudo guardar: el celular no tiene lugar.'); }
+    completarLugar(reg.id);
+    const a = leerPunto(ult, c, 0, []) || {}, n = {}; ['surco', 'marco'].forEach(k => { if(a[k] !== undefined) n[k] = a[k]; });
+    g.querySelector('[data-puntos]').insertAdjacentHTML('beforeend', punto(c, n, cajas.length));
+    const nueva = g.querySelector('[data-puntos]').lastElementChild; nueva.scrollIntoView({ block: 'start' }); ubicar(nueva);
   }
 
   // ---------- Cronómetro de la carga del mixer ----------
@@ -169,23 +246,37 @@ const GGReco = (function(){
       return '<div' + at + '><label>' + esc(c.n) + '</label>' + (c.col.length > 1 ? '<div class="fila chico' + (c.col.length > 2 ? ' varias' : '') + '">' + c.col.map(x => '<span>' + x[1] + '</span>').join('') + '</div>' : '') + '<div data-filas>' + l.map((x, i) => renglon(c, x, i)).join('') + '</div><button type="button" class="grande claro" data-mas>Agregar ' + c.uno + '</button></div>';
     }
     if(c.t === 'crono') return '<div' + at + '></div>';
+    if(c.t === 'puntos') return '<div' + at + '>' + conMalezas(c) + '<div data-puntos>' + ((v || []).length ? v : [{}]).map((p, i) => punto(c, p, i)).join('') + '</div><button type="button" class="grande claro" data-maspunto>Agregar otro punto</button></div>';
+    if(c.t === 'lista') return '<div' + at + '><label for="' + id + '">' + esc(c.n) + '</label><input id="' + id + '" list="' + id + '_l" autocomplete="off" value="' + esc(v || '') + '"><datalist id="' + id + '_l">' + c.op.map(o => '<option value="' + esc(o) + '">').join('') + '</datalist></div>';
     if(c.t === 'si') return '<div' + at + '><label class="marca"><input type="checkbox"' + (v ? ' checked' : '') + '> ' + c.n + '</label></div>';
     if(c.t === 'txt') return '<div' + at + '><label for="' + id + '">' + c.n + '</label><input id="' + id + '" autocomplete="off" value="' + esc(v || '') + '"></div>';
-    if(c.t === 'fecha') return '<div' + at + '><label for="' + id + '">' + c.n + '</label><input type="date" id="' + id + '" value="' + (v || fecha()) + '" max="' + hoyTexto() + '"></div>';
+    if(c.t === 'fecha') return '<div' + at + '><label for="' + id + '">' + c.n + '</label><input type="date" id="' + id + '" value="' + (v || (c.libre ? '' : fecha())) + '" max="' + hoyTexto() + '"></div>';
     return '<div' + at + '><label for="' + id + '">' + esc(c.n) + '</label><input id="' + id + '" inputmode="decimal" autocomplete="off" value="' + conComa(v) + '"></div>';
   }
   const defs = () => Object.fromEntries(R.campos(tipo, item).map(c => [c.k, c]));
   function conectar(){
     const caja = $('mCampos');
     caja.oninput = contar;
+    caja.onchange = e => { const g = e.target.closest('[data-k]'); if(g && g.dataset.t === 'lista' && (defs()[g.dataset.k] || {}).redibuja){ redibujar(); contar(); } };
     caja.onclick = e => {
       const o = e.target.closest('[data-o]'), mas = e.target.closest('[data-mas]'), z = e.target.closest('[data-entra],[data-empieza],[data-corte],[data-deshacer]');
       if(z) return tocarCrono(z);
+      const pt = e.target.closest('.punto');
+      if(e.target.closest('[data-maspunto]')) return sumarPunto(e.target.closest('[data-k]'));
+      if(e.target.closest('[data-aca]')) return ubicar(pt);
+      if(e.target.closest('[data-sinpunto]')){
+        const g = pt.closest('[data-k]'), c = defs()[g.dataset.k];
+        if(leerPunto(pt, c, 0, []) && !confirm('¿Quitar este punto?')) return;
+        pt.remove(); if(!g.querySelector('.punto')) g.querySelector('[data-puntos]').innerHTML = punto(c, {}, 0);
+        g.querySelectorAll('.punto>b').forEach((b, i) => { b.textContent = 'Punto ' + (i + 1); });
+        return contar();
+      }
       if(o){
         const g = o.closest('[data-k]'), ya = o.getAttribute('aria-pressed') === 'true';
         if(g.dataset.t === 'op') g.querySelectorAll('[data-o]').forEach(b => b.setAttribute('aria-pressed', 'false'));
         o.setAttribute('aria-pressed', String(!ya));
         if(g.dataset.k === 'est'){ const puesto = leer().v; item._est = ya ? undefined : o.dataset.o; const alto = scrollY; dibujarCampos(Object.assign(puesto, { est: item._est }), true); $('mCampos').querySelector('details').open = true; scrollTo(0, alto); }
+        else if((defs()[g.dataset.k] || {}).redibuja) redibujar();
         contar();
       }
       if(mas){ const g = mas.closest('[data-k]'), f = g.querySelector('[data-filas]'); f.insertAdjacentHTML('beforeend', renglon(defs()[g.dataset.k], null, f.children.length)); f.lastElementChild.querySelector('input').focus(); }
@@ -207,8 +298,9 @@ const GGReco = (function(){
       else if(c.t === 'multi'){ if(apretados().length) v[c.k] = apretados(); }
       else if(c.t === 'crono'){ if(crono) v.crono = JSON.parse(JSON.stringify(crono)); }
       else if(c.t === 'si'){ if(g.querySelector('input').checked) v[c.k] = true; }
-      else if(c.t === 'txt'){ const s = g.querySelector('input').value.trim(); if(s) v[c.k] = s; }
-      else if(c.t === 'fecha') v[c.k] = g.querySelector('input').value || fecha();
+      else if(c.t === 'puntos'){ const l = [...g.querySelectorAll('.punto')].map((p, i) => leerPunto(p, c, i, mal)).filter(Boolean); if(l.length) v[c.k] = l; }
+      else if(c.t === 'txt' || c.t === 'lista'){ const s = g.querySelector('input').value.trim(); if(s) v[c.k] = s; }
+      else if(c.t === 'fecha'){ const s = g.querySelector('input').value || (c.libre ? '' : fecha()); if(s) v[c.k] = s; }
       else if(c.t === 'filas'){
         const l = [...g.querySelectorAll('.filaM')].map(f => {
           const x = {};
@@ -218,27 +310,31 @@ const GGReco = (function(){
         if(l.length) v[c.k] = l;
       } else {
         const enMili = c.k === 'ce' && $('mCampos').querySelector('[data-k="unidad"] [data-o="ms"][aria-pressed="true"]');
-        const x = numero(g.querySelector('input').value, c.max >= 100000 && !enMili);
+        const x = numero(g.querySelector('input').value, (c.max >= 100000 || GGAgroCel.es(tipo) && c.max >= 5000) && !enMili);
         if(x === undefined) return;
         if(!(x >= c.min && x <= c.max)) mal.push(c); else v[c.k] = x;
       }
     });
     return { v, mal };
   }
-  function contar(){ const t = R.cuenta(tipo, leer().v), e = $('recoCuenta'); e.textContent = t; e.hidden = !t; }
+  function contar(){ const t = R.cuenta(tipo, leer().v, item), e = $('recoCuenta'); e.textContent = t; e.hidden = !t; }
   // Lo que viene puesto de antes (unidad, quién la toma) no alcanza para decir que se midió
-  const vacio = v => !Object.keys(v).some(k => !['unidad', 'donde', 'sol', 'toma', 'dia', 'est', 'calador', 'que', 'mzMarca', 'con'].includes(k));
+  const vacio = v => GGAgroCel.es(tipo) ? GGAgroCel.vacio(tipo, v) : !Object.keys(v).some(k => !['unidad', 'donde', 'sol', 'toma', 'dia', 'est', 'calador', 'que', 'mzMarca', 'con'].includes(k));
 
+  const fuera = c => 'Revisá "' + c.n + '": va de ' + conComa(c.min ?? 0) + ' a ' + conComa(c.max) + '.';
+  // Agregado a mano con un nombre que ya se cargó hoy: es la misma carga. false: no la quiso reemplazar
+  async function yaCargada(lugar){
+    const ya = reg || (!item.nombre ? de(paso, await cargas(), { nombre: lugar }) : null);
+    return ya && !reg && !confirm('Ya hay una carga de "' + lugar + '" en esta visita. ¿La reemplazo?') ? false : ya || null;
+  }
   async function guardar(){
     const { v, mal } = leer(), lugar = $('mLugar').value.trim(), texto = $('mTexto').value.trim();
     if(!lugar){ avisar('Poné el nombre.'); return $('mLugar').focus(); }
-    if(mal.length) return avisar('Revisá "' + mal[0].n + '": va de ' + conComa(mal[0].min ?? 0) + ' a ' + conComa(mal[0].max) + '.');
-    const e = R.error(tipo, v);
+    if(mal.length) return avisar(fuera(mal[0]));
+    const e = R.error(tipo, v, item);
     if(e) return avisar(e);
     if(vacio(v) && !texto && !fotos.length && !audio) return avisar('No hay nada cargado todavía.');
-    // Agregado a mano con un nombre que ya se cargó hoy: es la misma carga
-    const ya = reg || (!item.nombre ? de(paso, await cargas(), { nombre: lugar }) : null);
-    if(ya && !reg && !confirm('Ya hay una carga de "' + lugar + '" en esta visita. ¿La reemplazo?')) return;
+    const ya = await yaCargada(lugar); if(ya === false) return;
     try { await persistir(v, lugar, texto, ya); } catch(_){ return avisar('No se pudo guardar: el celular no tiene lugar. Pasá lo cargado a la notebook y borralo del celular.'); }
     completarLugar(reg.id);
     volver();
@@ -246,14 +342,17 @@ const GGReco = (function(){
   async function persistir(v, lugar, texto, ya = reg){
     if(['rmixer', 'rcarga'].includes(tipo) && (item.mezcla || []).length) v.nombres = Object.fromEntries(item.mezcla.map(x => [x.key, x.nombre]));
     if(tipo === 'rguardado' && item.unidad) v.en = item.unidad;
+    if(GGAgroCel.es(tipo)) GGAgroCel.cerrar(tipo, v, item);
     const ahora = new Date(), hora = ahora.toTimeString().slice(0, 5);
     const r = Object.assign(campoElegido(), { id: ya ? ya.id : GGCelular.nuevoId(), tipo, itemId: item.id && item.id !== 'unico' ? item.id : ya ? ya.itemId || null : null, lugar: paso.items ? lugar : '', valores: v, texto, fotos, audio,
       gps: lugarGps || (ya && ya.gps) || null, fecha: fecha(), hora: ya ? ya.hora : hora, creado: ya ? ya.creado : ahora.toISOString(), modificado: ahora.toISOString() });
     r.modulo = null;
     reg = r; // antes de guardar: dos toques seguidos son la misma carga
     await GGCelular.guardar(r);
+    if(paso.items && !r.itemId) recordar(paso.items, GGAgroCel.es(tipo) ? { nombre: lugar, ha: v.loteHa, cultivo: v.cultivo, hileras: v.hileras } : { nombre: lugar });
+    if(tipo === 'rcorte' && GGAgroCel.nuevoCarro(v)) recordar('carros', GGAgroCel.carro(v));
   }
   function volver(){ if(paso && paso.items) abrir(paso); else { paso = null; ir('vInicio'); } }
 
-  return { inicio, guardar, volver, fecha, traerLista, activa: () => !!paso, salir: () => { paso = null; } };
+  return { recordar, olvidar, inicio, guardar, volver, fecha, traerLista, activa: () => !!paso, salir: () => { paso = null; } };
 })();

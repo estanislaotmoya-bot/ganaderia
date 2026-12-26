@@ -40,7 +40,7 @@
     mira: '<circle cx="12" cy="12" r="7"/><path d="M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4"/>', volver: '<path d="M8.500 5L4 9.500 8.500 14M4 9.500h10.500a5 5 0 0 1 0 10H10"/>', carpeta: '<path d="M3.500 19V5h6l2 2.500h9V19z"/>'
   };
   const MAPA = { '🗑':'tacho','✏':'lapiz','💾':'guardar','➕':'mas','❌':'cruz','✖':'cruz','✅':'tilde','🔄':'girar','⚠':'aviso','🚨':'aviso','ℹ':'info','📥':'bajar','📲':'bajar','📤':'subir','👁':'ver','🖨':'imprimir','📍':'lugar','🎯':'mira','↩':'volver','📂':'carpeta' };
-  const PUNTO = { '🔴':'#DC2626','🟠':'#EA580C','🟡':'#D6A100','🟢':'#16A34A' };
+  const PUNTO = { '🔴':'#DC2626','🟠':'#EA580C','🟡':'#6E8394','🟢':'#16A34A' };
   const EMOJI = /(?:[\u{1F000}-\u{1FAFF}]|[☀-✒✖-➿⬛⬜⭐⌚-⏿ℹ↩])[️‍]*[  ]?/gu;
   const limpiar = t => String(t).replace(EMOJI, '');
 

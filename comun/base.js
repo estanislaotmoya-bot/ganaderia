@@ -61,19 +61,19 @@ const GG = {
 
   MODULOS: [
     { id: 'inicio',    nombre: 'Campo', archivo: 'index.html' },
+    { id: 'agricultura', nombre: 'Agricultura', archivo: '11-Agricultura.html' },
     { id: 'forraje',   nombre: 'Forrajes',  archivo: '03-01-forraje.html' },
     { id: 'pasturas',  nombre: 'Forrajes',  archivo: '03-02-pasturas.html' },
     { id: 'rodeo',     nombre: 'Rodeo',     archivo: '04-03-Rodeo.html' },
     { id: 'rodeofeed', nombre: 'Rodeo', archivo: '04-04-rodeo-feedlot.html' },
     { id: 'nutricion', nombre: 'Nutrición', archivo: '05-Nutricion V5.html' },
-    { id: 'balance',   nombre: 'Balance',   archivo: '06-Balance.html' },
+    { id: 'balance',   nombre: 'Balance y Producción', archivo: '06-Balance.html' },
     { id: 'rodeocria', nombre: 'Rodeo', archivo: '04-02-rodeo-cria.html' },
     { id: 'reqcria', nombre: 'Requerimientos', archivo: '05-02-requerimientos-cria.html' },
     { id: 'balancecria', nombre: 'Balance', archivo: '06-02-balance-cria.html' },
     { id: 'admincria', nombre: 'Rdo. económico', archivo: '07-02-administracion-cria.html' },
     { id: 'economia',  nombre: 'Rdo. económico',    archivo: '07-03Economia.html' },
     { id: 'seguimiento', nombre: 'Seguimiento', archivo: '09-Seguimiento.html' },
-    { id: 'agricultura', nombre: 'Agricultura', archivo: '11-Agricultura.html' },
     { id: 'informes',  nombre: 'Informes',  archivo: '08.03-Informes.html' }
   ],
 
@@ -108,19 +108,20 @@ const GG = {
   sinRangoMs(n){ return String(n || '').replace(/\s*(<30|30-35|>35)% MS$/, '').trim(); },
 
   // Marca corta de lo cargado en Rodeo: si cambió, los requerimientos que Nutrición pasó a Balance quedaron viejos
+  // El número del principio se sube cuando cambia lo que pasa Nutrición, para que se rehaga solo (2: lo buscado, 24-12-2026)
   huellaRodeo(){
-    const t = (localStorage.getItem(CLAVES.RODEO) || '') + '|' + GG.fechaVisita();
+    const t = '3|' + (localStorage.getItem(GG.esFeedlot() ? CLAVES.FEEDLOT_RODEO : CLAVES.RODEO) || '') + '|' + GG.fechaVisita();
     let h = 0;
     for(let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
     return h;
   },
   // Referencias de comedero. Fuentes y páginas: NOTAS/DATOS-MIXER-COMEDEROS-PENN-STATE.md.
-  // Sobrante: tambo, capa fina de menos del 10 % (Fattore 2014); feedlot, 5 a 10 % (Feldkamp y otros 2014).
+  // Sobrante: tambo, 2 a 5 % (Univ. de Kentucky) y 1 a 3 % en alta producción (Penn State, Rosemond 2024); feedlot, 5 a 10 % (Feldkamp y otros 2014).
   // En feedlot menos de 5 % también es habitual con entrega regulada: no se marca.
   sobrante(){
     const f = GG.esFeedlot();
-    return { texto: f ? '5 a 10%' : 'menos de 10%', nota: f ? '2' : '1', autor: f ? 'Feldkamp y otros 2014, AACREA' : 'Fattore 2014',
-      fuera: p => p > 10 || (f ? false : p === 10 || p <= 0), notaFuera: n => f ? Number(n) > 2 : Number(n) !== 1 };
+    return { texto: f ? '5 a 10%' : '1 a 5%', nota: f ? '2' : '1', rotulo: 'Nota de comedero (0 a ' + (f ? 4 : 5) + ')', autor: f ? 'Feldkamp y otros 2014, AACREA' : 'Univ. de Kentucky; Penn State, Rosemond 2024',
+      fuera: p => f ? p > 10 : p > 5 || p < 1, notaFuera: n => f ? Number(n) > 2 : Number(n) !== 1 };
   },
   // Penn State con malla de 4 mm: la tabla es solo para vacas en lactancia (Penn State Extension 2025).
   // Tamices cargados en gramos o en %: siempre se muestran en % del total.
@@ -132,11 +133,11 @@ const GG = {
   },
   enLeche(cat){ return !GG.esFeedlot() && /orde[nñ]e|fresca|lactating/i.test(String(cat || '')); },
   // Comedero por animal, en cm: vacas 50 a 60 (Giordano y otros 2010); corral de engorde 30 (Kugler 2015). Recría de tambo: sin fuente.
-  // Preparto 90 (Bargo y otros 2009, p. 6).
+  // Preparto 90 (Bargo y otros 2009, p. 6). Óptimo: vacas hasta 76 (Univ. de Kentucky), engorde 35 a 40 (INTA Balcarce).
   frente(cat){
-    if(GG.esFeedlot()) return { min: 30, texto: '30 cm', autor: 'Kugler 2015' };
+    if(GG.esFeedlot()) return { min: 30, texto: '30 cm', optimo: '35 a 40', autor: 'Kugler 2015' };
     if(/pre ?[-_]?parto/i.test(String(cat || ''))) return { min: 90, texto: '90 cm (preparto)', autor: 'Bargo y otros 2009, INTA-AACREA' };
-    return GG.enLeche(cat) || /seca|pre ?-?parto/i.test(String(cat || '')) ? { min: 50, texto: '50 a 60 cm', autor: 'Giordano y otros 2010, INTA' } : null;
+    return GG.enLeche(cat) || /seca|pre ?-?parto/i.test(String(cat || '')) ? { min: 50, texto: '50 a 60 cm', optimo: /fresca/i.test(String(cat || '')) ? '76' : 'hasta 76', autor: 'Giordano y otros 2010, INTA' } : null;
   },
   // pH de orina del preparto, promedio del grupo (manual 6.4, tabla 6.4.5). Solo vacas Holando.
   // Con sales: 6,2 a 6,8 (Espino 2006, Amaral-Phillips 2017, Goff 2012). Se marca recién arriba de 7 o debajo de 5,5,
@@ -167,6 +168,23 @@ const GG = {
     const lista = GG.delSistema(m1.establishments || m1.establecimientos || []);
     const id = ctx.estActivoId || m1.activeEstId;
     return lista.find(e => e.id === id) || lista[0] || null;
+  },
+
+  // Guachera: antes la leche iba aparte (c.leche) y ahora es un renglón más de la ración. Pasa lo cargado, sin perder nada.
+  lecheAlDia(c){
+    const l = c && c.leche; if(!l) return c;
+    const n = v => Number(v) || 0, polvo = l.tipo === 'sustituto', ing = (c.ingredientes || []).filter(i => l.tipo === 'stock' || !i.liquido);
+    if(l.tipo !== 'stock' && n(l.litros) > 0){
+      const kg = Number((n(l.litros) * (polvo ? (n(l.gL) || 125) / 1000 : 1)).toFixed(4)), x = { alimentoKey: 'campo_leche_' + (polvo || l.tipo === 'descarte' ? l.tipo : 'venta'), kgTalCual: kg };
+      if(n(l.pb) > 0 || n(l.grasa) > 0){ // composición cargada: en % de la leche o del polvo, pasa a base seca
+        const ms = polvo ? 96 : 12.5, pb = n(l.pb) || (polvo ? 22 : 3.2), g = n(l.grasa) || (polvo ? 16 : 3.6);
+        x.p_pb = Number((pb / ms * 1000).toFixed(1));
+        x.p_em = Number(((pb * 5.65 + g * 9.4 + Math.max(0, ms - pb - g - (polvo ? 7 : 0.7)) * 4) / ms * 0.912).toFixed(3));
+      }
+      ing.unshift(x);
+    }
+    c.ingredientes = ing; delete c.leche;
+    return c;
   },
 
   // Ración confirmada por el nutricionista: deja de valer si cambian los alimentos o los kilos.
@@ -202,6 +220,65 @@ const GG = {
     });
   },
 
+  // Peso, partos, preñez, grasa y proteína del corral se cargan en Rodeo (24-12-2026). Los que se habían puesto en Nutrición pasan una sola vez,
+  // sin pisar nada; un valor de fábrica (3,6% de grasa, tercer parto) no es un dato y no pasa.
+  // cat.deRodeo: lo último que se vio en Rodeo. La ración toma lo que cambie desde ahí; null = todavía no se miró, así los números de antes quedan como estaban.
+  PRENEZ: { vaca_ordene: 60, vaca_fresca: 0, vaca_seca: 230, vaca_preparto: 265 },
+  corralARodeo(){
+    const r = GG.leer(CLAVES.RODEO), n = GG.leer(CLAVES.NUTRICION); if(!r || !n || !Array.isArray(n.categorias)) return;
+    let cambio = false;
+    n.categorias.forEach(cat => {
+      if(!cat.corralM4Id || cat.deRodeo || ['guachera', 'engorde'].includes(cat.istate)) return;
+      const c = (r.corrales || []).find(x => x.id === cat.corralM4Id), x = c || (r.corralesNRC || []).find(y => y.id === cat.corralM4Id); if(!x) return;
+      const con = !!c && (r.animales || []).some(a => a.activo !== false && a.corralId === c.id), vaca = /^(vaca|lactating)/.test(cat.istate);
+      const valor = v => Number(v) > 0 ? Number(v) : null, pasar = (k, v) => { if(x[k] === undefined && v !== null) x[k] = v; };
+      if(c && !GG.pesoCorral({}, (r.animales || []).filter(a => a.activo !== false && a.corralId === c.id))) pasar('peso', valor(cat.pv));
+      if(vaca){
+        if(!con && Number(cat.numLactancia) !== 3) pasar('numLactancia', valor(cat.numLactancia));
+        if(cat.diasGestacion !== undefined && Number(cat.diasGestacion) !== GG.PRENEZ[cat.istate === 'lactating' ? 'vaca_ordene' : cat.istate]) pasar('diasPrenez', Number(cat.diasGestacion) || 0);
+        if(c && !con){ if(Number(cat.grasa) !== 3.6) pasar('grasa', valor(cat.grasa)); pasar('proteina', valor(cat.proteina)); }
+      }
+      cat.deRodeo = { pv: x.peso || undefined, numLactancia: con || !vaca ? null : x.numLactancia, diasGestacion: vaca ? x.diasPrenez : null, grasa: con ? null : x.grasa, proteina: con ? null : x.proteina, cantAnimales: null };
+      cambio = true;
+    });
+    if(cambio){ localStorage.setItem(CLAVES.RODEO, JSON.stringify(r)); localStorage.setItem(CLAVES.NUTRICION, JSON.stringify(n)); }
+  },
+
+  // Feedlot, lo mismo: raza, sexo, frame e implante pasan una sola vez de la ración al corral de Rodeo. Desde ahí se corrigen en Rodeo.
+  tropaARodeo(){
+    const t = GG.leer(CLAVES.FEEDLOT_RODEO), n = GG.leer(CLAVES.NUTRICION); if(!t || !n || !Array.isArray(n.categorias)) return;
+    const cs = Object.values(t).flatMap(d => (d && d.corrales) || []); let cambio = false;
+    n.categorias.forEach(cat => {
+      if(!cat.corralM4Id || cat.deRodeo || cat.istate !== 'engorde') return;
+      const c = cs.find(x => x.id === cat.corralM4Id); if(!c) return;
+      if(cat.itype) c.raza = cat.itype;
+      if(Number(cat.frame) > 0) c.frame = Number(cat.frame);
+      if(cat.implante) c.implante = 'si';
+      if(cat.sexo && cat.sexo !== GG.sexoDeCategoria(c.categoria)) c.sexo = cat.sexo;
+      cat.deRodeo = { tropa: true }; cambio = true;
+    });
+    if(cambio){ localStorage.setItem(CLAVES.FEEDLOT_RODEO, JSON.stringify(t)); localStorage.setItem(CLAVES.NUTRICION, JSON.stringify(n)); }
+  },
+  sexoDeCategoria: c => /ternera|vaquillona|vaca/i.test(c || '') ? 'hembra' : 'macho',
+
+  // Corrales donde todos los animales con caravana son jóvenes, novillos o toros: Nutrición, Balance y Rdo. económico los toman
+  // con la misma forma que un grupo por cantidad, para que no pasen por vacas en ordeñe.
+  JOVENES: { vaquillona_serv: 'Vaquillonas preñadas', vaquillona_2: 'Recría 2', vaquillona_1: 'Recría 1', ternero_destete: 'Terneras', ternero_mamando: 'Terneras', novillo: 'Novillos', toro: 'Toros' },
+  // Peso de un corral: el promedio de los animales con caravana, si al menos la mitad tiene peso; si no, el cargado para todo el corral.
+  pesoCorral(c, as){
+    const p = as.map(a => Number(a.peso)).filter(x => x > 0), dado = Number(c.peso) > 0 ? Number(c.peso) : 0;
+    return p.length && (p.length * 2 >= as.length || !dado) ? Math.round(p.reduce((s, x) => s + x, 0) / p.length) : dado;
+  },
+  corralesJovenes(m4){
+    const por = new Map();
+    ((m4 || {}).animales || []).forEach(a => { if(a.activo === false || !a.corralId) return; if(!por.has(a.corralId)) por.set(a.corralId, []); por.get(a.corralId).push(a); });
+    return ((m4 || {}).corrales || []).filter(c => por.has(c.id) && por.get(c.id).every(a => GG.JOVENES[a.categoriaKey])).map(c => {
+      const as = por.get(c.id), n = {};
+      as.forEach(a => { n[a.categoriaKey] = (n[a.categoriaKey] || 0) + 1; });
+      return Object.assign({}, c, { nombreCorral: c.nombre, categoria: GG.JOVENES[Object.keys(n).sort((x, y) => n[y] - n[x])[0]], cantidad: as.length, peso: GG.pesoCorral(c, as) || c.peso });
+    });
+  },
+
   // Lotes de ordeñe cargados por cantidad, sin caravanas. Si el corral tiene animales con caravana, cuentan esos.
   porCantidad(r){
     r = r || GG.rodeo() || {};
@@ -229,7 +306,7 @@ const GG = {
   },
   balance(){ const e = GG.establecimiento(); return GG._balancePorCampo()[e ? e.id : 'default'] || {}; },
   // Lo observado en un corral vale solo para su visita: en otra fecha arranca vacío y lo anterior queda en porFecha.
-  DATOS_DE_VISITA: ['scoreComedero', 'ajusteOfertaPct', 'pctRechazo', 'pesaje', 'factorExterno', 'obs', 'scoreBosta', 'pctRumia', 'saludRuminal', 'estadoComedero', 'competencia',
+  DATOS_DE_VISITA: ['scoreComedero', 'ajusteOfertaPct', 'pctRechazo', 'pesaje', 'factorExterno', 'obs', 'scoreBosta', 'pctRumia', 'saludRuminal', 'estadoComedero', 'competencia', 'vacio', 'sirvio',
     'psEntSup', 'psEntMed', 'psEntInf', 'psEntFon', 'psPostSup', 'psPostMed', 'psPostInf', 'psPostFon', 'mzMarca', 'mzVals'],
   operativaDeVisita(op){
     const f = GG.fechaVisita();
@@ -243,8 +320,14 @@ const GG = {
     delete r.porFecha[f];
     return r;
   },
-  // Tambo lee el comedero con la escala de Fattore 2014: 0 limpio, 1 menos de 10 %, 2 de 25 a 50 %, 3 más de 50 %, 4 sin tocar.
-  // Lo guardado con la escala anterior (0,5 / 1 / 2 hasta 10 %; 3 de 10 a 20 %; 4 intacto) se pasa una sola vez.
+  // Tambo lee el comedero con la escala de Penn State (decidido el 24-12-2026): 0 nada, 1 menos de 5 %, 2 cerca de 10 %, 3 cerca de 25 %, 4 cerca de 50 %, 5 sin tocar.
+  // De la escala de Fattore (1 menos de 10 %, 2 de 25 a 50 %, 3 más de 50 %, 4 sin tocar): con el porcentaje cargado manda el porcentaje; sin él, la nota más parecida.
+  notaPenn(nota, pct){
+    const n = Number(nota), p = parseFloat(pct);
+    if(nota === undefined || nota === null || nota === '' || !(n > 0)) return nota;
+    return Number.isFinite(p) ? (p <= 5 ? '1' : p < 17.5 ? '2' : p < 37.5 ? '3' : p < 75 ? '4' : '5') : ({ 1: '1', 2: '3', 3: '4', 4: '5' })[n] || '1';
+  },
+  // Lo guardado con las escalas anteriores (la primera: 0,5 / 1 / 2 hasta 10 %; 3 de 10 a 20 %; 4 intacto) se pasa una sola vez.
   _pasarNotas(){
     const campos = (GG.leer(CLAVES.CAMPO) || {}).establishments || [], t = GG._balancePorCampo(), hechos = {};
     let hay = false;
@@ -255,9 +338,9 @@ const GG = {
     };
     campos.filter(e => GG.sistemaDelCampo(e) === 'tambo').forEach(e => {
       Object.entries((t[e.id] || {}).operativaPorCorral || {}).forEach(([id, op]) => {
-        if(!op || op.escala === 'fattore') return;
-        pasa(op); Object.values(op.porFecha || {}).forEach(pasa);
-        op.escala = 'fattore'; hechos[id] = op.scoreComedero; hay = true;
+        if(!op || op.escala === 'penn') return;
+        [op].concat(Object.values(op.porFecha || {})).forEach(x => { if(!x) return; if(op.escala !== 'fattore') pasa(x); if(x.scoreComedero !== undefined) x.scoreComedero = GG.notaPenn(x.scoreComedero, x.pctRechazo); });
+        op.escala = 'penn'; hechos[id] = op.scoreComedero; hay = true;
       });
     });
     if(!hay) return;
@@ -270,6 +353,13 @@ const GG = {
       Object.values(pc).forEach(x => { if(x && x.BALANCE_PUENTE) try { x.BALANCE_PUENTE = JSON.stringify(arreglar(JSON.parse(x.BALANCE_PUENTE))); } catch(_) {} });
       localStorage.setItem(CLAVES.POR_CAMPO, JSON.stringify(pc));
     }
+  },
+  // Tamaño de la mezcladora de balanceado, kg por mezcla: se carga en Nutrición, uno por campo. Si falta, el que antes se ponía en Balance. 0 = sin cargar.
+  mezcladoraKg(id){
+    const m = (GG.leer(CLAVES.NUTRICION) || {}).mezcladoras || {};
+    if(m[id] !== undefined) return Number(m[id]) || 0;
+    const viejo = Object.entries((GG._balancePorCampo()[id] || {}).mezcladora || {}).find(([k, x]) => k.startsWith(id + '|') && x && Number(x.tandaKg) > 0);
+    return viejo ? Number(viejo[1].tandaKg) : 0;
   },
   guardarBalance(estado){
     const e = GG.establecimiento(), t = GG._balancePorCampo(), id = e ? e.id : 'default';
