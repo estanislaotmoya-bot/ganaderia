@@ -46,7 +46,8 @@ svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:1
 [hidden]{display:none!important}
 /* La foto del sistema va detrás de todo; los botones son traslúcidos, como en la entrada de la notebook (pedido del usuario) */
 body{--vidrio:rgba(18,36,28,.42);--filo:rgba(255,255,255,.42);--claro:#D3E6DB;--text:#FFF;--text-muted:rgba(255,255,255,.86);--border:rgba(255,255,255,.28);--border-hi:var(--filo);--bg-card:var(--vidrio);--bg-alt:var(--vidrio);background:#1F3A2E;color-scheme:dark}
-#fondos,#fondos>*{position:fixed;inset:0;pointer-events:none}#fondos{z-index:-1;background:#1F3A2E;overflow:hidden}
+/* --alto: alto de la pantalla sin las barras del celular; no cambia cuando aparecen, para que nada se corra */
+#fondos{position:fixed;top:0;left:0;right:0;height:var(--alto,100%);pointer-events:none}#fondos>*{position:absolute;inset:0}#fondos{z-index:-1;background:#1F3A2E;overflow:hidden}
 #fondos .fondo{background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease}#fondos .fondo.ver{opacity:1}
 #fondos .velo{background:linear-gradient(rgba(31,58,46,.05) 35%,rgba(31,58,46,.88) 72%)}
 /* Adentro, la foto va más tapada para que se lean los números */
@@ -55,7 +56,7 @@ option{background:#fff;color:#1F2925}
 input::placeholder,textarea::placeholder{color:rgba(255,255,255,.72)}
 input:focus,select:focus,textarea:focus{outline:0;border-color:#FFF;background:rgba(18,36,28,.62)}
 button:focus-visible{outline:2px solid #FFF;outline-offset:2px}
-#vSistema{min-height:100vh;min-height:100dvh;box-sizing:border-box;display:flex;padding:64px 18px 18px}
+#vSistema{min-height:100vh;min-height:var(--alto,100dvh);box-sizing:border-box;display:flex;padding:64px 18px 18px}
 #vSistema .caja{margin:auto auto 6px;width:100%;max-width:520px;text-align:center;padding:0;background:none;border:0}
 #vSistema img{width:64px;border-radius:50%}
 #vSistema h1{font-size:21px;margin:4px 0 2px}
@@ -67,7 +68,7 @@ button:focus-visible{outline:2px solid #FFF;outline-offset:2px}
 #vSistema button:active{background:rgba(18,36,28,.62)}
 #vSistema button b{display:block;font-size:19px}
 #vSistema button span{font-size:13px;color:rgba(255,255,255,.88)}
-#vSistema .lista{display:grid;gap:8px;max-height:38vh;overflow:auto;margin:8px 0 0;padding:2px}
+#vSistema .lista{display:grid;gap:8px;max-height:calc(var(--alto,100vh)*.38);overflow:auto;margin:8px 0 0;padding:2px}
 #vSistema .lista button{text-align:left;padding:12px 16px}#vSistema .lista button b{font-size:17px}
 #vSistema .lista button.actual{border-left:4px solid #A9BBC8}
 #vSistema .juntos{display:flex;gap:8px;margin:0 0 16px}
@@ -75,12 +76,15 @@ button:focus-visible{outline:2px solid #FFF;outline-offset:2px}
 #vSistema .otros{display:grid;gap:8px;margin-top:12px}#vSistema .otros button{padding:12px}
 
 /* Arriba: de qué campo y de qué fecha es lo que se carga */
-.barra{margin:-12px -14px 12px;padding:14px 14px 12px;background:rgba(18,36,28,.42);border-bottom:1px solid var(--border)}
+html{scroll-padding-top:var(--barra,0px)}
+.barra{position:sticky;top:0;z-index:6;margin:-12px -14px 12px;padding:14px 14px 12px;background:#1F3A2E;border-bottom:1px solid var(--border)}
 .barra .fila1{display:flex;align-items:center;gap:10px}
-.barra img{width:34px;height:34px;border-radius:50%}
+
 .barra .donde{flex:1;min-width:0}.barra b{display:block;font-size:17px;overflow-wrap:anywhere}.barra .donde span{font-size:13px;color:var(--text-muted)}
 .barra button{background:var(--vidrio);color:#fff;border:1px solid var(--filo);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
 .pant{display:flex;align-items:center;gap:6px}.pant svg{width:16px;height:16px}.pant span+span{display:none}
+.atras{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0!important}.atras svg{width:22px;height:22px}
+.atrasEntrada{position:fixed;top:14px;left:14px;z-index:2}
 .pantEntrada{position:fixed;top:14px;right:14px;z-index:2;padding:9px!important}
 
 .modulos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -94,7 +98,7 @@ button:focus-visible{outline:2px solid #FFF;outline-offset:2px}
 .paso{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;font:inherit;font-size:16px;font-weight:500;min-height:58px;padding:13px 14px;border:1px solid var(--border-hi,#BBB);border-radius:11px;background:var(--vidrio);color:var(--text,#1F2925)}
 .paso small{font-weight:400}.paso.listo{border-left:4px solid var(--claro)}
 /* Pestañas de los módulos, con la línea en la abierta, como en la notebook */
-.pest{display:flex;position:sticky;top:0;z-index:5;margin:-12px -14px 14px;padding:0 6px;background:#1F3A2E;border-bottom:1px solid var(--border-hi,#BBB);overflow-x:auto;scrollbar-width:none}
+.pest{display:flex;position:sticky;top:var(--barra,0px);z-index:5;margin:-12px -14px 14px;padding:0 6px;background:#1F3A2E;border-bottom:1px solid var(--border-hi,#BBB);overflow-x:auto;scrollbar-width:none}
 .pest button{flex:1 0 auto;font:inherit;font-size:14px;padding:14px 5px 11px;border:0;border-bottom:3px solid transparent;background:none;color:var(--text-muted,#5F6B65)}
 .pest button[aria-selected=true]{color:#fff;font-weight:600;border-bottom-color:#fff}
 
@@ -125,6 +129,7 @@ summary{font-size:15px;padding:6px 0}
 </div>
 <!-- Una cosa por pantalla: sistema, establecimiento, qué se carga (tambo y feedlot) y fecha -->
 <div id="vSistema" hidden>
+  <button type="button" data-atras id="atrasEntrada" class="atras atrasEntrada" aria-label="Atrás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
   <button type="button" data-pantalla class="pant pantEntrada"></button>
   <div class="caja" id="entradaSistema">
     <img src="comun/logo-cabeza.png" alt="">
@@ -177,7 +182,7 @@ summary{font-size:15px;padding:6px 0}
 <div class="cel" hidden>
   <div class="barra">
     <div class="fila1">
-      <img src="comun/logo-cabeza.png" alt="">
+      <button type="button" data-atras class="atras" aria-label="Atrás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
       <div class="donde"><b id="barraTitulo"></b><span id="barraQue"></span></div>
       <button type="button" data-pantalla class="pant"></button>
     </div>
@@ -343,6 +348,7 @@ const ENTRADAS = { sistema: ['entradaSistema', () => mostrarEntrada()], campo: [
 function afuera(k){
   document.querySelector('.cel').hidden = true; $('vSistema').hidden = false; document.body.classList.remove('adentro');
   Object.keys(ENTRADAS).forEach(x => { $(ENTRADAS[x][0]).hidden = x !== k; });
+  $('atrasEntrada').hidden = k === 'sistema';
   scrollTo(0, 0); Atras.marcar();
 }
 function adentro(){ $('vSistema').hidden = true; document.querySelector('.cel').hidden = false; document.body.classList.add('adentro'); $('barraTitulo').textContent = campoElegido().estNombre; $('barraQue').textContent = queCargo(); }
@@ -535,7 +541,7 @@ const Atras = (function(){
     const s = e.state || {};
     if(s.id !== ID || s.n >= camino.length) return history.back(); // de antes de recargar, o "adelante"
     const antes = camino[camino.length - 1];
-    if(s.n < 0){ if(antes === 'sistema') return anotar('pushState'); camino.length = 0; piso = false; return pedirFecha(); }
+    if(s.n < 0){ if(antes === 'sistema') return anotar('pushState'); camino.length = 0; piso = false; return antes === 'campo' ? mostrarEntrada() : antes === 'modo' ? pedirCampo() : antes === 'fecha' ? $('fechaVolver').onclick() : pedirFecha(); }
     if(antes === 'vMuestra' && sucio && !confirm('Lo que cargaste acá no está guardado. ¿Salir igual?') ||
       antes === 'vPotrero' && puntos.length && !confirm('¿Descartar el potrero dibujado?')) return anotar('pushState');
     camino.length = s.n + 1;
@@ -549,6 +555,22 @@ const Atras = (function(){
   const tocado = e => { if(!e.target.closest('.crono') && (e.type !== 'click' || e.target.closest('[data-o],[data-quita],#btnAudio'))) sucio = true; };
   ['input', 'change', 'click'].forEach(t => $('formMuestra').addEventListener(t, tocado));
   return { marcar, hay: () => camino.length > 1 };
+})();
+
+// La flecha hace lo mismo que el botón de atrás del celular
+document.querySelectorAll('[data-atras]').forEach(b => b.onclick = () => history.back());
+
+// ---------- Que nada se corra ----------
+// A pantalla completa, al deslizar aparecen las barras del celular y se achica el alto: se usa siempre el más grande visto.
+(function(){
+  const raiz = document.documentElement.style, completa = matchMedia('(display-mode: fullscreen)'); let ancho = 0, alto = 0;
+  const medir = () => {
+    if(!completa.matches && !document.fullscreenElement){ ancho = alto = 0; return raiz.removeProperty('--alto'); }
+    if(innerWidth !== ancho){ ancho = innerWidth; alto = 0; }
+    if(innerHeight > alto){ alto = innerHeight; raiz.setProperty('--alto', alto + 'px'); }
+  };
+  addEventListener('resize', medir); document.addEventListener('fullscreenchange', medir); medir();
+  new ResizeObserver(l => raiz.setProperty('--barra', l[0].target.offsetHeight + 'px')).observe(document.querySelector('.barra'));
 })();
 
 // ---------- Pantalla completa ----------
