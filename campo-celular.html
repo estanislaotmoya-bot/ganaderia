@@ -144,7 +144,8 @@ summary{font-size:15px;padding:6px 0}
     <h2><label for="campoNuevo">Crear uno nuevo</label></h2>
     <form class="juntos" id="campoCrear"><input id="campoNuevo" maxlength="80" autocomplete="off" placeholder="Nombre"><button type="submit">Crear</button></form>
     <div class="otros">
-      <button type="button" id="campoTraer">Traer un campo de la notebook<br><span>De Google Drive o guardado en el celular</span></button>
+      <button type="button" id="campoTraer">Traer un campo de la notebook<br><span>Buscar el archivo en el celular</span></button>
+      <button type="button" data-drive hidden>Abrir Google Drive<br><span>En el archivo: Enviar una copia, Ganadería</span></button>
       <button type="button" id="campoVolver">Volver</button>
     </div>
 
@@ -166,7 +167,7 @@ summary{font-size:15px;padding:6px 0}
     <h2><label for="fechaOtra">Otra fecha</label></h2>
     <form class="juntos" id="fechaElegir" novalidate><input type="date" id="fechaOtra"><button type="submit">Abrir</button></form>
     <div id="fechaCaja"><h2>Fechas ya empezadas</h2><div class="lista" id="fechaLista"></div></div>
-    <div class="otros"><button type="button" id="fechaTraer"></button><button type="button" id="fechaVolver">Volver</button></div>
+    <div class="otros"><button type="button" id="fechaTraer"></button><button type="button" data-drive hidden>Abrir Google Drive<br><span>En el archivo: Enviar una copia, Ganadería</span></button><button type="button" id="fechaVolver">Volver</button></div>
   </div>
 </div>
 
@@ -285,6 +286,7 @@ summary{font-size:15px;padding:6px 0}
       <div id="datosLista"></div>
     </div>
     <button class="grande" id="datosTraer" type="button"></button>
+    <button class="grande" type="button" data-drive hidden>Abrir Google Drive</button>
     <button class="grande claro" data-ir="vInicio">Volver</button>
   </section>
 
@@ -354,8 +356,8 @@ async function pedirFecha(){
   const mediciones = n => n + (n === 1 ? ' medición' : ' mediciones'), hoy = hoyTexto();
   $('fechaDe').textContent = campoElegido().estNombre + (modo ? ', ' + MODOS[modo].toLowerCase() : '');
   $('fechaOtra').value = ''; $('fechaOtra').max = hoy; $('fechaCaja').hidden = true; $('fechaHoy').querySelector('span').textContent = diaAr(hoy);
-  $('fechaTraer').hidden = !conRecorrida();
-  if(conRecorrida()) $('fechaTraer').innerHTML = 'Traer lo de la notebook' + (GGReco.traido() ? '<br><span>Traído el ' + esc(GGReco.traido()) + '</span>' : '<br><span>De Google Drive o guardado en el celular</span>');
+  verDrive(); $('fechaTraer').hidden = !conRecorrida();
+  if(conRecorrida()) $('fechaTraer').innerHTML = 'Traer lo de la notebook' + (GGReco.traido() ? '<br><span>Traído el ' + esc(GGReco.traido()) + '</span>' : '<br><span>Buscar el archivo en el celular</span>');
   afuera('fecha');
   const por = {}; (await GGCelular.todos()).filter(r => delCampo(r) && delModo(r)).forEach(r => { por[r.fecha] = (por[r.fecha] || 0) + 1; });
   if(por[hoy]) $('fechaHoy').querySelector('span').textContent += ' · ' + mediciones(por[hoy]);
@@ -379,7 +381,18 @@ $('fechaVolver').onclick = () => conRecorrida() ? pedirModo() : pedirCampo();
 $('btnFecha').onclick = () => pedirFecha();
 // Un solo selector de archivo para todas las pantallas; después sigue donde estaba
 let alTraer = null;
-const traer = despues => { alTraer = despues; $('campoArchivo').click(); };
+// El buscador de Android (showOpenFilePicker) muestra Drive en su menú; el que abre el campo común puede ser el de la marca del celular, que no lo muestra
+const traer = async despues => {
+  alTraer = despues;
+  if(!window.showOpenFilePicker) return $('campoArchivo').click();
+  let f;
+  try { const [h] = await showOpenFilePicker(); f = await h.getFile(); }
+  catch(e){ if(e.name === 'AbortError') return; if(e.name === 'NotReadableError' || e.name === 'NotFoundError') return avisar('No se pudo leer el archivo. Si está en Google Drive hace falta señal.'); return $('campoArchivo').click(); }
+  if(await GGReco.traerLista(f)) alTraer();
+};
+// Abre la aplicación de Drive; el archivo vuelve con "Enviar una copia" (recibido)
+const abrirDrive = () => { location.href = 'intent://drive.google.com/drive/my-drive#Intent;scheme=https;package=com.google.android.apps.docs;S.browser_fallback_url=' + encodeURIComponent('https://drive.google.com/drive/my-drive') + ';end'; };
+const verDrive = () => document.querySelectorAll('[data-drive]').forEach(b => { b.hidden = !/Android/i.test(navigator.userAgent) || !conRecorrida(); b.onclick = abrirDrive; });
 $('campoArchivo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(f && await GGReco.traerLista(f)) alTraer(); };
 // Mandado a esta aplicación desde Google Drive, WhatsApp o el correo ("Enviar una copia"): lo guarda sw.js y se abre acá
 async function recibido(){
@@ -429,7 +442,7 @@ function pedirCampo(){
   $('campoLista').hidden = !campos.length;
   $('campoLista').querySelectorAll('[data-n]').forEach(b => b.onclick = () => entrarAl(campos[b.dataset.n].id));
   $('campoLista').querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => borrarCampo(campos[b.dataset.quitar].id));
-  $('campoTraer').hidden = !conRecorrida(); $('campoNuevo').value = '';
+  verDrive(); $('campoTraer').hidden = !conRecorrida(); $('campoNuevo').value = '';
   $('campoDe').textContent = NOMBRE_SIS[sistema]; fondo(sistema);
   afuera('campo');
 }
@@ -491,7 +504,7 @@ function ir(id){
 
   if(id === 'vMuestra'){ empezarMuestra(); $('deNotebook').hidden = true; }
   if(id === 'vLista') dibujarLista();
-  if(id === 'vDatos') GGReco.dibujarDatos();
+  if(id === 'vDatos'){ verDrive(); GGReco.dibujarDatos(); }
   if(id === 'vPasar') prepararPasar();
   if(id === 'vInicio'){ contar(); GGReco.salir(); if(conRecorrida()) GGReco.inicio(); }
   scrollTo(0, 0);
