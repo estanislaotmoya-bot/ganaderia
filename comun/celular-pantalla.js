@@ -4,19 +4,18 @@
 // ============================================================
 const GGReco = (function(){
   const R = GGRecorrida, ELEGIDOS = 'gg_celular_pasos';
-  // La fecha elegida se mantiene aunque el celular cierre la página un rato; al otro día vuelve a ser la de hoy
-  const DIA = 'gg_celular_dia', PEST = 'gg_celular_pestana';
+  // Qué se carga (modo) y la fecha (dia) se eligen al entrar, en campo-celular.html
+  const PEST = 'gg_celular_pestana';
   let pest = sessionStorage.getItem(PEST) || 'Campo';
-  let dia = (() => { const d = GG.leer(DIA) || {}; return d.hoy === hoyTexto() ? d.dia : null; })(), paso = null, item = null, reg = null, dibujo = 0, crono = null, toque = 0;
-  const fecha = () => dia || hoyTexto();
-  const diaAr = f => f.split('-').reverse().join('/');
+  let paso = null, item = null, reg = null, dibujo = 0, crono = null, toque = 0;
+  const fecha = () => dia, pasosDe = () => R.pasos(sistema, modo);
   const lista = () => R.listas()[campoElegido().estId] || {};
   const clave = () => { const c = campoElegido(); return c.estId || 'nombre:' + c.estNombre; };
   // El que ya había elegido qué medir antes de que existieran el cronómetro y el control lechero, también los ve
-  const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return !l ? R.pasos().map(p => p.k) : l.concat(l.includes('_2') ? [] : 'carga', l.includes('_3') ? [] : 'control', l.includes('_4') ? [] : GGAgroCel.PASOS.map(p => p.k)); };
+  const elegidos = () => { const l = (GG.leer(ELEGIDOS) || {})[clave()]; return modo === 'diaria' ? pasosDe().map(p => p.k) : !l ? R.pasos().map(p => p.k) : l.concat(l.includes('_2') ? [] : 'carga', l.includes('_3') ? [] : 'control', l.includes('_4') ? [] : GGAgroCel.PASOS.map(p => p.k)); };
   // Lo cargado cuando el campo solo tenía nombre sigue siendo suyo cuando llega de la notebook
-  const mismo = r => { const c = campoElegido(); return (r.estId ? r.estId === c.estId : r.sistema === c.sistema && nombreIgual(r.estNombre, c.estNombre)) && r.fecha === fecha(); };
-  const cargas = async () => (await GGCelular.todos()).filter(r => R.esTipo(r.tipo) && mismo(r));
+
+  const cargas = async () => (await GGCelular.todos()).filter(r => R.esTipo(r.tipo) && deAca(r));
   const nombreIgual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
   const de = (p, regs, it) => regs.find(r => r.tipo === p.tipo && (!p.items || (it.id ? r.itemId === it.id || (!r.itemId && nombreIgual(r.lugar, it.nombre)) : nombreIgual(r.lugar, it.nombre))));
   // Lotes de Agricultura: con una lista vieja, los nombres dibujados en Campo
@@ -38,6 +37,10 @@ const GGReco = (function(){
     const p = R.esTipo(r.tipo) && R.pasoDe(r.tipo, r.sistema), t = GG.leer(NOMBRES) || {}, k = r.estId || 'nombre:' + r.estNombre; if(!p || !p.items || !t[k]) return;
     if((await GGCelular.todos()).some(q => (q.estId || 'nombre:' + q.estNombre) === k && nombreIgual(q.lugar, r.lugar))) return;
     t[k] = t[k].filter(x => !(x.items === p.items && nombreIgual(x.nombre, r.lugar))); localStorage.setItem(NOMBRES, JSON.stringify(t));
+  }
+  function olvidarCampo(c){
+    const ks = [c.estId, 'nombre:' + c.estNombre].filter(Boolean);
+    [NOMBRES, ELEGIDOS, 'gg_celular_listas'].forEach(q => { const t = GG.leer(q) || {}; ks.forEach(k => { delete t[k]; }); localStorage.setItem(q, JSON.stringify(t)); });
   }
   // Carros: los de la lista más los cargados en el celular
   const carros = () => { const l = (lista().carros || []).slice(); sabidos().filter(x => x.items === 'carros' && !l.some(y => nombreIgual(y.nombre, x.nombre))).forEach(x => { const c = Object.assign({ id: 'n:' + x.nombre }, x); delete c.items; l.push(c); }); return l; };
@@ -65,9 +68,9 @@ const GGReco = (function(){
   }
 
   async function inicio(){
-    const turno = ++dibujo, regs = await cargas(), ver = elegidos(), l = lista(), c = campoElegido();
+    const turno = ++dibujo, todas = (await GGCelular.todos()).filter(deAca), regs = todas.filter(r => R.esTipo(r.tipo)), diaria = modo === 'diaria', ver = elegidos(), l = lista(), c = campoElegido();
     if(turno !== dibujo || !conRecorrida()) return; // se cambió de sistema mientras leía
-    const pasos = R.pasos().filter(p => ver.includes(p.k));
+    const pasos = pasosDe().filter(p => ver.includes(p.k));
     const traer = t => '<button type="button" class="grande claro" id="recoTraer">' + t + '</button><input type="file" id="recoArchivo" hidden>';
     const mods = ['Campo', 'Agricultura', 'Forrajes', 'Rodeo', 'Nutrición', 'Balance'].filter(m => m === 'Campo' || pasos.some(p => p.m === m));
     if(!mods.includes(pest)) pest = 'Campo';
@@ -77,22 +80,21 @@ const GGReco = (function(){
       const seco = regs.some(r => r.tipo === p.tipo && R.faltaSeco(r.valores || {}));
       if(n) hechos++;
       const t = seco ? 'Falta el peso seco' : !n ? 'Sin cargar' : todo ? 'Listo' : conLista ? n + ' de ' + its.length : n + (n === 1 ? ' cargado' : ' cargados');
-      if(p.m !== pest) return '';
+      if(!diaria && p.m !== pest) return '';
       return '<button type="button" class="paso' + (todo && !seco ? ' listo' : '') + '" data-paso="' + p.k + '"><span>' + p.nombre + '</span><small>' + t + '</small></button>';
     }).join('');
-    const enCampo = pest === 'Campo';
-    $('recoFecha').value = fecha(); $('recoFecha').max = hoyTexto();
-    $('reco').innerHTML = '<div class="pest" role="tablist">' + mods.map(m => '<button type="button" role="tab" data-pest="' + m + '" aria-selected="' + (m === pest) + '">' + m + '</button>').join('') + '</div>' +
-      '<p class="chico" style="margin:0 0 10px">Mediciones del ' + diaAr(fecha()) + ' · ' + hechos + ' de ' + pasos.length + ' empezadas</p>' +
+    const enCampo = !diaria && pest === 'Campo';
+    const sueltas = (diaria ? ['lluvia'] : GGCelular.CARGAS[sistema].otras).map(k => { const n = todas.filter(r => r.tipo === k).length; return '<button type="button" class="paso" data-otra="' + k + '"><span>' + nombreCarga(k) + '</span><small>' + (n ? n + (n === 1 ? ' cargada' : ' cargadas') : 'Sin cargar') + '</small></button>'; }).join('');
+    $('reco').innerHTML = (diaria ? '' : '<div class="pest" role="tablist">' + mods.map(m => '<button type="button" role="tab" data-pest="' + m + '" aria-selected="' + (m === pest) + '">' + m + '</button>').join('') + '</div>') +
+      '<p class="chico" style="margin:0 0 10px">' + hechos + ' de ' + pasos.length + ' mediciones empezadas</p>' +
       (enCampo && !(c.estId && l.tipo) ? '<p class="estado">Podés empezar a cargar así. Los nombres de lotes, corrales y silos se escriben una vez y quedan guardados.</p>' : '') +
-      '<div class="pasos">' + (enCampo ? GGCelular.CARGAS[sistema].otras.map(k => '<button type="button" class="paso" data-otra="' + k + '"><span>' + nombreCarga(k) + '</span></button>').join('') : filas) + '</div>' +
-      (!enCampo ? '' : '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + R.pasos().map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + traer(l.tipo ? 'Actualizar la lista de la notebook' : 'Traer la lista de la notebook (opcional)'));
+      '<div class="pasos">' + (enCampo ? sueltas : filas + (diaria ? sueltas : '')) + '</div>' +
+      (!enCampo ? '' : '<details style="margin-top:14px"><summary>Elegir qué mido en este campo</summary>' + pasosDe().map(p => '<label class="marca"><input type="checkbox" data-ver="' + p.k + '"' + (ver.includes(p.k) ? ' checked' : '') + '> ' + p.nombre + '</label>').join('') + '</details>' + traer(l.tipo ? 'Actualizar la lista de la notebook' : 'Traer la lista de la notebook (opcional)'));
     $('reco').querySelectorAll('[data-pest]').forEach(b => b.onclick = () => { pest = b.dataset.pest; sessionStorage.setItem(PEST, pest); inicio().then(() => scrollTo(0, 0)); });
-    $('reco').querySelectorAll('[data-paso]').forEach(b => b.onclick = () => abrir(R.pasos().find(p => p.k === b.dataset.paso)));
+    $('reco').querySelectorAll('[data-paso]').forEach(b => b.onclick = () => abrir(pasosDe().find(p => p.k === b.dataset.paso)));
     $('reco').querySelectorAll('[data-otra]').forEach(b => b.onclick = () => { paso = null; modulo = 'otras'; abrirCarga(b.dataset.otra); });
-    $('recoFecha').onchange = e => { const f = e.target.value; if(f > hoyTexto()) avisar('Esa fecha todavía no llegó.'); dia = f && f < hoyTexto() ? f : null; localStorage.setItem(DIA, JSON.stringify({ hoy: hoyTexto(), dia })); inicio(); };
     $('reco').querySelectorAll('[data-ver]').forEach(i => i.onchange = () => {
-      const t = GG.leer(ELEGIDOS) || {}; t[clave()] = [...$('reco').querySelectorAll('[data-ver]:checked')].map(x => x.dataset.ver).concat('_2', '_3', '_4');
+      const t = GG.leer(ELEGIDOS) || {}, otros = ver.filter(k => !pasosDe().some(p => p.k === k)); /* los que no se ven en este tipo de carga quedan como estaban */ t[clave()] = [...$('reco').querySelectorAll('[data-ver]:checked')].map(x => x.dataset.ver).concat(otros.filter(k => k[0] !== '_'), '_2', '_3', '_4');
       localStorage.setItem(ELEGIDOS, JSON.stringify(t));
       inicio().then(() => { $('reco').querySelector('details').open = true; });
     });
@@ -100,7 +102,7 @@ const GGReco = (function(){
     $('recoTraer').onclick = () => $('recoArchivo').click();
     $('recoArchivo').onchange = async e => {
       const f = e.target.files[0]; e.target.value = '';
-      if(f) traerLista(f);
+      if(f && await traerLista(f)) entrar();
     };
   }
 
@@ -138,7 +140,7 @@ const GGReco = (function(){
     item._v = v; item.carros = carros();
     item._tiene = Object.keys(v); // lo ya cargado se sigue viendo aunque la lista del campo diga otra cosa
     dibujarCampos(v, !!reg);
-    $('btnGuardar').textContent = 'Guardar';
+    $('btnGuardar').textContent = 'Guardar'; $('btnBorrar').hidden = !reg;
     if(reg){
       $('mTexto').value = reg.texto || ''; fotos = (reg.fotos || []).slice(); audio = reg.audio || null;
       verAdjuntos(); lugarYaMedido(reg.gps);
@@ -349,10 +351,13 @@ const GGReco = (function(){
     r.modulo = null;
     reg = r; // antes de guardar: dos toques seguidos son la misma carga
     await GGCelular.guardar(r);
+    $('btnBorrar').hidden = false;
     if(paso.items && !r.itemId) recordar(paso.items, GGAgroCel.es(tipo) ? { nombre: lugar, ha: v.loteHa, cultivo: v.cultivo, hileras: v.hileras } : { nombre: lugar });
     if(tipo === 'rcorte' && GGAgroCel.nuevoCarro(v)) recordar('carros', GGAgroCel.carro(v));
   }
+  // La carga abierta, entera
+  $('btnBorrar').onclick = async () => { if(reg && await borrarCargas([reg], '¿Borrar esta carga? ' + paso.nombre + (reg.lugar ? ', ' + reg.lugar : '') + '.')) volver(); };
   function volver(){ if(paso && paso.items) abrir(paso); else { paso = null; ir('vInicio'); } }
 
-  return { recordar, olvidar, inicio, guardar, volver, fecha, traerLista, activa: () => !!paso, salir: () => { paso = null; } };
+  return { recordar, olvidar, olvidarCampo, inicio, guardar, volver, fecha, traerLista, activa: () => !!paso, salir: () => { paso = null; } };
 })();

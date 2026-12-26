@@ -20,11 +20,12 @@ body{margin:0;color:var(--text,#1F2925);line-height:1.4;background:var(--bg,#F4F
 .caja{background:var(--bg-card,#fff);border:1px solid var(--border,#DDD);border-radius:12px;padding:14px;margin-bottom:12px}
 .caja h2{font-size:16px;margin:0 0 10px}
 label{display:block;font-size:13px;color:var(--text-muted);margin:10px 0 4px}
-input,select,textarea{width:100%;box-sizing:border-box;font-size:17px;padding:11px 12px;border:1px solid var(--border-hi,#BBB);border-radius:9px;background:#fff;font-family:inherit}
+input,select,textarea{width:100%;box-sizing:border-box;font-size:17px;padding:11px 12px;border:1px solid var(--border-hi,#BBB);border-radius:9px;background:var(--vidrio);font-family:inherit}
 textarea{min-height:84px;resize:vertical}
-.grande{display:block;box-sizing:border-box;width:100%;font-size:17px;padding:15px;border-radius:11px;margin:8px 0;border:0;background:var(--green,#2E5E4E);color:#fff;font-weight:600;font-family:inherit}
+.grande{display:block;box-sizing:border-box;width:100%;font-size:17px;padding:15px;border-radius:11px;margin:8px 0;border:1px solid rgba(255,255,255,.6);background:rgba(47,107,79,.88);color:#fff;font-weight:600;font-family:inherit}
 .grande.claro{background:var(--bg-card,#fff);color:var(--text,#222);border:1px solid var(--border-hi,#BBB)}
 .grande:disabled{opacity:.5}
+.grande.borrar{background:var(--vidrio);border-color:#F0B4B4;color:#FFE3E3}
 .fila{display:flex;gap:8px}.fila>*{flex:1}
 .chico{font-size:13px;color:var(--text-muted)}
 .fotos{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -33,122 +34,144 @@ textarea{min-height:84px;resize:vertical}
 .reg:first-child{border-top:0}
 .reg img{width:58px;height:58px;object-fit:cover;border-radius:8px}
 .reg div{flex:1;font-size:14px}
-.reg button{font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-hi,#BBB);background:#fff}
+.reg button{font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-hi,#BBB);background:var(--vidrio)}
 .estado{font-size:14px;padding:9px 11px;border-radius:9px;background:var(--bg-alt,#EEE);margin-top:8px}
-.fotos span{display:grid;gap:4px}.fotos [data-quita],#audioNota [data-quita]{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--border,#DDD);border-radius:8px;background:#fff;color:var(--text,#1F2925)}
+.fotos span{display:grid;gap:4px}.fotos [data-quita],#audioNota [data-quita]{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--border,#DDD);border-radius:8px;background:var(--vidrio);color:var(--text,#1F2925)}
 #audioNota:not(:empty){display:flex;gap:8px;align-items:center;margin-top:8px}#audioNota audio{flex:1;min-width:0;height:44px}
 .grabando{background:#9B2C2C!important;color:#fff!important}
 svg.boceto{width:100%;height:220px;background:var(--bg-alt,#EEE);border-radius:10px;margin-top:8px}
 [hidden]{display:none!important}
-/* Entrada: como la de la computadora, sin el recuadro blanco (pedido del usuario) */
-#vSistema{position:fixed;inset:0;z-index:50;display:flex;padding:18px;overflow:auto;background:#1F3A2E}
-#vSistema .fondo{position:fixed;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease}
-#vSistema .fondo.ver{opacity:1}
-#vSistema .velo{position:fixed;inset:0;background:linear-gradient(rgba(31,58,46,.05) 35%,rgba(31,58,46,.88) 72%)}
-#vSistema .caja{position:relative;margin:auto auto 24px;width:100%;max-width:520px;text-align:center;padding:0;background:none;border:0}
+/* La foto del sistema va detrás de todo; los botones son traslúcidos, como en la entrada de la notebook (pedido del usuario) */
+body{--vidrio:rgba(18,36,28,.42);--filo:rgba(255,255,255,.42);--claro:#D3E6DB;--text:#FFF;--text-muted:rgba(255,255,255,.86);--border:rgba(255,255,255,.28);--border-hi:var(--filo);--bg-card:var(--vidrio);--bg-alt:var(--vidrio);background:#1F3A2E;color-scheme:dark}
+#fondos,#fondos>*{position:fixed;inset:0;pointer-events:none}#fondos{z-index:-1;background:#1F3A2E;overflow:hidden}
+#fondos .fondo{background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease}#fondos .fondo.ver{opacity:1}
+#fondos .velo{background:linear-gradient(rgba(31,58,46,.05) 35%,rgba(31,58,46,.88) 72%)}
+/* Adentro, la foto va más tapada para que se lean los números */
+.adentro #fondos .fondo{inset:-12px;filter:blur(5px)}.adentro #fondos .velo{background:rgba(24,46,36,.72)}
+option{background:#fff;color:#1F2925}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.72)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:#FFF;background:rgba(18,36,28,.62)}
+button:focus-visible{outline:2px solid #FFF;outline-offset:2px}
+#vSistema{min-height:100vh;min-height:100dvh;box-sizing:border-box;display:flex;padding:64px 18px 18px}
+#vSistema .caja{margin:auto auto 6px;width:100%;max-width:520px;text-align:center;padding:0;background:none;border:0}
 #vSistema img{width:64px;border-radius:50%}
-#vSistema h1{font-size:21px;margin:4px 0 2px;color:#fff}
-#vSistema p{color:rgba(255,255,255,.88);margin:0 0 14px}
-#vSistema .opciones{display:grid;gap:12px}
-#vSistema button{font:inherit;font-size:15px;background:#FFF;border:1px solid #C7D0CA;border-radius:12px;padding:15px;color:#1F2925}
-#vSistema button b{display:block;font-size:19px;color:#1F3A2E}
-#vSistema button span{font-size:13px;color:#3F4A45}
-#vSistema a{display:inline-block;margin-top:14px;font-size:13px;color:#3F4A45}
-#vSistema h2{font-size:15px;margin:0 0 8px;text-align:left;color:#fff}
+#vSistema h1{font-size:21px;margin:4px 0 2px}
+#vSistema p{margin:0 0 14px}
+#vSistema h2{font-size:15px;margin:16px 0 8px;text-align:left}#vSistema h2 label{font-size:15px;color:#fff;margin:0}
 #vSistema h1,#vSistema h2,#vSistema p{text-shadow:0 1px 6px rgba(0,0,0,.55)}
-#campoLista{display:grid;gap:8px;max-height:38vh;overflow:auto;margin:8px 0 16px}
-#vSistema #campoLista button{text-align:left;padding:12px 16px}
-#vSistema #campoLista button b{font-size:17px}
-#vSistema #campoLista button.actual{border-left:4px solid #A9BBC8}
-#campoCrear{display:flex;gap:8px;margin-bottom:12px}
-#campoCrear input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px;border:1px solid #C7D0CA;border-radius:12px;background:#fff;color:#1F2925;box-sizing:border-box}
-#vSistema #campoCrear button{background:#2F6B4F;border-color:#2F6B4F;color:#fff}
-#vSistema .otros{display:grid;gap:8px}
-#vSistema .otros button{padding:12px}
-/* Barra de arriba con el color del sistema */
-.barra{background:var(--bg-sidebar,#1F3A2E);color:#fff;margin:-12px -14px 12px;padding:12px 14px 14px}
-.barra .fila1{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.barra img{width:30px;height:30px;border-radius:50%}
-.barra b{flex:1;font-size:17px}
-.barra button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
-.barra select,.barra input{font-size:16px}
+#vSistema .opciones{display:grid;gap:12px}
+#vSistema button{font:inherit;font-size:15px;background:rgba(18,36,28,.34);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);border:1px solid var(--filo);border-radius:12px;padding:15px;color:#FFF;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+#vSistema button:active{background:rgba(18,36,28,.62)}
+#vSistema button b{display:block;font-size:19px}
+#vSistema button span{font-size:13px;color:rgba(255,255,255,.88)}
+#vSistema .lista{display:grid;gap:8px;max-height:38vh;overflow:auto;margin:8px 0 0;padding:2px}
+#vSistema .lista button{text-align:left;padding:12px 16px}#vSistema .lista button b{font-size:17px}
+#vSistema .lista button.actual{border-left:4px solid #A9BBC8}
+#vSistema .juntos{display:flex;gap:8px;margin:0 0 16px}
+#vSistema .juntos input{flex:1;min-width:0;font-size:16px;border-radius:12px;background:rgba(18,36,28,.5)}
+#vSistema .otros{display:grid;gap:8px;margin-top:12px}#vSistema .otros button{padding:12px}
+
+/* Arriba: de qué campo y de qué fecha es lo que se carga */
+.barra{margin:-12px -14px 12px;padding:14px 14px 12px;background:rgba(18,36,28,.42);border-bottom:1px solid var(--border)}
+.barra .fila1{display:flex;align-items:center;gap:10px}
+.barra img{width:34px;height:34px;border-radius:50%}
+.barra .donde{flex:1;min-width:0}.barra b{display:block;font-size:17px;overflow-wrap:anywhere}.barra .donde span{font-size:13px;color:var(--text-muted)}
+.barra button{background:var(--vidrio);color:#fff;border:1px solid var(--filo);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
 .pant{display:flex;align-items:center;gap:6px}.pant svg{width:16px;height:16px}.pant span+span{display:none}
-.pantEntrada{position:fixed;top:14px;right:14px;z-index:2;background:rgba(255,255,255,.92)!important;color:#1F2925!important;padding:9px!important}
-.barra .chico{color:rgba(255,255,255,.8)}
+.pantEntrada{position:fixed;top:14px;right:14px;z-index:2;padding:9px!important}
+
 .modulos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.modulos button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 8px;border-radius:12px;border:1px solid var(--border-hi,#BBB);background:#fff;font:inherit;font-size:16px;font-weight:600;color:var(--text,#1F2925)}
-.modulos svg{width:34px;height:34px;color:var(--green,#2E5E4E)}
+.modulos button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 8px;border-radius:12px;border:1px solid var(--border-hi,#BBB);background:var(--vidrio);font:inherit;font-size:16px;font-weight:600;color:var(--text,#1F2925)}
+.modulos svg{width:34px;height:34px;color:var(--claro)}
 .modulos small{font-weight:400;font-size:12px;color:var(--text-muted)}
-.cargas button{display:block;width:100%;text-align:left;font:inherit;font-size:17px;padding:15px 14px;margin:8px 0;border-radius:11px;border:1px solid var(--border-hi,#BBB);background:#fff;color:var(--text,#1F2925)}
+.cargas button{display:block;width:100%;text-align:left;font:inherit;font-size:17px;padding:15px 14px;margin:8px 0;border-radius:11px;border:1px solid var(--border-hi,#BBB);background:var(--vidrio);color:var(--text,#1F2925)}
 /* Recorrida de tambo y feedlot */
 .pasos{margin-top:8px}
 .pasos{display:grid;gap:10px}
-.paso{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;font:inherit;font-size:16px;font-weight:500;min-height:58px;padding:13px 14px;border:1px solid var(--border-hi,#BBB);border-radius:11px;background:#fff;color:var(--text,#1F2925)}
-.paso small{font-weight:400}.paso.listo{border-left:4px solid var(--green,#2E5E4E)}
+.paso{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;font:inherit;font-size:16px;font-weight:500;min-height:58px;padding:13px 14px;border:1px solid var(--border-hi,#BBB);border-radius:11px;background:var(--vidrio);color:var(--text,#1F2925)}
+.paso small{font-weight:400}.paso.listo{border-left:4px solid var(--claro)}
 /* Pestañas de los módulos, con la línea en la abierta, como en la notebook */
-.pest{display:flex;position:sticky;top:0;z-index:5;margin:-12px -14px 14px;padding:0 6px;background:#fff;border-bottom:1px solid var(--border-hi,#BBB);overflow-x:auto;scrollbar-width:none}
+.pest{display:flex;position:sticky;top:0;z-index:5;margin:-12px -14px 14px;padding:0 6px;background:#1F3A2E;border-bottom:1px solid var(--border-hi,#BBB);overflow-x:auto;scrollbar-width:none}
 .pest button{flex:1 0 auto;font:inherit;font-size:14px;padding:14px 5px 11px;border:0;border-bottom:3px solid transparent;background:none;color:var(--text-muted,#5F6B65)}
-.pest button[aria-selected=true]{color:#1F3A2E;font-weight:600;border-bottom-color:var(--green,#2E5E4E)}
-.barra select:disabled,.barra input:disabled{opacity:.75;color:#1F2925}
-.barra .datos{display:flex;gap:8px}.barra .datos>*{flex:1 1 0;min-width:0;height:46px;padding:0 10px;font-size:15px}
-.paso span{flex:1 1 45%}.paso small{flex:0 1 55%;text-align:right;font-size:13px;color:var(--text-muted)}
-.paso.listo small{color:var(--green,#2E5E4E);font-weight:600}
+.pest button[aria-selected=true]{color:#fff;font-weight:600;border-bottom-color:#fff}
+
+.paso span{flex:1 1 0}.paso small{flex:0 1 auto;max-width:55%;text-align:right;font-size:13px;color:var(--text-muted)}
+.paso.listo small{color:var(--claro);font-weight:600}
 .opciones{display:grid;gap:7px}.opciones.cortas{grid-template-columns:1fr 1fr}
-#mCampos .opciones button{font:inherit;font-size:15px;text-align:left;padding:12px;border-radius:9px;border:1px solid var(--border-hi,#BBB);background:#fff;color:var(--text,#1F2925)}
-#mCampos .opciones button[aria-pressed=true]{background:var(--green,#2E5E4E);border-color:var(--green,#2E5E4E);color:#fff}
+#mCampos .opciones button{font:inherit;font-size:15px;text-align:left;padding:12px;border-radius:9px;border:1px solid var(--border-hi,#BBB);background:var(--vidrio);color:var(--text,#1F2925)}
+#mCampos .opciones button[aria-pressed=true]{background:rgba(47,107,79,.95);border-color:#fff;color:#fff}
 .fila>*{min-width:0}.filaM{margin-bottom:7px}.marca{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--text,#1F2925);padding:7px 0;margin:0}.marca input{width:22px;height:22px;flex:none}
-#mCampos select{width:100%;font:inherit;font-size:15px;padding:12px 4px;border-radius:9px;border:1px solid var(--border-hi,#BBB);background:#fff;color:var(--text,#1F2925);box-sizing:border-box}
+#mCampos select{width:100%;font:inherit;font-size:15px;padding:12px 4px;border-radius:9px;border:1px solid var(--border-hi,#BBB);background:var(--vidrio);color:var(--text,#1F2925);box-sizing:border-box}
 .fila.varias>*{flex:1 1 0}.fila.varias>:first-child{flex-grow:1.5}.fila.varias input{padding-left:8px;padding-right:4px}
-.grupo{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:8px 12px;margin:14px 0}.grupo summary{font-weight:600;color:var(--green,#2E5E4E)}
+.grupo{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:8px 12px;margin:14px 0}.grupo summary{font-weight:600;color:var(--claro)}
 .crono{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:12px 14px;margin-bottom:6px}.crono b{font-size:38px;font-variant-numeric:tabular-nums;line-height:1.1}.crono p{margin:4px 0 6px}
 .entro{display:flex;justify-content:space-between;gap:10px;font-size:16px;padding:10px 2px;border-top:1px solid var(--border,#DDD)}.entro span{color:var(--text-muted);white-space:nowrap}
-.punto b{color:var(--green,#2E5E4E)}.dePunto{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end}.dePunto>*{min-width:0}.dePunto .ancho{grid-column:1/-1}
+.punto b{color:var(--claro)}.dePunto{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end}.dePunto>*{min-width:0}.dePunto .ancho{grid-column:1/-1}
 summary{font-size:15px;padding:6px 0}
 </style>
 
 </head>
 <body>
 <!-- Entrada: elegir el sistema -->
-<div id="vSistema" hidden>
-  <button type="button" data-pantalla class="pant pantEntrada"></button>
+<div id="fondos" aria-hidden="true">
   <div class="fondo ver" data-fondo="tambo" style="background-image:url(comun/fondos/tambo.jpg);background-position:center 15%"></div>
   <div class="fondo" data-fondo="feedlot" style="background-image:url(comun/fondos/feedlot.jpg);background-position:center 45%"></div>
   <div class="fondo" data-fondo="cria" style="background-image:url(comun/fondos/cria.jpg);background-position:center 10%"></div>
   <div class="velo"></div>
+</div>
+<!-- Una cosa por pantalla: sistema, establecimiento, qué se carga (tambo y feedlot) y fecha -->
+<div id="vSistema" hidden>
+  <button type="button" data-pantalla class="pant pantEntrada"></button>
   <div class="caja" id="entradaSistema">
     <img src="comun/logo-cabeza.png" alt="">
     <h1>Cargar en el campo</h1>
     <p>¿Con qué vas a trabajar?</p>
     <div class="opciones">
-      <button type="button" data-sistema="tambo"><b>Tambo</b><span>Abrir</span></button>
-      <button type="button" data-sistema="feedlot"><b>Feedlot</b><span>Abrir</span></button>
-      <button type="button" data-sistema="cria"><b>Cría</b><span>Abrir</span></button>
+      <button type="button" data-sistema="tambo"><b>Tambo</b></button>
+      <button type="button" data-sistema="feedlot"><b>Feedlot</b></button>
+      <button type="button" data-sistema="cria"><b>Cría</b></button>
     </div>
   </div>
-  <!-- Después del sistema, el establecimiento: igual que en la notebook -->
   <div class="caja" id="entradaCampo" hidden>
     <h1>Elegir establecimiento</h1>
-    <div id="campoLista"></div>
-    <h2><label for="campoNuevo">Crear un establecimiento nuevo</label></h2>
-    <form id="campoCrear"><input id="campoNuevo" maxlength="80" autocomplete="off" placeholder="Nombre"><button type="submit">Crear</button></form>
+    <p id="campoDe"></p>
+    <div class="lista" id="campoLista"></div>
+    <h2><label for="campoNuevo">Crear uno nuevo</label></h2>
+    <form class="juntos" id="campoCrear"><input id="campoNuevo" maxlength="80" autocomplete="off" placeholder="Nombre"><button type="submit">Crear</button></form>
     <div class="otros">
       <button type="button" id="campoTraer">Traer un campo de la notebook (opcional)</button>
       <button type="button" id="campoVolver">Volver</button>
     </div>
     <input type="file" id="campoArchivo" hidden>
   </div>
+  <div class="caja" id="entradaModo" hidden>
+    <h1>¿Qué vas a cargar?</h1>
+    <p id="modoDe"></p>
+    <div class="opciones">
+      <button type="button" data-modo="inicial"><b>Relevamiento inicial</b></button>
+      <button type="button" data-modo="visita"><b>Visita</b></button>
+      <button type="button" data-modo="diaria"><b>Carga diaria</b></button>
+    </div>
+    <div class="otros"><button type="button" id="modoVolver">Volver</button></div>
+  </div>
+  <div class="caja" id="entradaFecha" hidden>
+    <h1>¿De qué fecha?</h1>
+    <p id="fechaDe"></p>
+    <div class="opciones"><button type="button" id="fechaHoy"><b>Hoy</b><span></span></button></div>
+    <h2><label for="fechaOtra">Otra fecha</label></h2>
+    <form class="juntos" id="fechaElegir" novalidate><input type="date" id="fechaOtra"><button type="submit">Abrir</button></form>
+    <div id="fechaCaja"><h2>Fechas ya empezadas</h2><div class="lista" id="fechaLista"></div></div>
+    <div class="otros"><button type="button" id="fechaVolver">Volver</button></div>
+  </div>
 </div>
 
-<div class="cel">
+<div class="cel" hidden>
   <div class="barra">
     <div class="fila1">
       <img src="comun/logo-cabeza.png" alt="">
-      <b id="barraTitulo">Cargar en el campo</b>
+      <div class="donde"><b id="barraTitulo"></b><span id="barraQue"></span></div>
       <button type="button" data-pantalla class="pant"></button>
-      <button type="button" id="btnSistema">Cambiar sistema</button>
     </div>
-    <div class="datos"><select id="campo" aria-label="Campo"></select><input type="date" id="recoFecha" aria-label="Fecha de lo que medís" hidden></div>
-
   </div>
 
   <!-- Inicio: módulos del sistema -->
@@ -157,6 +180,7 @@ summary{font-size:15px;padding:6px 0}
     <div class="modulos" id="modulos"></div>
     <button class="grande claro" data-ir="vLista" id="btnLista" style="margin-top:14px">Lo cargado</button>
     <button class="grande claro" data-ir="vPasar">Pasar a la notebook</button>
+    <button class="grande claro" type="button" id="btnFecha">Volver</button>
     <p class="chico">Funciona sin señal: todo queda guardado en este celular hasta que lo pases a la notebook.</p>
   </section>
 
@@ -205,6 +229,7 @@ summary{font-size:15px;padding:6px 0}
       <div class="fotos" id="mFotos"></div>
       <div class="estado" id="mGps">Buscando dónde estás…</div>
       <button class="grande" id="btnGuardar" type="button">Guardar muestra</button>
+      <button class="grande borrar" id="btnBorrar" type="button" hidden>Borrar esta carga</button>
       <button class="grande claro" data-ir="vModulo" type="button">Cancelar</button>
     </div>
   </section>
@@ -231,9 +256,12 @@ summary{font-size:15px;padding:6px 0}
   <!-- Lista -->
   <section id="vLista" hidden>
     <div class="caja">
-      <h2>Lo cargado en este celular</h2>
+      <h2>Lo cargado</h2>
+      <p class="chico" id="listaDe" style="margin:0 0 6px"></p>
       <div id="lista"></div>
     </div>
+    <button class="grande borrar" id="borrarFecha" type="button">Borrar todo lo de esta fecha</button>
+    <button class="grande borrar" id="borrarCampo" type="button">Borrar todo el establecimiento</button>
     <button class="grande claro" data-ir="vInicio">Volver</button>
   </section>
 
@@ -276,28 +304,63 @@ function elegirSistema(s){
   sistema = s; localStorage.setItem(SIS, s); sessionStorage.setItem('gg_sistema', s);
   document.documentElement.classList.remove('gg-sis-tambo', 'gg-sis-feedlot', 'gg-sis-cria');
   document.documentElement.classList.add('gg-sis-' + s);
-  $('barraTitulo').textContent = NOMBRE_SIS[s];
-  armarCampos(); armarModulos();
+
+  fondo(s); armarCampos(); armarModulos();
 }
-function mostrarEntrada(){
-  $('vSistema').hidden = $('entradaSistema').hidden = false; $('entradaCampo').hidden = true;
-  Atras.marcar();
+// ---------- Entrada: una pantalla por elección ----------
+// modo: relevamiento inicial, visita o carga diaria, como la barra de arriba de la notebook. Cría todavía no los tiene.
+const MODOS = { inicial: 'Relevamiento inicial', visita: 'Visita', diaria: 'Carga diaria' }, DIA = 'gg_celular_dia', ADENTRO = 'gg_celular_adentro'; // ADENTRO: mientras la aplicación está abierta no vuelve a preguntar
+let modo = null, dia = null;
+const diaAr = f => String(f || '').split('-').reverse().join('/');
+const queCargo = () => (modo ? MODOS[modo] + ' del ' : 'Del ') + diaAr(dia);
+const fondo = s => document.querySelectorAll('#fondos .fondo').forEach(f => f.classList.toggle('ver', f.dataset.fondo === s));
+const ENTRADAS = { sistema: ['entradaSistema', () => mostrarEntrada()], campo: ['entradaCampo', () => pedirCampo()], modo: ['entradaModo', () => pedirModo()], fecha: ['entradaFecha', () => pedirFecha()] };
+function afuera(k){
+  document.querySelector('.cel').hidden = true; $('vSistema').hidden = false; document.body.classList.remove('adentro');
+  Object.keys(ENTRADAS).forEach(x => { $(ENTRADAS[x][0]).hidden = x !== k; });
+  scrollTo(0, 0); Atras.marcar();
 }
-const ADENTRO = 'gg_celular_adentro'; // mientras la aplicación está abierta no vuelve a preguntar
-function entrar(){ sessionStorage.setItem(ADENTRO, '1'); $('vSistema').hidden = true; ir('vInicio'); }
+function adentro(){ $('vSistema').hidden = true; document.querySelector('.cel').hidden = false; document.body.classList.add('adentro'); $('barraTitulo').textContent = campoElegido().estNombre; $('barraQue').textContent = queCargo(); }
+function mostrarEntrada(){ afuera('sistema'); }
+function entrar(){ sessionStorage.setItem(ADENTRO, '1'); adentro(); ir('vInicio'); }
+function pedirModo(){ $('modoDe').textContent = NOMBRE_SIS[sistema] + ', ' + campoElegido().estNombre; afuera('modo'); }
+const despuesDelCampo = () => { if(conRecorrida()) return pedirModo(); modo = null; pedirFecha(); };
+document.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { modo = b.dataset.modo; pedirFecha(); });
+$('modoVolver').onclick = () => pedirCampo();
+async function pedirFecha(){
+  const mediciones = n => n + (n === 1 ? ' medición' : ' mediciones'), hoy = hoyTexto();
+  $('fechaDe').textContent = campoElegido().estNombre + (modo ? ', ' + MODOS[modo].toLowerCase() : '');
+  $('fechaOtra').value = ''; $('fechaOtra').max = hoy; $('fechaCaja').hidden = true; $('fechaHoy').querySelector('span').textContent = diaAr(hoy);
+  afuera('fecha');
+  const por = {}; (await GGCelular.todos()).filter(r => delCampo(r) && delModo(r)).forEach(r => { por[r.fecha] = (por[r.fecha] || 0) + 1; });
+  if(por[hoy]) $('fechaHoy').querySelector('span').textContent += ' · ' + mediciones(por[hoy]);
+  const l = Object.keys(por).filter(f => f !== hoy).sort().reverse();
+  $('fechaCaja').hidden = !l.length;
+  $('fechaLista').innerHTML = l.map(f => `<button type="button" data-f="${esc(f)}"><b>${diaAr(f)}</b><span>${mediciones(por[f])}</span></button>`).join('');
+  $('fechaLista').querySelectorAll('[data-f]').forEach(b => b.onclick = () => ponerFecha(b.dataset.f));
+}
+function ponerFecha(f){ dia = f; localStorage.setItem(DIA, JSON.stringify({ hoy: hoyTexto(), dia, modo })); entrar(); }
+$('fechaHoy').onclick = () => ponerFecha(hoyTexto());
+$('fechaElegir').onsubmit = e => {
+  e.preventDefault(); const f = $('fechaOtra').value;
+  if(!f || f < '2000-01-01') return avisar('Poné la fecha.');
+  if(f > hoyTexto()) return avisar('Esa fecha todavía no llegó.');
+  ponerFecha(f);
+};
+$('fechaVolver').onclick = () => conRecorrida() ? pedirModo() : pedirCampo();
+$('btnFecha').onclick = () => pedirFecha();
 document.querySelectorAll('[data-sistema]').forEach(b => {
   b.onclick = () => { elegirSistema(b.dataset.sistema); pedirCampo(); };
-  const ver = () => document.querySelectorAll('#vSistema .fondo').forEach(f => f.classList.toggle('ver', f.dataset.fondo === b.dataset.sistema));
-  b.onmouseenter = ver; b.onfocus = ver;
+  b.onmouseenter = b.onfocus = () => fondo(b.dataset.sistema);
 });
-$('btnSistema').onclick = mostrarEntrada;
+
 
 // ---------- Campo (solo los del sistema elegido) ----------
 const m1 = GG.leer(CLAVES.CAMPO) || {};
 // Los campos de este aparato, más los que vinieron con su lista desde la notebook
 const todosLosCampos = () => { const l = Array.isArray(m1.establishments) ? m1.establishments.slice() : []; Object.values(GGRecorrida.listas()).forEach(x => { if(!l.some(e => e.id === x.campo.id)) l.push(x.campo); }); return l; };
 const ULTIMO = 'gg_celular_campo', CREADOS = 'gg_celular_creados';
-let campos = [];
+let campos = [], campoId = null;
 const igual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 // Los creados en el celular van solo con el nombre: al pasarlos, en la notebook se elige a qué campo van.
 // Cuando llega de la notebook uno con el mismo nombre, queda ese.
@@ -308,10 +371,9 @@ function crearCampo(name, sis){
 function armarCampos(){
   campos = todosLosCampos().filter(e => GG.sistemaDelCampo(e) === sistema);
   campos = campos.concat((GG.leer(CREADOS) || []).filter(x => x.sistema === sistema && !campos.some(e => igual(e.name, x.name))).map(x => ({ id: 'nombre:' + x.name, name: x.name, creado: true })));
-  const s = $('campo'), ult = localStorage.getItem(ULTIMO);
-  s.innerHTML = campos.map(e => `<option value="${esc(e.id)}">${esc(e.name || 'Campo')}</option>`).join('') + '<option value="__otro">Otro establecimiento…</option>';
-  s.value = campos.some(e => e.id === ult) ? ult : (campos[0] ? campos[0].id : '__otro');
-  if(campos.length) cambioCampo();
+  const ult = localStorage.getItem(ULTIMO);
+  campoId = campos.some(e => e.id === ult) ? ult : campos[0] ? campos[0].id : null;
+  armarLugares();
 }
 function pedirCampo(){
   const ult = localStorage.getItem(ULTIMO);
@@ -319,11 +381,10 @@ function pedirCampo(){
   $('campoLista').hidden = !campos.length;
   $('campoLista').querySelectorAll('[data-n]').forEach(b => b.onclick = () => entrarAl(campos[b.dataset.n].id));
   $('campoTraer').hidden = !conRecorrida(); $('campoNuevo').value = '';
-  document.querySelectorAll('#vSistema .fondo').forEach(f => f.classList.toggle('ver', f.dataset.fondo === sistema));
-  $('vSistema').hidden = $('entradaCampo').hidden = false; $('entradaSistema').hidden = true;
-  Atras.marcar();
+  $('campoDe').textContent = NOMBRE_SIS[sistema]; fondo(sistema);
+  afuera('campo');
 }
-function entrarAl(id){ localStorage.setItem(ULTIMO, id); armarCampos(); entrar(); }
+function entrarAl(id){ localStorage.setItem(ULTIMO, id); armarCampos(); despuesDelCampo(); }
 $('campoCrear').onsubmit = e => {
   e.preventDefault();
   const name = $('campoNuevo').value.trim().replace(/\s+/g, ' ');
@@ -333,31 +394,26 @@ $('campoCrear').onsubmit = e => {
 };
 $('campoVolver').onclick = () => mostrarEntrada();
 $('campoTraer').onclick = () => $('campoArchivo').click();
-$('campoArchivo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(f && await GGReco.traerLista(f)) entrar(); };
-function cambioCampo(){
-  if($('campo').value === '__otro'){ armarCampos(); return pedirCampo(); } // queda el que estaba hasta elegir otro
-  localStorage.setItem(ULTIMO, $('campo').value);
-  armarLugares();
-  if(conRecorrida() && !$('vInicio').hidden) GGReco.inicio();
-}
+$('campoArchivo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(f && await GGReco.traerLista(f)) despuesDelCampo(); };
 function campoElegido(){
-  const v = $('campo').value;
-  const base = { sistema, modulo };
-  const e = campos.find(x => x.id === v);
-  return Object.assign(base, e && !e.creado ? { estId: v, estNombre: e.name } : { estId: null, estNombre: e ? e.name : 'Sin nombre' });
+  const e = campos.find(x => x.id === campoId);
+  return Object.assign({ sistema, modulo, modo }, e && !e.creado ? { estId: e.id, estNombre: e.name } : { estId: null, estNombre: e ? e.name : 'Sin nombre' });
 }
+// Lo que es de este campo, de lo que se está cargando y de esta fecha. Lo de antes de elegir qué se carga vale para el relevamiento y la visita.
+const delCampo = r => { const c = campoElegido(); return r.estId ? r.estId === c.estId : r.sistema === c.sistema && igual(r.estNombre, c.estNombre); };
+const delModo = r => (r.modo || null) === modo || (!r.modo && modo !== 'diaria');
+const deAca = r => delCampo(r) && delModo(r) && r.fecha === dia;
 function armarLugares(){
   const { estId } = campoElegido();
   const lotes = (m1.lots || []).filter(l => l.establishmentId === estId).map(l => l.name).filter(Boolean).concat((GGRecorrida.listas()[estId] || {}).potreros || []);
   $('lugares').innerHTML = [...new Set(lotes)].map(n => `<option value="${esc(n)}">`).join('');
 }
-$('campo').onchange = cambioCampo;
 
 
 // ---------- Módulos ----------
 const nombreCarga = k => k === 'potrero' ? GGCelular.NOMBRE_POTRERO[sistema] : GGCelular.TIPOS[k].nombre;
 function armarModulos(){
-  $('reco').hidden = $('recoFecha').hidden = !conRecorrida(); $('modulos').hidden = conRecorrida();
+  $('reco').hidden = !conRecorrida(); $('modulos').hidden = conRecorrida();
   if(conRecorrida()) return;
   const cargas = GGCelular.CARGAS[sistema];
   $('modulos').innerHTML = Object.keys(cargas).map(id => {
@@ -385,7 +441,7 @@ function ir(id){
   if(id === 'vModulo' && conRecorrida()) id = 'vInicio'; // en tambo y feedlot las cargas sueltas están en la pestaña Campo
   cortarVoz();
   ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'].forEach(v => $(v).hidden = v !== id);
-  $('campo').disabled = $('recoFecha').disabled = id !== 'vInicio'; // con una medición abierta no se cambia de campo ni de fecha
+
   if(id === 'vMuestra') empezarMuestra();
   if(id === 'vLista') dibujarLista();
   if(id === 'vPasar') prepararPasar();
@@ -402,7 +458,7 @@ const Atras = (function(){
   const ID = Date.now(), camino = [];
   let propio = 0, sucio = false; // propio: retrocesos pedidos por la aplicación, que ya dibujó la pantalla
   const SECCIONES = ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vPasar'];
-  const pantalla = () => !$('vSistema').hidden ? ($('entradaCampo').hidden ? 'sistema' : 'campo') : SECCIONES.find(v => !$(v).hidden);
+  const pantalla = () => !$('vSistema').hidden ? Object.keys(ENTRADAS).find(k => !$(ENTRADAS[k][0]).hidden) : SECCIONES.find(v => !$(v).hidden);
   const anotar = como => history[como]({ id: ID, n: camino.length - 1 }, '');
   function marcar(){
     const p = pantalla(), i = camino.indexOf(p);
@@ -420,9 +476,8 @@ const Atras = (function(){
     camino.length = s.n + 1;
     const p = camino[s.n];
     if(antes === 'vPotrero') return salirPotrero();
-    if(p === 'sistema') return mostrarEntrada();
-    if(p === 'campo') return pedirCampo();
-    $('vSistema').hidden = true;
+    if(ENTRADAS[p]) return ENTRADAS[p][1]();
+    adentro();
     if(p === 'vPaso') GGReco.volver(); else ir(p);
   });
   // El cronómetro se guarda solo a cada toque: no cuenta como algo sin guardar
@@ -452,7 +507,7 @@ const Atras = (function(){
   });
 })();
 async function contar(){
-  const l = await GGCelular.todos(), nuevos = l.filter(r => !r.exportado).length;
+  const l = (await GGCelular.todos()).filter(deAca), nuevos = l.filter(r => !r.exportado).length;
   $('btnLista').textContent = 'Lo cargado (' + l.length + (nuevos ? ', ' + nuevos + ' sin pasar' : '') + ')';
 }
 
@@ -472,7 +527,7 @@ let tipo = null, fotos = [], audio = null, lugarGps = null, abierta = 0, buscaGp
 function empezarMuestra(){
   const n = ++abierta;
   tipo = null; fotos = []; audio = null; lugarGps = null;
-  $('mLugarEt').hidden = $('mLugar').hidden = false; $('btnGuardar').textContent = 'Guardar muestra'; $('mCampos').oninput = $('mCampos').onchange = $('mCampos').onclick = null;
+  $('mLugarEt').hidden = $('mLugar').hidden = false; $('btnGuardar').textContent = 'Guardar muestra'; $('btnBorrar').hidden = true; $('mCampos').oninput = $('mCampos').onchange = $('mCampos').onclick = null;
   $('mTexto').value = ''; $('mLugar').value = ''; verAdjuntos();
   $('mGps').textContent = gpsOk ? 'Buscando dónde estás…' : 'Este celular no da la ubicación.';
   buscaGps = dondeEstoy();
@@ -597,8 +652,7 @@ async function guardarMuestra(){
   ir('vModulo');
 }
 
-// En tambo y feedlot todo lleva la fecha de la visita
-const fechaCarga = () => conRecorrida() ? GGReco.fecha() : hoyTexto();
+const fechaCarga = () => dia || hoyTexto(); // todo lleva la fecha elegida al entrar
 
 // ---------- Potrero con GPS ----------
 let puntos = [], siguiendo = null;
@@ -612,7 +666,7 @@ function dibujarPotrero(){
   const la = puntos.map(p => p[0]), lo = puntos.map(p => p[1]), k = Math.cos(la[0] * Math.PI / 180);
   const x0 = Math.min(...lo) * k, y1 = Math.max(...la), w = Math.max(Math.max(...lo) * k - x0, Math.max(...la) - Math.min(...la), 1e-6);
   const xy = puntos.map(p => [5 + (p[1] * k - x0) / w * 90, 5 + (y1 - p[0]) / w * 90]);
-  $('pBoceto').innerHTML = `<polygon points="${xy.map(p => p.join(',')).join(' ')}" fill="rgba(46,94,78,.25)" stroke="#2E5E4E" stroke-width="1"/>` + xy.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="1.2" fill="#2E5E4E"/>`).join('');
+  $('pBoceto').innerHTML = `<polygon points="${xy.map(p => p.join(',')).join(' ')}" fill="rgba(255,255,255,.2)" stroke="#D3E6DB" stroke-width="1"/>` + xy.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="1.2" fill="#D3E6DB"/>`).join('');
 }
 function agregar(lat, lon){ puntos.push([lat, lon]); dibujarPotrero(); }
 $('btnCaminar').onclick = () => {
@@ -653,13 +707,36 @@ function resumen(r){
   return t.campos.filter(([c]) => c in (r.valores || {})).map(([c, n]) => n.replace(/ \(.*\)/, '') + ': ' + String(r.valores[c]).replace('.', ',')).join(' · ');
 }
 async function dibujarLista(){
-  const l = await GGCelular.todos();
+  const l = (await GGCelular.todos()).filter(deAca);
+  $('listaDe').textContent = campoElegido().estNombre + ' · ' + queCargo(); $('borrarFecha').hidden = !l.length;
   $('lista').innerHTML = l.length ? l.map(r => `<div class="reg">${r.fotos && r.fotos[0] ? `<img src="${r.fotos[0]}" alt="">` : ''}
-    <div><b>${esc(nombreTipo(r))}</b>${r.lugar ? ' · ' + esc(r.lugar) : ''}<br><span class="chico">${esc(r.estNombre)} · ${r.fecha.split('-').reverse().join('/')} ${esc(r.hora)}${r.exportado ? ' · pasado' : ''}${r.audio ? ' · con audio' : ''}</span>
+    <div><b>${esc(nombreTipo(r))}</b>${r.lugar ? ' · ' + esc(r.lugar) : ''}<br><span class="chico">${esc(r.hora)}${r.exportado ? ' · pasado' : ''}${r.audio ? ' · con audio' : ''}</span>
     ${resumen(r) ? '<br>' + esc(resumen(r)) : ''}${r.texto ? '<br><i>' + esc(r.texto) + '</i>' : ''}</div>
-    <button data-borrar="${esc(r.id)}">Borrar</button></div>`).join('') : '<p class="chico">Todavía no cargaste nada.</p>';
-  $('lista').querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => { if(confirm('¿Borrar esta carga del celular?')){ await GGCelular.borrar(b.dataset.borrar); await GGReco.olvidar(l.find(r => r.id === b.dataset.borrar)); dibujarLista(); } });
+    <button data-borrar="${esc(r.id)}">Borrar</button></div>`).join('') : '<p class="chico">Todavía no cargaste nada en esta fecha.</p>';
+  $('lista').querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => { if(await borrarCargas(l.filter(r => r.id === b.dataset.borrar), '¿Borrar esta carga del celular?')) dibujarLista(); });
 }
+
+// ---------- Borrar ----------
+// Se borra solo de este celular. Siempre pregunta, y avisa si algo todavía no se pasó a la notebook.
+async function borrarCargas(l, pregunta){
+  const sin = l.filter(r => !r.exportado).length;
+  if(!confirm(pregunta + (sin ? '\n' + (l.length === 1 ? 'Todavía no la pasaste a la notebook.' : sin + ' todavía no ' + (sin === 1 ? 'pasó' : 'pasaron') + ' a la notebook.') : '') + '\nNo se puede deshacer.')) return false;
+  for(const r of l) await GGCelular.borrar(r.id);
+  for(const r of l) await GGReco.olvidar(r);
+  return true;
+}
+const cuantas = n => n + (n === 1 ? ' carga' : ' cargas');
+$('borrarFecha').onclick = async () => {
+  const l = (await GGCelular.todos()).filter(deAca);
+  if(l.length && await borrarCargas(l, '¿Borrar todo lo de esta fecha? ' + queCargo() + ', ' + campoElegido().estNombre + ': ' + cuantas(l.length) + '.')) ir('vInicio');
+};
+$('borrarCampo').onclick = async () => {
+  const c = campoElegido(), l = (await GGCelular.todos()).filter(delCampo);
+  if(!await borrarCargas(l, '¿Borrar "' + c.estNombre + '" de este celular? También se borran los nombres de sus lotes y corrales. Tiene ' + cuantas(l.length) + ', contando todas las fechas.')) return;
+  GGReco.olvidarCampo(c);
+  localStorage.setItem(CREADOS, JSON.stringify((GG.leer(CREADOS) || []).filter(x => !(x.sistema === c.sistema && igual(x.name, c.estNombre)))));
+  localStorage.removeItem(ULTIMO); armarCampos(); pedirCampo();
+};
 
 // ---------- Pasar a la notebook ----------
 async function prepararPasar(){
@@ -700,7 +777,8 @@ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().c
 GGCelular.todos().then(l => l.forEach(r => { if(!r.estId && r.estNombre && NOMBRE_SIS[r.sistema]) crearCampo(r.estNombre, r.sistema); })).catch(() => {}).then(() => {
   if(!GGCelular.CARGAS[sistema]) return mostrarEntrada();
   elegirSistema(sistema);
-  if(sessionStorage.getItem(ADENTRO) && campos.length) entrar(); else mostrarEntrada();
+  const d = GG.leer(DIA) || {}; // si se recarga en el mismo día, sigue donde estaba
+  if(sessionStorage.getItem(ADENTRO) && campos.length && d.dia && d.hoy === hoyTexto() && (MODOS[d.modo] || !conRecorrida())){ modo = conRecorrida() ? d.modo : null; dia = d.dia; entrar(); } else mostrarEntrada();
 });
 </script>
 </body>

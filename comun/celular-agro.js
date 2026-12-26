@@ -7,7 +7,7 @@ const GGAgroCel = (function(){
   const A = GGAgro, X = GGAgroLote, D = GGAgroDensidad, K = GGAgroCortes, hay = A.hay;
   const n = (v, d) => Number(v).toLocaleString('es-AR', { maximumFractionDigits: d ?? 0 }), dia = f => String(f).split('-').reverse().join('/');
   const PASOS = [
-    { k: 'aginicial', m: 'Agricultura', nombre: 'Datos iniciales del lote', tipo: 'rinicial', items: 'agro', uno: 'lote' },
+    { k: 'aginicial', m: 'Agricultura', nombre: 'Datos iniciales del lote', tipo: 'rinicial', items: 'agro', uno: 'lote', solo: 'inicial' },
     { k: 'agrecorrida', m: 'Agricultura', nombre: 'Recorrida del lote, por puntos', tipo: 'rrecorrida', items: 'agro', uno: 'lote' },
     { k: 'agcorte', m: 'Agricultura', nombre: 'Corte con carros o rollos', tipo: 'rcorte', items: 'agro', uno: 'lote' }
   ];

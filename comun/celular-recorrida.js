@@ -12,16 +12,17 @@ const GGRecorrida = (function(){
     { k: 'guardado', m: 'Forrajes', nombre: 'Rollos, granos y balanceados', tipo: 'rguardado', items: 'guardado', uno: 'alimento' },
     { k: 'agua', m: 'Forrajes', nombre: 'Agua', tipo: 'ragua', items: 'aguas', uno: 'punto de agua' },
     { k: 'animal', m: 'Rodeo', nombre: 'Corrales: animales y condición corporal', tipo: 'ranimal', items: 'corrales', uno: 'corral', sis: 'tambo' },
-    { k: 'pesada', m: 'Rodeo', nombre: 'Pesadas de los corrales', tipo: 'rpesada', items: 'corrales', uno: 'corral', sis: 'feedlot' },
-    { k: 'leche', m: 'Rodeo', nombre: 'Leche del tanque', tipo: 'rleche', sis: 'tambo' },
+    { k: 'pesada', m: 'Rodeo', nombre: 'Pesadas de los corrales', tipo: 'rpesada', items: 'corrales', uno: 'corral', sis: 'feedlot', diaria: true },
+    { k: 'leche', m: 'Rodeo', nombre: 'Leche del tanque', tipo: 'rleche', sis: 'tambo', diaria: true },
     { k: 'control', m: 'Rodeo', nombre: 'Control lechero, vaca por vaca', tipo: 'rcontrol', sis: 'tambo' },
     { k: 'penn', m: 'Nutrición', nombre: 'Penn State', tipo: 'rpenn', items: 'raciones', uno: 'ración' },
-    { k: 'mixer', m: 'Balance', nombre: 'Mixer: kilos entregados en el día', tipo: 'rmixer', items: 'raciones', uno: 'corral' },
+    { k: 'mixer', m: 'Balance', nombre: 'Mixer: kilos entregados en el día', tipo: 'rmixer', items: 'raciones', uno: 'corral', diaria: true },
     { k: 'carga', m: 'Balance', nombre: 'Mixer: una carga con cronómetro', tipo: 'rcarga', items: 'raciones', uno: 'corral' },
     { k: 'mezcla', m: 'Balance', nombre: 'Mixer: tiempos y cuchillas', tipo: 'rmezcla' },
-    { k: 'comedero', m: 'Balance', nombre: 'Comederos', tipo: 'rcomedero', items: 'raciones', uno: 'corral' }
+    { k: 'comedero', m: 'Balance', nombre: 'Comederos', tipo: 'rcomedero', items: 'raciones', uno: 'corral', diaria: true }
   ]);
-  const pasos = sis => PASOS.filter(p => !p.sis || p.sis === (sis || GG.sistema()));
+  // modo: en Carga diaria va solo lo de todos los días; los datos iniciales del lote, solo en el relevamiento inicial
+  const pasos = (sis, modo) => PASOS.filter(p => (!p.sis || p.sis === (sis || GG.sistema())) && (!modo || (modo === 'diaria' ? p.diaria : !p.solo || p.solo === modo)));
   const esTipo = t => PASOS.some(p => p.tipo === t), pasoDe = (t, sis) => pasos(sis).find(p => p.tipo === t) || PASOS.find(p => p.tipo === t);
   // Los tiempos de una carga, de los toques del cronómetro (los mismos que guarda carga-mixer.js), en minutos
   const tiempos = z => Object.fromEntries([['carga', 'ini', 'cargado'], ['mezcla', 'cargado', 'mezclado'], ['reparto', 'mezclado', 'fin']].filter(([, a, b]) => z && z[a] && z[b]).map(([k, a, b]) => [k, Math.round((z[b] - z[a]) / 6000) / 10]));
