@@ -327,6 +327,19 @@ const GG = {
     if(nota === undefined || nota === null || nota === '' || !(n > 0)) return nota;
     return Number.isFinite(p) ? (p <= 5 ? '1' : p < 17.5 ? '2' : p < 37.5 ? '3' : p < 75 ? '4' : '5') : ({ 1: '1', 2: '3', 3: '4', 4: '5' })[n] || '1';
   },
+  // Lo que sobró, en %, cuando solo se anotó la nota. Tambo: la 1 es menos de 5 %: se toma la mitad. Con la 4 o la 5 pasó algo más que un sobrante: hace falta el % o pesar.
+  // Lo usan la corrección del mixer, Balance, Rdo. económico y Seguimiento. En feedlot, el medio de cada rango de su escala; la 4, más de 20 %, no tiene techo: hace falta pesar.
+  sobranteNota(nota){
+    if(nota === undefined || nota === null || nota === '') return null;
+    return (GG.esFeedlot() ? { 0: 0, 0.5: 1, 1: 3.5, 2: 7.5, 3: 15 } : { 0: 0, 1: 2.5, 2: 10, 3: 25 })[Number(nota)] ?? null;
+  },
+  // Lo que sobró según una lectura: manda el porcentaje (a ojo o de lo pesado); si no está, la nota
+  sobranteLeido(x){
+    const p = x && x.pctRechazo;
+    if(p !== undefined && p !== null && p !== '' && !isNaN(Number(p))) return { v: Number(p) };
+    const v = GG.sobranteNota(x && x.scoreComedero);
+    return v === null ? null : { v, nota: String(x.scoreComedero) };
+  },
   // Lo guardado con las escalas anteriores (la primera: 0,5 / 1 / 2 hasta 10 %; 3 de 10 a 20 %; 4 intacto) se pasa una sola vez.
   _pasarNotas(){
     const campos = (GG.leer(CLAVES.CAMPO) || {}).establishments || [], t = GG._balancePorCampo(), hechos = {};
@@ -433,6 +446,8 @@ const GG = {
     if(p){ Object.keys(p).forEach(k => { if(suyo(p[k])) delete p[k]; }); poner(CLAVES.NUTRICION_PUENTE, p); }
     const h = GG.leer(CLAVES.NUTRICION_INFORME);
     if(h && h.raciones){ Object.keys(h.raciones).forEach(k => { if(suyo(h.raciones[k])) delete h.raciones[k]; }); poner(CLAVES.NUTRICION_INFORME, h); }
+    const cl = GG.leer(CLAVES.CLIMA);
+    if(cl && Array.isArray(cl.registros)){ cl.registros = cl.registros.filter(r => String(r.estId ?? '') !== String(id)); poner(CLAVES.CLIMA, cl); }
     const e = GG.leer(CLAVES.ECONOMIA);
     if(e && e.porEstablecimiento){ delete e.porEstablecimiento[id]; poner(CLAVES.ECONOMIA, e); }
     [CLAVES.BALANCE_PUENTE, CLAVES.ECONOMIA_PUENTE, CLAVES.FORRAJE_INFORME, CLAVES.CLIMA_INFORME].forEach(k => { if(suyo(GG.leer(k))) localStorage.removeItem(k); });
@@ -511,6 +526,16 @@ const GG = {
     if(!hay) return false;
     if(!b || (est && b.establishmentId && b.establishmentId !== est.id)) return true;
     return !!n.actualizadoEn && n.actualizadoEn > (b.actualizadoEn || '');
+  },
+
+  // Cuántas cosas faltan medir en cada módulo, al lado de su nombre: { módulo: cuántas }. Adentro de la app, el menú está afuera y se le avisa.
+  menuFaltan(por){
+    if(!EN_APP){ window.parent.postMessage({ ggFaltan: por }, '*'); return; }
+    document.querySelectorAll('.gg-menu .sidebar-nav .nav-item').forEach(a => {
+      const v = a.querySelector('.nav-faltan'), m = GG.menuDelSistema().find(x => encodeURI(x.archivo) === a.getAttribute('href')), n = Math.floor(Number(por && m && por[m.nombre])) || 0;
+      if(v) v.remove();
+      if(n > 0){ const b = document.createElement('b'); b.className = 'nav-faltan'; b.textContent = n; b.title = n === 1 ? 'Falta medir 1 cosa' : 'Faltan medir ' + n + ' cosas'; b.setAttribute('aria-label', b.title); a.append(b); }
+    });
   },
 
   // Dibuja logo + menú dentro del <aside class="sidebar gg-menu" data-modulo="...">.

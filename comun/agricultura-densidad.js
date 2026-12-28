@@ -1,5 +1,5 @@
 // ============================================================
-// Agricultura: maneras de campo para sacar la densidad de siembra. Se usa en Datos iniciales y en Siembra.
+// Agricultura: maneras de campo para sacar la densidad de siembra. Se usa en Situación inicial y en Siembra.
 // Las formas que se ofrecen dependen del cultivo y de la dosificación: semilla por semilla (maíz), a chorrillo (alfalfa) o al voleo.
 // Son cuentas de geometría, sin valores supuestos. Llena "Densidad" y "Medida en"; la forma y sus datos quedan en siembra.calc.
 // Solo dato medido: no dice qué densidad corresponde.

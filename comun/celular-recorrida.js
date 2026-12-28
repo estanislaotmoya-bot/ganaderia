@@ -23,7 +23,7 @@ const GGRecorrida = (function(){
     { k: 'mezcla', m: 'Balance', nombre: 'Mixer: tiempos y cuchillas', tipo: 'rmezcla' },
     { k: 'comedero', m: 'Balance', nombre: 'Comederos', tipo: 'rcomedero', items: 'raciones', uno: 'corral', diaria: true }
   ]);
-  // modo: en Carga diaria va solo lo de todos los días; los datos iniciales del lote, solo en el relevamiento inicial
+  // modo: en Carga diaria va solo lo de todos los días; la situación inicial del lote, solo en el relevamiento inicial
   const pasos = (sis, modo) => PASOS.filter(p => (!p.sis || p.sis === (sis || GG.sistema())) && (!modo || (modo === 'diaria' ? p.diaria : !p.solo || p.solo === modo)));
   const esTipo = t => PASOS.some(p => p.tipo === t), pasoDe = (t, sis) => pasos(sis).find(p => p.tipo === t) || PASOS.find(p => p.tipo === t);
   // Los tiempos de una carga, de los toques del cronómetro (los mismos que guarda carga-mixer.js), en minutos
@@ -86,9 +86,9 @@ const GGRecorrida = (function(){
     switch(tipo){
       case 'rcomedero': return [
         n('frente', 'Largo del comedero que usan (m)', 0, 2000),
-        { k: feed ? 'nota' : 'notaP', n: 'Nota de comedero, antes de servir', t: 'op', op: feed ? NOTAS.feedlot : NOTAS.tambo },
-        n('sobrante', 'Sobrante, a ojo (%)', 0, 50), n('pesaKg', 'Sobrante pesado en un tramo, en vez de a ojo (kg)', 0, 100000), n('pesaM', 'Metros que tenía ese tramo (m)', 0.1, 2000),
-        { k: 'batea', n: 'Estado del comedero', t: 'op', op: [['limpio', 'Limpio'], ['con_fermentacion', 'Restos fermentados o calientes'], ['barro_agua', 'Agua o barro']] }]
+        { k: feed ? 'nota' : 'notaP', n: 'Score visual del comedero, antes de servir', t: 'op', op: feed ? NOTAS.feedlot : NOTAS.tambo },
+        n('sobrante', 'Sobrante, a ojo (%)', 0, 50), n('pesaKg', 'Metros pesados: kilos que sobraron en ese tramo (kg)', 0, 100000), n('pesaM', 'Metros pesados: largo de ese tramo (m)', 0.1, 2000),
+        { k: 'batea', n: 'Estado del comedero', t: 'op', op: [['limpio', 'Limpio'], ['con_fermentacion', 'Restos fermentados o calientes'], ['barro_agua', 'Agua o barro']] }].filter(c => !['sobrante', 'batea'].includes(c.k) || tiene(c.k)) // solo score visual o metros pesados
         .concat(tiene('compet') ? [{ k: 'compet', n: 'Competencia al servir', t: 'op', op: [['sin_competencia', 'Comen parejo'], ['moderada', 'Moderada al servir'], ['alta', 'Alta, se amontonan']] }] : []);
       // Anotador: kilos aproximados, no cambia la ración de Nutrición
       case 'rracion': return [{ k: 'por', n: 'Los kilos son', t: 'op', op: [['animal', feed ? 'Por animal' : 'Por vaca'], ['corral', 'Todo el corral']], fijo: 'animal', corto: true },

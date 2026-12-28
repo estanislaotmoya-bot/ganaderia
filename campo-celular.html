@@ -114,6 +114,11 @@ html{scroll-padding-top:var(--barra,0px)}
 .crono{border:1px solid var(--border-hi,#BBB);border-radius:11px;padding:12px 14px;margin-bottom:6px}.crono b{font-size:38px;font-variant-numeric:tabular-nums;line-height:1.1}.crono p{margin:4px 0 6px}
 .entro{display:flex;justify-content:space-between;gap:10px;font-size:16px;padding:10px 2px;border-top:1px solid var(--border,#DDD)}.entro span{color:var(--text-muted);white-space:nowrap}
 .fotoDe .grande{text-align:center;color:var(--text)}.fotoDe .fotos img{width:120px;height:120px}
+/* Puntos marcados en la notebook: mapa del lote, lista y guía con el GPS */
+.mapaLote{display:block;width:100%;max-height:52vh;margin:0 0 10px;border-radius:10px;background:rgba(18,36,28,.55)}
+.punto.plan{padding:0 12px;margin:8px 0}.punto.plan[open]{padding-bottom:8px}.punto.plan summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;list-style:none}.punto.plan summary::-webkit-details-marker{display:none}
+.punto.plan summary small{font-weight:400;font-size:14px;color:var(--text-muted)}.punto.plan.sigue{border-color:#FFF}.punto.plan.medido{border-left:4px solid var(--claro)}
+.guiaDatos{text-align:center;margin:12px 0}.guiaDatos svg{width:96px;height:96px;transition:transform .15s linear}.guiaDatos b{display:block;font-size:44px;line-height:1.15;font-variant-numeric:tabular-nums}.guiaDatos span{font-size:14px;color:var(--text-muted)}
 .punto b{color:var(--claro)}.dePunto{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end}.dePunto>*{min-width:0}.dePunto .ancho{grid-column:1/-1}
 summary{font-size:15px;padding:6px 0}
 </style>
@@ -249,6 +254,20 @@ summary{font-size:15px;padding:6px 0}
       <button class="grande" id="btnGuardar" type="button">Guardar muestra</button>
       <button class="grande borrar" id="btnBorrar" type="button" hidden>Borrar esta carga</button>
       <button class="grande claro" data-ir="vModulo" type="button">Cancelar</button>
+    </div>
+  </section>
+
+  <!-- Guía con el GPS a un punto de la recorrida (celular-guia.js) -->
+  <section id="vGuia" hidden>
+    <div class="caja">
+      <h2 id="guiaTitulo"></h2>
+      <div id="guiaMapa"></div>
+      <div class="guiaDatos" role="status">
+        <svg id="guiaFlecha" viewBox="0 0 24 24" fill="#FFF" stroke="#FFF" stroke-width="1" stroke-linejoin="round" aria-hidden="true" hidden><path d="M12 2.5 19 20.5 12 16.5 5 20.5Z"/></svg>
+        <b id="guiaMetros"></b><span id="guiaPrec"></span>
+      </div>
+      <button class="grande" id="guiaMedir" type="button">Medir acá</button>
+      <button class="grande claro" id="guiaVolver" type="button">Ver todos los puntos</button>
     </div>
   </section>
 
@@ -506,7 +525,8 @@ function ir(id){
   if(id === 'vModulo' && GGReco.activa()) return GGReco.volver();
   if(id === 'vModulo' && conRecorrida()) id = 'vInicio'; // en tambo y feedlot las cargas sueltas están en la pestaña Campo
   cortarVoz();
-  ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vDatos', 'vPasar'].forEach(v => $(v).hidden = v !== id);
+  GGGuia.cerrar(true);
+  ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vGuia', 'vPotrero', 'vLista', 'vDatos', 'vPasar'].forEach(v => $(v).hidden = v !== id);
 
   if(id === 'vMuestra'){ empezarMuestra(); $('deNotebook').hidden = true; }
   if(id === 'vLista') dibujarLista();
@@ -522,9 +542,10 @@ document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.datas
 // Cada pantalla que se abre queda anotada en el navegador; atrás vuelve a la anterior. Si una pantalla
 // ya estaba en el camino (guardar, volver), se retrocede hasta ella en vez de sumar otra.
 const Atras = (function(){
+  history.scrollRestoration = 'manual'; // cada pantalla decide a qué altura queda
   const ID = Date.now(), camino = [];
   let propio = 0, sucio = false; // propio: retrocesos pedidos por la aplicación, que ya dibujó la pantalla
-  const SECCIONES = ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vPotrero', 'vLista', 'vDatos', 'vPasar'];
+  const SECCIONES = ['vInicio', 'vPaso', 'vModulo', 'vMuestra', 'vGuia', 'vPotrero', 'vLista', 'vDatos', 'vPasar'];
   const pantalla = () => !$('vSistema').hidden ? Object.keys(ENTRADAS).find(k => !$(ENTRADAS[k][0]).hidden) : SECCIONES.find(v => !$(v).hidden);
   // Piso: atrás en la primera pantalla no cierra la aplicación. Se pone con el primer toque, porque antes el navegador lo saltea.
   let piso = false;
@@ -532,7 +553,7 @@ const Atras = (function(){
   const anotar = como => history[como]({ id: ID, n: camino.length - 1 }, '');
   function marcar(){
     const p = pantalla(), i = camino.indexOf(p);
-    if(p === 'vMuestra') sucio = false;
+    if(p === 'vMuestra' && camino[camino.length - 1] !== 'vGuia') sucio = false; // al volver de la guía, lo escrito sigue sin guardar
     if(i >= 0){ const k = camino.length - 1 - i; if(k){ camino.length = i + 1; propio++; history.go(-k); } return; }
     camino.push(p); anotar(camino.length === 1 ? 'replaceState' : 'pushState');
   }
@@ -547,6 +568,7 @@ const Atras = (function(){
     camino.length = s.n + 1;
     const p = camino[s.n];
     if(antes === 'vPotrero') return salirPotrero();
+    if(antes === 'vGuia') return GGGuia.cerrar(true);
     if(ENTRADAS[p]) return ENTRADAS[p][1]();
     adentro();
     if(p === 'vPaso') GGReco.volver(); else ir(p);
@@ -554,7 +576,7 @@ const Atras = (function(){
   // El cronómetro se guarda solo a cada toque: no cuenta como algo sin guardar
   const tocado = e => { if(!e.target.closest('.crono') && (e.type !== 'click' || e.target.closest('[data-o],[data-quita],#btnAudio'))) sucio = true; };
   ['input', 'change', 'click'].forEach(t => $('formMuestra').addEventListener(t, tocado));
-  return { marcar, hay: () => camino.length > 1 };
+  return { marcar, hay: () => camino.length > 1, guardado: () => { sucio = false; } };
 })();
 
 // La flecha hace lo mismo que el botón de atrás del celular
@@ -873,6 +895,7 @@ $('btnLimpiar').onclick = async () => {
 };
 
 </script>
+<script src="comun/celular-guia.js"></script>
 <script src="comun/celular-pantalla.js"></script>
 <script>
 GGIconos.pintar();

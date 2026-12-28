@@ -182,16 +182,18 @@ html[data-modo] .main .est-selector .est-label{display:none}
 .tabs .tab.active{font-weight:700}
 
 /* ============================================================
-   Aspecto común de tambo y feedlot (como el informe): fondo blanco, lo que se lee va sin recuadro
+   Aspecto común de tambo y feedlot (como el informe): fondo gris verdoso muy suave, tablas en blanco, lo que se lee va sin recuadro
    y lo que se carga o se edita va en recuadro fino. Cría queda como estaba.
    Letras: título 18, texto y tablas 14, aclaraciones 13, número grande 22.
    ============================================================ */
-html:not(.gg-sis-cria){--bg:#FFF;scroll-padding-top:112px}
+html:not(.gg-sis-cria),html.gg-sis-cria{--bg:#F0F2EE;--bg-alt:#E6EAE4}
+@media print{html:not(.gg-sis-cria),html.gg-sis-cria{--bg:#FFF;--bg-alt:#F0F3EF}}
+html:not(.gg-sis-cria){scroll-padding-top:112px}
 html:not(.gg-sis-cria) .main .content{font-size:14px;line-height:1.5}
 html:not(.gg-sis-cria) .main .content>section,html:not(.gg-sis-cria) .main .content>.tab-panel{padding-top:0}
 
 /* Pestañas: quedan a la vista al bajar */
-html:not(.gg-sis-cria) .main .content .tabs{align-items:center;gap:2px;padding:0;margin:0 0 24px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:#FFF;box-shadow:none;scrollbar-width:none}
+html:not(.gg-sis-cria) .main .content .tabs{align-items:center;gap:2px;padding:0;margin:0 0 24px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:var(--bg);box-shadow:none;scrollbar-width:none}
 html:not(.gg-sis-cria) .main .content .tabs .tab{font-size:14px;font-weight:600;padding:13px 15px;border-radius:0}
 html:not(.gg-sis-cria) .main .content .tabs .tab.active{font-weight:600;background:none}
 .gg-aparte{margin-left:auto;order:99}
@@ -224,7 +226,7 @@ html:not(.gg-sis-cria) .main .content .franja-rodeo .val{font-size:22px}
 html:not(.gg-sis-cria) .main .content .franja-rodeo :is(.lbl,.unit){font-size:13px}
 
 /* Tablas: una sola forma. El informe y las planillas de la ración tienen la suya */
-html:not(.gg-sis-cria) .main .content table:not(.tabla-dieta,.tabla-minerales):not(:where(.informe-preview *,.leaflet-container *)){font-size:14px;background:none;border-radius:0}
+html:not(.gg-sis-cria) .main .content table:not(.tabla-dieta,.tabla-minerales):not(:where(.informe-preview *,.leaflet-container *)){font-size:14px;background:var(--bg-card);border-radius:0}
 html:not(.gg-sis-cria) .main .content table:not(.tabla-dieta,.tabla-minerales):not(:where(.informe-preview *)) :is(th,td){font-size:14px}
 html:not(.gg-sis-cria) .main .content table:not(.tabla-dieta,.tabla-minerales):not(:where(.informe-preview *)) th{font-size:13px;font-weight:600;color:var(--text-muted);background:var(--bg-alt);text-transform:none;letter-spacing:0;border-bottom:1px solid var(--border);vertical-align:bottom}
 html:not(.gg-sis-cria) .main .content table:not(.tabla-dieta,.tabla-minerales):not(:where(.informe-preview *)) td{font-variant-numeric:tabular-nums}
@@ -298,3 +300,15 @@ html:not(.gg-sis-cria) .main .content :is(.gg-carga,#datosEst,.card:has(>form),#
 /* La planilla de la ración también se escribe */
 html:not(.gg-sis-cria) .main .content .tabla-wrap:has(input:not([type=checkbox])){border-top:3px solid var(--carga)}
 html:not(.gg-sis-cria) .main .content :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea):not(:disabled,[readonly],:where(.leaflet-container *)){background-color:#FFF;color:var(--text)}
+/* Visita: lo que falta medir, en el menú y arriba (comun/visita-faltan.js) */
+.gg-menu .nav-item{position:relative}
+.gg-menu .nav-faltan{position:absolute;top:4px;right:6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#E0E5E1;color:#1F3A2E;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.main .topbar #ggFaltan{background:transparent;color:#FFF;border:1px solid rgba(255,255,255,.3);border-radius:8px;height:32px;min-height:0;padding:0 12px;font-size:12px;font-weight:600;white-space:nowrap}
+.main .topbar #ggFaltan:hover,.main .topbar #ggFaltan[aria-expanded=true]{background:rgba(255,255,255,.14)}
+#ggFaltanLista{position:fixed;z-index:9980;width:min(460px,calc(100vw - 16px));max-height:75vh;overflow:auto;background:#FFF;color:#1F2925;border:1px solid #C7D0CA;border-radius:12px;padding:14px 18px;font-size:14px;box-shadow:0 8px 24px rgba(31,41,37,.16)}
+#ggFaltanLista h3{margin:0 0 6px;font-size:15px}
+#ggFaltanLista .f{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid #E0E5E1}
+#ggFaltanLista .f a{color:#2F6B4F;font-weight:600;white-space:nowrap;font-size:13px}
+#ggFaltanLista small{display:block;color:#5F6B65;font-size:12px}
+#ggFaltanLista .g{color:#5F6B65;font-size:13px;white-space:nowrap}
+#ggFaltanLista summary{cursor:pointer;color:#5F6B65;padding:9px 0 7px;border-top:1px solid #E0E5E1;font-size:13px}
