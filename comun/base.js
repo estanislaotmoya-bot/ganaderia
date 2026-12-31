@@ -73,6 +73,8 @@ const GG = {
     { id: 'balancecria', nombre: 'Balance', archivo: '06-02-balance-cria.html' },
     { id: 'admincria', nombre: 'Rdo. económico', archivo: '07-02-administracion-cria.html' },
     { id: 'economia',  nombre: 'Rdo. económico',    archivo: '07-03Economia.html' },
+    { id: 'reproduccion', nombre: 'Reproducción y sanidad', archivo: '12-Reproduccion.html' }, // tambo: relevamiento inicial
+    { id: 'gestion',   nombre: 'Gestión',   archivo: '10-Gestion.html' }, // tambo: incluye lo que era Seguimiento
     { id: 'seguimiento', nombre: 'Seguimiento', archivo: '09-Seguimiento.html' },
     { id: 'informes',  nombre: 'Informes',  archivo: '08.03-Informes.html' }
   ],
@@ -82,7 +84,8 @@ const GG = {
   SOLO_CRIA: ['pasturas', 'rodeocria', 'reqcria', 'balancecria', 'admincria'],
   // Feedlot: lo mismo que tambo, con su propio Rodeo (corrales).
   SOLO_FEEDLOT: ['rodeofeed'],
-  NO_FEEDLOT: ['rodeo'],
+  NO_FEEDLOT: ['rodeo', 'reproduccion', 'gestion'],
+  NO_TAMBO: ['seguimiento'],
   PENDIENTE: 'gg_visita_pendiente', // pantallas que faltan recalcular (las dejó la pantalla Visita, que ya no está)
 
   leer(clave){
@@ -157,7 +160,7 @@ const GG = {
   // Pantallas del menú según el sistema elegido
   menuDelSistema(){
     if(GG.esCria()) return GG.MODULOS.filter(m => GG.MODULOS_CRIA.includes(m.id));
-    const fuera = GG.esFeedlot() ? GG.SOLO_CRIA.concat(GG.NO_FEEDLOT) : GG.SOLO_CRIA.concat(GG.SOLO_FEEDLOT);
+    const fuera = GG.esFeedlot() ? GG.SOLO_CRIA.concat(GG.NO_FEEDLOT) : GG.SOLO_CRIA.concat(GG.SOLO_FEEDLOT, GG.NO_TAMBO);
     return GG.MODULOS.filter(m => !fuera.includes(m.id));
   },
 
@@ -532,7 +535,7 @@ const GG = {
   menuFaltan(por){
     if(!EN_APP){ window.parent.postMessage({ ggFaltan: por }, '*'); return; }
     document.querySelectorAll('.gg-menu .sidebar-nav .nav-item').forEach(a => {
-      const v = a.querySelector('.nav-faltan'), m = GG.menuDelSistema().find(x => encodeURI(x.archivo) === a.getAttribute('href')), n = Math.floor(Number(por && m && por[m.nombre])) || 0;
+      const v = a.querySelector('.nav-faltan'), m = GG.menuDelSistema().find(x => encodeURI(x.archivo) === a.getAttribute('href')), va = !a.dataset.i || document.querySelector('.gg-menu').dataset.cual === 'visitas', n = va && Math.floor(Number(por && m && por[m.nombre])) || 0;
       if(v) v.remove();
       if(n > 0){ const b = document.createElement('b'); b.className = 'nav-faltan'; b.textContent = n; b.title = n === 1 ? 'Falta medir 1 cosa' : 'Faltan medir ' + n + ' cosas'; b.setAttribute('aria-label', b.title); a.append(b); }
     });
@@ -553,10 +556,13 @@ const GG = {
     }
     const item = m => '<a class="nav-item' + (m.id === actual ? ' active' : '') + '" href="' + encodeURI(m.archivo) + '">' +
       '<span class="nav-icon">' + GGIconos.MENU[m.id] + '</span><span>' + m.nombre + '</span></a>';
+    // Tambo: el menú de la pantalla en que se está (pantallas.js)
+    const pan = GG.pantallas && GG.pantallas.va() ? GG.pantallas.P[caja.dataset.cual] || GG.pantallas.P.inicial : null;
+    const deTambo = pan && pan.l.map((x, i) => GG.pantallas.enMenu(caja.dataset.cual || 'inicial', i) !== i ? '' : '<a class="nav-item' + (x.c ? ' nav-corte' : '') + '" data-i="' + i + '" title="' + (x.g || x.n) + '" href="' + encodeURI(x.a) + '"><span class="nav-icon">' + GGIconos.MENU[x.g === 'Visión global' ? 'seguimiento' : x.i] + '</span><span>' + (x.g || x.b || x.n) + '</span></a>').join('');
     caja.innerHTML =
-      '<a class="sidebar-brand" href="index.html" title="Volver a elegir Tambo, Feedlot o Cría"><img class="brand-logo" src="' + GG.logoDelSistema() + '" alt="">' +
+      '<a class="sidebar-brand" href="index.html" title="' + (pan ? 'Volver al establecimiento' : 'Volver a elegir Tambo, Feedlot o Cría') + '"><img class="brand-logo" src="' + GG.logoDelSistema() + '" alt="">' +
       '<div><h1>' + GG.NOMBRE + '</h1><small>' + GG.LEMA + '</small></div></a>' +
-      '<nav class="sidebar-nav">' + GG.menuDelSistema().map(item).join('') + '</nav>' +
+      (pan ? '<h2 class="menu-titulo">' + pan.t + '</h2>' : '') + '<nav class="sidebar-nav">' + (deTambo || GG.menuDelSistema().map(item).join('')) + '</nav>' +
       '<button type="button" class="nav-item" id="ggPantalla" title="Ocupar toda la pantalla"></button>';
     GGIconos.pintar();
     // En el celular el menú es una fila: deja a la vista la pantalla actual.
@@ -572,7 +578,8 @@ GG._graficosNitidos = () => {
   if(typeof Chart === 'undefined') return false;
   Chart.defaults.devicePixelRatio = Math.max(2, (window.devicePixelRatio || 1) * 1.5);
   Chart.defaults.font.size = 13;
-  Chart.defaults.color = '#1F2925';
+  Chart.defaults.color = '#141A17';
+  Chart.defaults.font.weight = 600;
   return true;
 };
 if(!GG._graficosNitidos()) document.addEventListener('DOMContentLoaded', GG._graficosNitidos);

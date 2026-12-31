@@ -37,11 +37,11 @@ a.tab.gg-tab{text-decoration:none;display:inline-block}
 .main .topbar-spacer{flex:1}
 .main .topbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .main .est-selector{display:flex;flex-direction:row;gap:6px;align-items:center}
-.main .est-selector .est-label{margin:0;font-size:11px;color:#5F6B65;text-transform:uppercase;letter-spacing:.5px;font-weight:700;white-space:nowrap}
-.main .est-selector select,.main .est-selector input[type="date"]{width:auto;min-width:130px;height:32px;border:1px solid #E0E5E1;background:#FFF;color:#1F2925;font-family:inherit;padding:6px 10px;font-size:12px;font-weight:400;border-radius:8px}
+.main .est-selector .est-label{margin:0;font-size:11px;color:var(--gg-tenue,#5F6B65);text-transform:uppercase;letter-spacing:.5px;font-weight:700;white-space:nowrap}
+.main .est-selector select,.main .est-selector input[type="date"]{width:auto;min-width:130px;height:32px;border:1px solid #E0E5E1;background:#FFF;color:var(--gg-letra,#1F2925);font-family:inherit;padding:6px 10px;font-size:12px;font-weight:400;border-radius:8px}
 .main .est-selector select{min-width:185px}
 html.gg-dentro{scrollbar-gutter:stable}
-.main .topbar-clock{display:block;width:150px;font-size:12px;color:#5F6B65;text-align:right;white-space:nowrap}
+.main .topbar-clock{display:block;width:150px;font-size:12px;color:var(--gg-tenue,#5F6B65);text-align:right;white-space:nowrap}
 
 /* Dictado por voz y lectura de fotos: ocultos hasta que estén listos */
 .btn-magic,#btnVoz,#btnFoto{display:none!important}
@@ -55,7 +55,7 @@ html.gg-dentro{scrollbar-gutter:stable}
 .gg-menu .nav-icon svg{width:24px;height:24px;display:block}
 .gg-ico{display:inline-block;vertical-align:-.18em;margin-right:.35em}
 .gg-ico svg{width:1.15em;height:1.15em;display:block}
-.gg-ico-tilde{color:#16A34A}.gg-ico-aviso{color:#566878}
+.gg-ico-tilde{color:var(--gg-bien,#16A34A)}.gg-ico-aviso{color:var(--gg-tenue,#566878)}
 button .gg-ico,a .gg-ico{color:inherit}
 .gg-punto{display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-right:.4em}
 #ggPantalla{background:none;border:0;font-family:inherit;cursor:pointer}
@@ -63,19 +63,58 @@ button .gg-ico,a .gg-ico{color:inherit}
 
 /* Computadora: barra finita igual en todas las pantallas y contenido más chico */
 @media screen and (min-width:701px){
-  aside.sidebar.gg-menu{width:76px;overflow:hidden auto;scrollbar-width:none}
+  aside.sidebar.gg-menu{width:104px;overflow:hidden auto;scrollbar-width:none}
   .gg-menu a.sidebar-brand{padding:10px 0;justify-content:center}
   .gg-menu a.sidebar-brand>div{display:none}
   .gg-menu .sidebar-brand .brand-logo{width:62px;height:62px}
   .gg-menu .sidebar-nav{padding:8px 5px}
-  .gg-menu .nav-item{flex-direction:column;gap:3px;padding:8px 2px;margin-bottom:2px;font-size:11px;line-height:1.15;text-align:center;width:100%}
+  .gg-menu .nav-item{flex-direction:column;gap:3px;padding:8px 2px;margin-bottom:2px;font-size:11px;letter-spacing:-.2px;line-height:1.15;text-align:center;width:100%}
   .gg-menu .nav-icon{width:auto}
-  #ggPantalla{width:66px;margin:0 5px 8px;color:#94A39A;font-size:10px}
-  .main{margin-left:76px;min-height:100vh} /* sin achicar: con zoom los gráficos salían borrosos */
+  #ggPantalla{width:90px;margin:0 7px 10px;color:#94A39A;font-size:11.5px}
+  .main{margin-left:104px;min-height:100vh} /* sin achicar: con zoom los gráficos salían borrosos */
   .main .content{padding:16px 20px;max-width:none}
   .main .topbar{min-height:50px;height:auto;padding:5px 20px}
 }
+/* Los renglones se reparten el alto: con pocos, íconos y letra grandes; con ocho o más, medianos. En pantalla baja se achica solo lo necesario para que entren todos */
+@media screen and (min-width:701px){
+  .gg-menu .sidebar-nav{display:flex;flex-direction:column;min-height:0;overflow:hidden auto;scrollbar-width:none;gap:4px;padding:10px 7px}
+  .gg-menu .nav-item{flex:0 1 82px;justify-content:center;gap:6px;padding:6px 3px;margin:0;font-size:13px;letter-spacing:0;line-height:1.2}
+  .gg-menu .nav-icon svg{width:32px;height:32px}
+  .gg-menu .sidebar-nav:has(.nav-item:nth-child(8)){gap:2px;padding:6px 7px}
+  .gg-menu .sidebar-nav:has(.nav-item:nth-child(8)) .nav-item{flex-basis:64px;gap:3px;padding:3px;font-size:12px;line-height:1.1}
+  .gg-menu .sidebar-nav:has(.nav-item:nth-child(8)) .nav-icon svg{width:25px;height:25px}
+}
+@media screen and (min-width:701px) and (max-height:830px){
+  .gg-menu a.sidebar-brand{padding:6px 0}
+  .gg-menu .sidebar-brand .brand-logo{width:50px;height:50px}
+  .menu-titulo{padding-top:6px}
+  .gg-menu .nav-icon svg{width:29px;height:29px}
+  .gg-menu .sidebar-nav:has(.nav-item:nth-child(8)) .nav-item{gap:1px;padding:2px;font-size:11.5px;line-height:1.05}
+  .gg-menu .sidebar-nav:has(.nav-item:nth-child(8)) .nav-icon svg{width:20px;height:20px}
+  #ggPantalla{margin-bottom:4px}
+}
+@media screen and (min-width:701px) and (max-height:720px){
+  .gg-menu .sidebar-nav:has(.nav-item:nth-child(10)){gap:0;padding:2px 7px}
+  .gg-menu .sidebar-nav:has(.nav-item:nth-child(10)) .nav-item{gap:0;padding:1px 2px;font-size:11px;line-height:1}
+  .gg-menu .sidebar-nav:has(.nav-item:nth-child(10)) .nav-icon svg{width:17px;height:17px}
+  .gg-menu a.sidebar-brand{padding:3px 0}
+  #ggPantalla{margin-bottom:0}
+}
 @media(max-width:700px){#ggPantalla{display:none}.gg-menu .nav-icon svg{width:18px;height:18px}}
+
+/* Tambo: menú de cada pantalla, con la misma barra finita que los otros sistemas (pantallas.js). La línea separa grupos */
+.menu-titulo{margin:0;padding:12px 14px 2px;font-size:14px;font-weight:700;color:#FFF;line-height:1.25}
+.gg-menu .nav-corte{margin-top:7px}
+.gg-menu .nav-corte::before{content:'';position:absolute;left:8px;right:8px;top:-4px;border-top:1px solid rgba(255,255,255,.18)}
+@media screen and (min-width:701px){.menu-titulo{padding:10px 4px 2px;font-size:13px;text-align:center}}
+@media(max-width:700px){.gg-menu .nav-corte{margin-top:0}.gg-menu .nav-corte::before{display:none}}
+html.gg-sis-tambo .main .topbar .est-selector:has(#ggCampo),html.gg-sis-tambo .main .topbar .est-selector:has(#estActivo),.main .topbar .est-selector[hidden]{display:none}
+.main .topbar #ggVolver{background:transparent;color:#FFF;border:1px solid rgba(255,255,255,.4);border-radius:8px;height:32px;min-height:0;padding:0 12px;font-size:13px;font-weight:600;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.main .topbar #ggVolver:hover{background:rgba(255,255,255,.14)}
+.main .topbar #ggDonde{font-size:14px;color:rgba(255,255,255,.8);white-space:nowrap}
+.main .topbar #ggDonde::after{content:'/';margin-left:12px;opacity:.6}
+html.gg-sis-tambo .main .topbar .modo-visitas{max-width:none}
+@media(max-width:700px){.main .topbar #ggDonde{display:none}}
 
 /* Adentro de app.html la barra está afuera */
 .gg-dentro aside.gg-menu{display:none!important}
@@ -125,9 +164,9 @@ html.gg-con-mapa-grande,html.gg-con-mapa-grande body{overflow:hidden;scrollbar-g
 .mh-barra button,.mh-menu button{height:32px;justify-content:center;padding:0 11px;background:transparent;color:var(--text);font-size:13px;font-weight:600;white-space:nowrap;border-radius:6px;text-align:center}
 .mh-menu button{text-align:left;justify-content:flex-start}
 .mh-barra button:hover:not(:disabled),.mh-menu button:hover:not(:disabled){background:var(--bg-alt)}
-.mh-barra button[aria-pressed="true"]{background:var(--green);color:#FFF;opacity:1}
-.mh-barra button.mh-si{background:var(--green);color:#FFF}
-.mh-barra button.mh-si:hover:not(:disabled){background:var(--green-hi)}
+.mh-barra button[aria-pressed="true"],.mh-barra button[aria-pressed="true"]:hover:not(:disabled){background:var(--gg-f-green,var(--green));color:#FFF;opacity:1}
+.mh-barra button.mh-si{background:var(--gg-f-green,var(--green));color:#FFF}
+.mh-barra button.mh-si:hover:not(:disabled){background:var(--gg-f-green-hi,var(--green-hi))}
 .mh-menu button.mh-borrar{color:var(--danger)}
 .mh-pie{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100% - 110px)}
 @media(max-width:700px){.mh-arriba{align-items:flex-start}.mh-arriba .mh-barra{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.mh-arriba .mh-barra button{flex:0 0 auto}.mh-pie{max-width:calc(100% - 60px)}}
@@ -186,8 +225,62 @@ html[data-modo] .main .est-selector .est-label{display:none}
    y lo que se carga o se edita va en recuadro fino. Cría queda como estaba.
    Letras: título 18, texto y tablas 14, aclaraciones 13, número grande 22.
    ============================================================ */
-html:not(.gg-sis-cria),html.gg-sis-cria{--bg:#F0F2EE;--bg-alt:#E6EAE4}
+html:not(.gg-sis-cria),html.gg-sis-cria{--bg:#F0F2EE;--bg-alt:#E6EAE4;--carga:#6E8394}
 @media print{html:not(.gg-sis-cria),html.gg-sis-cria{--bg:#FFF;--bg-alt:#F0F3EF}}
+/* Fondo verdoso intermedio con letra negra, elegido por el usuario (30-12-2026) después de probar gris medio y dos oscuros. Solo en pantalla: lo impreso, la hoja del informe, los globos del mapa y el celular quedan como estaban.
+   --gg-f-*: el mismo color, pero de relleno (botones con letra blanca); sin el f es para letra y rayas */
+@media screen{
+  html:not([data-solo],.gg-nada){color-scheme:light;--bg:#92AC96;--bg-alt:#839F88;--bg-card:#A2BAA5;--bg-input:#C0D2C2;--text:#000;--text-secondary:#060B08;--text-muted:#0E1711;--border:#668069;--border-hi:#4E6753;--neutral:#0E1711;--neutral-light:#839F88;
+    --blue-muted:#0E3424;--blue-muted-dark:#0C2E1F;--green:#0E3424;--green-hi:#1B5038;--green-dark:#0C2E1F;--green-light:#82AC8D;--ok:#0E3424;--ok-light:#82AC8D;--blue:#1B3E44;--blue-hi:#16343A;--blue-light:#9DB9B9;--warn:#223443;--warn-light:#A9BBC0;--danger:#651414;--danger-light:#C9ADA5;--red:#651414;--red-light:#C9ADA5;--yellow:#223443;--yellow-light:#A9BBC0;--purple:#223443;--purple-light:#A9BBC0;--carga:#45596B;
+    --gg-f-green:#24563F;--gg-f-green-hi:#1F4A36;--gg-f-green-dark:#1F3A2E;--gg-f-ok:#24563F;--gg-f-blue:#3F5E62;--gg-f-blue-hi:#344F53;--gg-f-blue-muted:#24563F;--gg-f-blue-muted-dark:#1F3A2E;--gg-f-danger:#8A3636;--gg-f-red:#8A3636;--gg-f-warn:#4A5C6B;--gg-f-purple:#4A5C6B;
+    --gg-velo:rgba(146,172,150,.92);--gg-velo6:rgba(146,172,150,.6);--gg-caja:#A2BAA5;--gg-dato:#C0D2C2;--gg-gris:#839F88;--gg-suave:#9AB39E;--gg-verde:#82AC8D;--gg-rojo:#C9ADA5;--gg-tenue:#0E1711;--gg-letra:#000;--gg-titulo:#000;--gg-mal:#651414;--gg-bien:#0E3424}
+  html.gg-sis-cria:not([data-solo]){--green:#1E3A50;--green-hi:#2A4A64;--green-light:#9DB4BE;--gg-f-green:#36546D;--gg-f-green-hi:#2B455B}
+  html.gg-sis-feedlot:not([data-solo]){--green:#262624;--green-hi:#3A3934;--green-light:#A3AE9C;--gg-f-green:#3A3934;--gg-f-green-hi:#262624}
+  html :is(.informe-preview,.leaflet-popup-content-wrapper,.leaflet-tooltip,.leaflet-control){color-scheme:light;--blue-muted:#2F6B4F;--blue-muted-dark:#1F3A2E;--bg:#FFF;--bg-alt:#F0F3EF;--bg-card:#FFF;--bg-input:#FFF;--text:#1F2925;--text-secondary:#2B3833;--text-muted:#5F6B65;--border:#E0E5E1;--border-hi:#C7D0CA;--green:#2F6B4F;--green-hi:#3D7C5F;--green-dark:#1F3A2E;--green-light:#E6EFEA;--ok:#2F6B4F;--ok-light:#E6EFEA;--blue:#4A6B6F;--blue-light:#E4ECEC;--warn:#566878;--warn-light:#EDF1F4;--yellow:#566878;--yellow-light:#EDF1F4;--danger:#9B4A4A;--danger-light:#F0E4E4;--red:#DC2626;--red-light:#FEE2E2;--neutral:#5F6B65;--neutral-light:#E0E5E1;--gg-caja:#FFF;--gg-dato:#FFF;--gg-gris:#F0F3EF;--gg-suave:#F6F7F4;--gg-verde:#E6F0EA;--gg-rojo:#F8ECEA;--gg-tenue:#5F6B65;--gg-letra:#1F2925;--gg-titulo:#1F3A2E;--gg-mal:#8C3A3A;--gg-bien:#2F6B4F}
+  html.gg-sis-cria .main .content :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea):not(.leaflet-container *){background-color:var(--gg-dato);color:var(--text)}
+  :where(.main .content) :where(a:not([class])):not(.leaflet-container *,.informe-preview *){color:var(--gg-bien)}
+  /* Letra más definida: la de Windows 11 trae un grosor intermedio; donde no está, queda la de siempre */
+  html:not([data-solo],.gg-nada) body{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;font-weight:500}
+  .main .content :is(input,select,textarea){font-weight:500}
+  .main .content .informe-preview{font-family:'Segoe UI',system-ui,sans-serif;font-weight:400}
+  .main .content svg text:is([fill="#5F6B65"],[fill="#666"],[fill="#6b6a65"]):not(.informe-preview *,.leaflet-container *,.gg-sin-aclarar *){fill:#1A211E}
+  .main .topbar :is(input,select){color-scheme:dark}
+  html .main .topbar :is(.topbar-clock,#ggDonde),html .main .est-selector .est-label,html[class] #ggPantalla{color:#F1F5F2}
+  .main .content ::placeholder{color:#38483D;opacity:1}
+}
+/* Botones de los mapas y el modo elegido de arriba: vidrio oscuro translúcido, nunca blancos (pedido del usuario, 30-12-2026) */
+@media screen{
+  html:not([data-solo]) :is(.leaflet-container .gg-mapa-boton,.leaflet-bar a,.leaflet-control-layers,.mh-barra,.mh-menu){background-color:rgba(16,30,23,.52);color:#FFF;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  html:not([data-solo]) :is(.leaflet-container .gg-mapa-boton,.leaflet-container .leaflet-bar,.leaflet-container .leaflet-control-layers,.mh-barra,.mh-menu){border:1px solid rgba(255,255,255,.45);box-shadow:none}
+  html:not([data-solo]) .leaflet-bar{overflow:hidden;background:none}
+  html:not([data-solo]) .leaflet-bar a{border-bottom-color:rgba(255,255,255,.35)}
+  html:not([data-solo]) :is(.leaflet-container .gg-mapa-boton,.leaflet-bar a:not(.leaflet-disabled)):is(:hover,:focus-visible){background-color:rgba(16,30,23,.75);color:#FFF}
+  html:not([data-solo]) .leaflet-bar a.leaflet-disabled{background-color:rgba(16,30,23,.35);color:rgba(255,255,255,.55)}
+  html:not([data-solo]) .leaflet-control-layers-toggle{background-size:24px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFF' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M12 3 2.5 8 12 13l9.5-5zM2.5 12 12 17l9.5-5M2.5 16 12 21l9.5-5'/%3E%3C/svg%3E")}
+  html:not([data-solo]) .leaflet-control-layers-expanded{background-color:rgba(16,30,23,.72)}
+  html:not([data-solo]) .leaflet-container .leaflet-control-layers label{color:#FFF;margin:0;padding:3px 4px}
+  html:not([data-solo]) .leaflet-control-layers label>span{display:flex;align-items:center;gap:7px}
+  html:not([data-solo]) .leaflet-container .leaflet-control-layers input{width:auto;margin:0;flex:none}
+  html:not([data-solo]) .leaflet-container .leaflet-control-attribution{background:rgba(16,30,23,.45);color:#FFF}
+  html:not([data-solo]) .leaflet-container .leaflet-control-attribution a{color:#FFF}
+  html:not([data-solo]) :is(.mh-barra,.mh-menu) :is(button,span,div){color:#FFF}
+  html:not([data-solo]) :is(.mh-barra,.mh-menu) button:hover:not(:disabled):not([aria-pressed="true"],.mh-si){background:rgba(255,255,255,.18)}
+  html:not([data-solo]) .mh-menu button.mh-borrar{color:#FFC9C4}
+  html:not([data-solo]) .mh-barra :is(select,input){background-color:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4);color:#FFF;color-scheme:dark}
+  html:not([data-solo]) .mh-barra input::placeholder{color:#E6ECE8}
+  html:not([data-solo]) .mh-barra select option{background:#24352C;color:#FFF}
+  .main .modo button[aria-pressed="true"]{background:rgba(255,255,255,.24);color:#FFF}
+}
+/* Pantalla baja o muy agrandada: la barra entra entera */
+@media screen and (min-width:701px) and (max-height:680px){
+  .gg-menu .sidebar-brand .brand-logo{width:38px;height:38px}
+  .gg-menu a.sidebar-brand{padding:3px 0}
+  .menu-titulo{padding:3px 4px 0;font-size:12px;line-height:1.1}
+  .gg-menu .sidebar-nav{gap:1px;padding:3px 7px}
+  .gg-menu .nav-item{gap:2px;padding:3px 2px;font-size:11.5px;line-height:1.05}
+  .gg-menu .nav-icon svg{width:21px;height:21px}
+  #ggPantalla{margin-bottom:2px;font-size:10.5px}
+}
 html:not(.gg-sis-cria){scroll-padding-top:112px}
 html:not(.gg-sis-cria) .main .content{font-size:14px;line-height:1.5}
 html:not(.gg-sis-cria) .main .content>section,html:not(.gg-sis-cria) .main .content>.tab-panel{padding-top:0}
@@ -196,6 +289,9 @@ html:not(.gg-sis-cria) .main .content>section,html:not(.gg-sis-cria) .main .cont
 html:not(.gg-sis-cria) .main .content .tabs{align-items:center;gap:2px;padding:0;margin:0 0 24px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:var(--bg);box-shadow:none;scrollbar-width:none}
 html:not(.gg-sis-cria) .main .content .tabs .tab{font-size:14px;font-weight:600;padding:13px 15px;border-radius:0}
 html:not(.gg-sis-cria) .main .content .tabs .tab.active{font-weight:600;background:none}
+#subtabsProduccion,#subtabsMixer{gap:2px!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border)}
+html:not(.gg-sis-cria) .main .content :is(.subtab,.subtab-mx){flex:none;min-height:47px;padding:13px 15px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-size:14px;font-weight:600;white-space:nowrap}
+html:not(.gg-sis-cria) .main .content :is(.subtab,.subtab-mx).active{color:var(--green);border-bottom-color:var(--green)}
 .gg-aparte{margin-left:auto;order:99}
 @media screen and (min-width:701px){html:not(.gg-sis-cria) .main .content>.tabs{position:sticky;top:50px;z-index:40}}
 html:not(.gg-sis-cria) .main .content .subtabs-container{background:none;border:0;padding:0;margin-bottom:18px}
@@ -203,7 +299,7 @@ html:not(.gg-sis-cria) .main .content .subtabs-container{background:none;border:
 /* Bloques y títulos */
 html:not(.gg-sis-cria) .main .content .card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0 0 34px}
 html:not(.gg-sis-cria) .main .content .card .card{margin-bottom:22px}
-html:not(.gg-sis-cria) .main .content .card h2:not(:where(.informe-preview *)),html:not(.gg-sis-cria) .main .content .card-title{font-size:18px;font-weight:700;color:var(--bg-sidebar,#1F3A2E);margin:0 0 14px}
+html:not(.gg-sis-cria) .main .content .card h2:not(:where(.informe-preview *)),html:not(.gg-sis-cria) .main .content .card-title{font-size:18px;font-weight:700;color:var(--gg-titulo,#1F3A2E);margin:0 0 14px}
 html:not(.gg-sis-cria) .main .content .card h3:not(:where(.informe-preview *)),html:not(.gg-sis-cria) .main .content .chart-box-title{font-size:15px;font-weight:700;color:var(--text);margin:0 0 10px}
 html:not(.gg-sis-cria) .main .content .chart-box h4{font-size:15px;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0;text-align:left}
 html:not(.gg-sis-cria) .main .content .card-header{border:0;padding:0;margin:0 0 14px}
@@ -212,7 +308,7 @@ html:not(.gg-sis-cria) .main .content :is(.chart-box,.sub-box){background:none;b
 html:not(.gg-sis-cria) .main .content .sub-box{margin-top:20px}
 html:not(.gg-sis-cria) .main .content :is(.grid-2,.graf-dos,.charts-grid){gap:30px 34px}
 
-html:not(.gg-sis-cria) .main .content .card>h3:first-child,html:not(.gg-sis-cria) .main .content .card>.card-header:first-child h3{font-size:18px;color:var(--bg-sidebar,#1F3A2E)}
+html:not(.gg-sis-cria) .main .content .card>h3:first-child,html:not(.gg-sis-cria) .main .content .card>.card-header:first-child h3{font-size:18px;color:var(--gg-titulo,#1F3A2E)}
 
 /* Números: raya arriba, título, número y aclaración, siempre iguales */
 html:not(.gg-sis-cria) .main .content :is(.kpi-mini,.kpi-card,.metric-card,.kpi-grande,.kpi-nrc,.dato){background:none;border:0;border-top:3px solid var(--green);border-radius:0;box-shadow:none;padding:9px 0 0}
@@ -256,13 +352,13 @@ html:not(.gg-sis-cria) .main .content :is([style*="font-size:12px"],[style*="fon
 .gg-desple>summary{display:flex;align-items:center;min-height:34px;padding:0 14px;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;list-style:none}
 .gg-desple>summary::-webkit-details-marker{display:none}
 .gg-desple>summary:hover{background:var(--bg-alt)}
-.gg-desple>div{position:absolute;right:0;top:calc(100% + 4px);z-index:30;display:flex;flex-direction:column;min-width:170px;padding:4px;background:#FFF;border:1px solid var(--border-hi);border-radius:8px}
+.gg-desple>div{position:absolute;right:0;top:calc(100% + 4px);z-index:30;display:flex;flex-direction:column;min-width:170px;padding:4px;background:var(--gg-caja,#FFF);border:1px solid var(--border-hi);border-radius:8px}
 html .main .content .gg-desple>div>button{border:0;justify-content:flex-start;text-align:left;font-weight:500}
 
 /* Seguimiento y Agricultura: mismas pestañas y mismos números */
 html:not(.gg-sis-cria) .main .content :is(.sg-tabs,.ag-tabs){gap:2px;border-bottom:1px solid var(--border)}
 html:not(.gg-sis-cria) .main .content .ag-tabs{margin-bottom:24px}
-html:not(.gg-sis-cria) .main .content :is(.sg-tabs,.ag-tabs) button{min-height:0;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-1px;padding:12px 13px;font-size:14px;font-weight:600;color:var(--text-muted)}
+html:not(.gg-sis-cria) .main .content :is(.sg-tabs,.ag-tabs) button{min-height:47px;line-height:18px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-1px;padding:13px 15px;font-size:14px;font-weight:600;color:var(--text-muted)}
 html:not(.gg-sis-cria) .main .content :is(.sg-tabs,.ag-tabs) button:hover{color:var(--green)}
 html:not(.gg-sis-cria) .main .content :is(.sg-tabs,.ag-tabs) button[aria-pressed=true]{color:var(--green);border-bottom-color:var(--green)}
 html:not(.gg-sis-cria) .main .content :is(.sg-dato,.ag-dato){background:none;border-top:3px solid var(--green);border-radius:0;padding:9px 0 0}
@@ -284,14 +380,14 @@ html:not(.gg-sis-cria) .main .content .kpi-grid{margin-bottom:28px}
    lo que se carga o edita = recuadro con rayita azul gris arriba. Los casilleros son siempre blancos.
    Para marcar un bloque nuevo de carga alcanza con la clase gg-carga.
    ============================================================ */
-html:not(.gg-sis-cria){--carga:#6E8394;color-scheme:light}
+@media print{html:not(.gg-sis-cria){color-scheme:light}}
 html:not(.gg-sis-cria) .main .content :is(.card>h2:first-child,.card>.card-header:first-child):not(:where(.informe-preview *)){border-bottom:1px solid var(--border-hi);padding-bottom:7px}
 html:not(.gg-sis-cria) .main .content :is(
   .gg-carga,#datosEst,details.compact-panel,details.opt-box,.opcionales-box,.editor-panel,.fc-caja,.ag-form,
   .card:has(>form),#bdEditorCard,#cargaManual,#t_importar .card,#balanceadoDia,#cargaCaja,#mx_desglose .card:has(input),
   #ingresos .card:has(input),#costosDirectos .card,#pestana1 .grid-2>.card:has(input),#datos>.card:has(input,textarea),
   .card:has(table:not(.tabla-dieta) td input:not([type=checkbox],[type=radio],[type=hidden],[type=file])):not(:has(.card)):not(#tab-bd *)
-){border:1px solid var(--border);border-top:3px solid var(--carga);border-radius:0 0 10px 10px;background:#FFF;padding:14px 18px 16px!important}
+){border:1px solid var(--border);border-top:3px solid var(--carga);border-radius:0 0 10px 10px;background:var(--gg-caja,#FFF);padding:14px 18px 16px!important}
 html:not(.gg-sis-cria) .main .content :is(.fc-caja,#gg.a.b.c.d.e.f){padding:0!important}
 /* Lo que se abre adentro de un bloque de carga no repite la rayita */
 html:not(.gg-sis-cria) .main .content :is(.gg-carga,details.compact-panel,.card:has(>form),#cargaManual,#cargaCaja,#mx_desglose .card,#gg.a.b.c.d.e.f) :is(.card,.opt-box,.opcionales-box,.editor-panel){border:0;border-top:1px solid var(--border);border-radius:0;padding:14px 0 0!important}
@@ -299,16 +395,51 @@ html:not(.gg-sis-cria) .main .content :is(details.compact-panel,#gg.a.b.c.d.e.f)
 html:not(.gg-sis-cria) .main .content :is(.gg-carga,#datosEst,.card:has(>form),#cargaManual,#cargaCaja)>:is(h2,.card-header):first-child{border-bottom:0;padding-bottom:0}
 /* La planilla de la ración también se escribe */
 html:not(.gg-sis-cria) .main .content .tabla-wrap:has(input:not([type=checkbox])){border-top:3px solid var(--carga)}
-html:not(.gg-sis-cria) .main .content :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea):not(:disabled,[readonly],:where(.leaflet-container *)){background-color:#FFF;color:var(--text)}
+html:not(.gg-sis-cria) .main .content :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea):not(:disabled,[readonly],:where(.leaflet-container *)){background-color:var(--gg-dato,#FFF);color:var(--text)}
 /* Visita: lo que falta medir, en el menú y arriba (comun/visita-faltan.js) */
 .gg-menu .nav-item{position:relative}
 .gg-menu .nav-faltan{position:absolute;top:4px;right:6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#E0E5E1;color:#1F3A2E;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 .main .topbar #ggFaltan{background:transparent;color:#FFF;border:1px solid rgba(255,255,255,.3);border-radius:8px;height:32px;min-height:0;padding:0 12px;font-size:12px;font-weight:600;white-space:nowrap}
 .main .topbar #ggFaltan:hover,.main .topbar #ggFaltan[aria-expanded=true]{background:rgba(255,255,255,.14)}
-#ggFaltanLista{position:fixed;z-index:9980;width:min(460px,calc(100vw - 16px));max-height:75vh;overflow:auto;background:#FFF;color:#1F2925;border:1px solid #C7D0CA;border-radius:12px;padding:14px 18px;font-size:14px;box-shadow:0 8px 24px rgba(31,41,37,.16)}
+#ggFaltanLista{position:fixed;z-index:9980;width:min(460px,calc(100vw - 16px));max-height:75vh;overflow:auto;background:var(--gg-caja,#FFF);color:var(--gg-letra,#1F2925);border:1px solid #C7D0CA;border-radius:12px;padding:14px 18px;font-size:14px;box-shadow:0 8px 24px rgba(31,41,37,.16)}
 #ggFaltanLista h3{margin:0 0 6px;font-size:15px}
 #ggFaltanLista .f{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid #E0E5E1}
-#ggFaltanLista .f a{color:#2F6B4F;font-weight:600;white-space:nowrap;font-size:13px}
-#ggFaltanLista small{display:block;color:#5F6B65;font-size:12px}
-#ggFaltanLista .g{color:#5F6B65;font-size:13px;white-space:nowrap}
-#ggFaltanLista summary{cursor:pointer;color:#5F6B65;padding:9px 0 7px;border-top:1px solid #E0E5E1;font-size:13px}
+#ggFaltanLista .f a{color:var(--gg-bien,#2F6B4F);font-weight:600;white-space:nowrap;font-size:13px}
+#ggFaltanLista small{display:block;color:var(--gg-tenue,#5F6B65);font-size:12px}
+#ggFaltanLista .g{color:var(--gg-tenue,#5F6B65);font-size:13px;white-space:nowrap}
+#ggFaltanLista summary{cursor:pointer;color:var(--gg-tenue,#5F6B65);padding:9px 0 7px;border-top:1px solid #E0E5E1;font-size:13px}
+/* Tambo: adentro de un corral y los renglones que van juntos (comun/pantallas.js) */
+#ggCorral{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 6px}
+#ggCorral h2{margin:0;font-size:20px;flex:1 1 auto}
+#ggCorral h2 .muted{font-size:14px;font-weight:500}
+.gg-partes{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 0 24px;border-bottom:1px solid var(--border);background:var(--bg)}
+.main .gg-partes button{flex:none;font-family:inherit;min-height:47px;padding:13px 15px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--text-muted);font-size:14px;font-weight:600;white-space:nowrap}
+.main .gg-partes button:hover{color:var(--text)}
+.main .gg-partes button[aria-current]{color:var(--green);border-bottom-color:var(--green)}
+#ggGrupo{margin-bottom:10px}
+#ggGrupo.gg-vuelve{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}#ggGrupo.gg-vuelve h2{margin:0;font-size:20px}
+/* Corrales: un cuadrito por corral (comun/rodeo-corrales.js) */
+#corralesVista .corr-grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:20px}
+#corralesVista .corr-carta{border:1px solid var(--border);border-left:5px solid var(--c,#8A958F);border-radius:8px;padding:16px;background:var(--bg-card);display:flex;flex-direction:column;gap:12px;cursor:pointer}
+#corralesVista .corr-carta:hover{background:var(--bg-alt);border-color:#C7D0CA;border-left-color:var(--c,#8A958F)}
+#corralesVista .corr-carta:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#corralesVista .nom{font-size:17px;font-weight:700}
+#corralesVista .corr-tipo{font-size:12px;font-weight:600;color:var(--text-muted);margin-top:2px}
+#corralesVista .corr-tipo .muted{font-weight:400}
+html:not(.gg-sis-cria) .main .content .corr-cat{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:6px;background:var(--c);color:#fff;font-size:12px;font-weight:600}
+#corralesVista .corr-datos{display:flex;gap:18px}
+#corralesVista .corr-datos b{display:block;font-size:18px}
+#corralesVista .corr-datos span,#corralesVista .corr-avisos{font-size:12px;line-height:1.5}
+#corralesVista .corr-datos span{color:var(--text-muted)}
+#corralesVista .corr-avisos p{margin:4px 0 0}
+#corralesVista .corr-cab{margin-bottom:16px}
+#corralesVista .corr-cab h2 .muted{font-size:14px;font-weight:500}
+#corralesVista .corr-mas{padding:16px 20px!important}
+#ggArriba{padding:16px 20px 0}
+#ggArriba+.content{padding-top:0!important}
+.gg-fuera{display:none!important}
+@media screen and (min-width:701px){#ggCorralPartes,#agPartes{position:sticky;top:50px;z-index:40}}
+.gg-corral .rac-barra{justify-content:flex-end}
+.gg-corral .content>.tabs,.gg-corral .rac-barra>button,.gg-corral .rac-barra label,.gg-corral-vacio .content>section{display:none!important}
+.gg-corral #btnImportar,.gg-corral .pl-chips,.gg-corral #graficosPestana,.gg-corral #grupos,.gg-corral #subTrabajo [data-que=tanque],.gg-corral #mxtElige,.gg-corral #mxtDia,.gg-corral .elige-corral,.gg-corral #lecturaTodos #lecAvisos,.gg-corral .lec-horario,.gg-corral #tab-agua>[data-ver]{display:none!important}
+.gg-corral #comederos>.card:has(#chartComederos),.gg-corral #comederos>.card:has(#alertasComederoMixerBox),.gg-corral #comederos>.card:has(#selCorralComedero){display:none!important}

@@ -24,6 +24,7 @@ const GGAgroLote = (function(){
     ['cuenta', 'Plantas contadas', 'num', 0, 5000],
     ['surco', 'En cuántos metros de surco', 'num', 0.1, 1000],
     ['marco', 'En qué marco (m²)', 'num', 0.01, 1000],
+    ['semilla', 'Profundidad de la semilla (cm)', 'num', 0, 30],
     ['cultivo', 'Cubierto por el cultivo (%)', 'num', 0, 100],
     ['malezas', 'Cubierto por malezas (%)', 'num', 0, 100],
     ['cuales', 'Cuáles malezas, separadas con coma', 'malezas'],
@@ -39,7 +40,7 @@ const GGAgroLote = (function(){
   const enSurco = c => /ma[ií]z|sorgo|soja/i.test(c || '');
   // Alfalfa y tréboles: se anota floración y rebrote basal
   const conFlor = c => /alfalfa|tr[eé]bol|melilotus|pastura/i.test(c || '');
-  const estados = c => /ma[ií]z/i.test(c || '') ? ['V2', 'V4', 'V6', 'V8', 'V10', 'V12', 'VT', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6'] : /alfalfa/i.test(c || '') ? ['Vegetativo', 'Botón floral', 'Inicio de floración', 'Plena floración', 'Semillazón'] : ['Vegetativo', 'Encañazón', 'Espigazón o panojamiento', 'Floración', 'Grano'];
+  const estados = c => /ma[ií]z/i.test(c || '') ? ['VE', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10', 'V11', 'V12', 'VT', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6'] : /alfalfa/i.test(c || '') ? ['Vegetativo', 'Botón floral', 'Inicio de floración', 'Plena floración', 'Semillazón'] : ['Vegetativo', 'Encañazón', 'Espigazón o panojamiento', 'Floración', 'Grano'];
 
   const inicial = l => (A.leer().inicial || {})[l.id] || {};
   // La siembra del cultivo que está en el lote (no la de uno ya cosechado)
@@ -70,7 +71,7 @@ const GGAgroLote = (function(){
   // Qué falta de la situación inicial. Después de cosechado, el cultivo no falta.
   function falta(l){
     const q = inicial(l), s = siembra(l), c = A.cultivo(l);
-    return [!q.textura && 'tipo de suelo', !q.riego && 'riego'].concat(c && c.libre ? [] : [!s && 'cultivo y siembra', s && !hay(s.densidad) && 'densidad']).filter(Boolean);
+    return [!q.textura && 'tipo de suelo', !q.riego && 'riego'].concat(c && c.libre ? [] : [!s && (c && c.elegido ? 'fecha de siembra' : 'cultivo y siembra'), s && !hay(s.densidad) && 'densidad']).filter(Boolean);
   }
 
   // Kilos tal cual por hectárea de un punto
@@ -94,7 +95,7 @@ const GGAgroLote = (function(){
     x.porPunto = ps.map(p => plantas(p, r.hileras));
     x.plantas = prom(x.porPunto.filter(v => v !== null));
     x.tcPunto = ps.map(talCual); x.tc = prom(x.tcPunto.filter(v => v !== null));
-    ['flor', 'rebrote', 'altura'].concat(COBERTURA).forEach(k => { x[k] = prom(ps.filter(p => hay(p[k])).map(p => p[k])); });
+    ['flor', 'rebrote', 'altura', 'semilla'].concat(COBERTURA).forEach(k => { x[k] = prom(ps.filter(p => hay(p[k])).map(p => p[k])); });
     x.sembrado = sem; x.logro = sem && x.plantas !== null ? x.plantas / sem * 100 : null;
     const m = {}, medidos = ps.filter(conDato).length;
     ps.forEach(p => [...new Set(String(p.cuales || '').split(',').map(t => t.trim()).filter(Boolean).map(t => t.toLowerCase()))].forEach(t => { m[t] = (m[t] || 0) + 1; }));

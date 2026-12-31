@@ -18,7 +18,7 @@ const GGReco = (function(){
   // ---------- Lo que vino de la notebook (celular-ida.js) ----------
   // Lo que casi no cambia viene puesto siempre; lo medido, solo si es de la misma fecha. Lo demás se ve arriba, como último dato.
   // Recorridas, cortes y agua se suman a los que ya hay: no vienen puestos, para no pasarlos dos veces.
-  const FIJOS = { rcomedero: ['frente'], rguardado: ['guardado'], ranimal: ['cantidad', 'peso', 'sales', 'salesG'], rmezcladora: ['tam'] }, SE_SUMAN = ['rrecorrida', 'rcorte', 'ragua'];
+  const FIJOS = { rcomedero: ['frente'], rguardado: ['guardado'], ranimal: ['cantidad', 'peso', 'litros', 'sales', 'salesG'], rmezcladora: ['tam'], rmezcla: ['capacidad', 'turnos'], ragua: ['largo', 'ancho'] }, SE_SUMAN = ['rrecorrida', 'rcorte', 'ragua'];
   const deNotebook = (p, it) => {
     const t = (lista().datos || {})[p.tipo]; if(!t) return null;
     if(!p.items) return t.unico || null;
@@ -140,7 +140,7 @@ const GGReco = (function(){
       const its = items(p, regs), n = its.filter(it => de(p, regs, it)).length, conLista = deLista(p).length, todo = n > 0 && n === its.length && (!p.items || conLista);
       const suyas = regs.filter(r => r.tipo === p.tipo), seco = suyas.some(r => R.faltaSeco(r.valores || {})), faltan = suyas.some(incompleta), marcados = its.filter(it => it.plan).length;
       if(n) hechos++;
-      const t = seco ? 'Falta el peso seco' : suyas.some(sinPuntos) ? 'Faltan puntos' : faltan ? 'Faltan datos' : !n && p.tipo === 'rrecorrida' && marcados ? marcados + (marcados === 1 ? ' lote' : ' lotes') + ' con puntos' : !n ? (its.length && its.every(it => { const d = deNotebook(p, it); return d && (p.tipo === 'rinicial' || d.fecha === fecha()); }) ? 'En la notebook' : 'Sin cargar') : todo ? 'Listo' : conLista ? n + ' de ' + its.length : n + (n === 1 ? ' cargado' : ' cargados');
+      const t = seco ? 'Falta el peso seco' : suyas.some(sinPuntos) ? 'Faltan puntos' : faltan ? 'Faltan datos' : !n && p.tipo === 'rrecorrida' && marcados ? marcados + (marcados === 1 ? ' lote' : ' lotes') + ' con puntos' : !n ? (its.length && its.every(it => { const d = deNotebook(p, it); return d && (p.tipo === 'rinicial' ? it.inicial : d.fecha === fecha()); }) ? 'En la notebook' : 'Sin cargar') : todo ? 'Listo' : conLista ? n + ' de ' + its.length : n + (n === 1 ? ' cargado' : ' cargados');
       if(!diaria && p.m !== pest) return '';
       return '<button type="button" class="paso' + (todo && !faltan ? ' listo' : '') + '" data-paso="' + p.k + '"><span>' + p.nombre + '</span><small>' + t + '</small></button>';
     }).join('');
@@ -356,7 +356,7 @@ const GGReco = (function(){
     const id = 'r_' + c.k.replace(/[^\w]/g, '_'), at = ' data-k="' + esc(c.k) + '" data-t="' + c.t + '"';
     if(c.t === 'op' || c.t === 'multi'){
       const si = k => c.t === 'multi' ? (v || []).includes(k) : v === k;
-      return '<div' + at + '><label>' + esc(c.n) + '</label><div class="opciones' + (c.corto ? ' cortas' : '') + '">' + c.op.map(([k, n]) => '<button type="button" data-o="' + k + '" aria-pressed="' + !!si(k) + '">' + n + '</button>').join('') + '</div></div>';
+      return '<div' + at + '><label>' + esc(c.n) + '</label><div class="opciones' + (!c.corto ? '' : c.op.length > 3 && c.op.every(o => o[1].length < 4) ? ' cortas breves' : ' cortas') + '">' + c.op.map(([k, n]) => '<button type="button" data-o="' + k + '" aria-pressed="' + !!si(k) + '">' + n + '</button>').join('') + '</div></div>';
     }
     if(c.t === 'filas'){
       const l = v && v.length ? v.slice() : (c.pre || []).map(n => ({ [c.col[0][0]]: n })); while(l.length < (c.de || 1)) l.push(null);
@@ -441,7 +441,7 @@ const GGReco = (function(){
   }
   function contar(){ const v = leer().v, t = [R.cuenta(tipo, v, item), falta(v)].filter(Boolean).join(' '), e = $('recoCuenta'); e.textContent = t; e.hidden = !t; verPlan(); }
   // Lo que viene puesto de antes (unidad, quién la toma) no alcanza para decir que se midió
-  const vacio = v => GGAgroCel.es(tipo) ? GGAgroCel.vacio(tipo, v) : !Object.keys(v).some(k => !['unidad', 'donde', 'sol', 'toma', 'dia', 'est', 'calador', 'que', 'mzMarca', 'con', 'corral', 'por'].includes(k));
+  const vacio = v => GGAgroCel.es(tipo) ? GGAgroCel.vacio(tipo, v) : !Object.keys(v).some(k => !['unidad', 'donde', 'sol', 'toma', 'dia', 'est', 'calador', 'que', 'mzMarca', 'con', 'corral', 'por', 'base'].includes(k));
 
   const fuera = c => 'Revisá "' + c.n + '": va de ' + conComa(c.min ?? 0) + ' a ' + conComa(c.max) + '.';
   // Agregado a mano con un nombre que ya se cargó hoy: es la misma carga. false: no la quiso reemplazar

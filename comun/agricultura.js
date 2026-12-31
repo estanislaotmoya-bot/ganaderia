@@ -29,23 +29,28 @@ const GGAgro = (function(){
   const enForrajes = l => deForrajes().find(x => String(x.m1Id || '') === String(l.id)) || null;
 
   // ---------- Lo anotado ----------
-  const CULTIVOS = ['Alfalfa', 'Maíz para silo', 'Maíz para grano', 'Sorgo', 'Avena', 'Cebada', 'Raigrás', 'Trigo', 'Triticale', 'Moha', 'Gatton panic', 'Pastura mezcla', 'Soja'];
+  const CULTIVOS = ['Alfalfa', 'Maíz para silo', 'Maíz para grano', 'Sorgo', 'Avena', 'Cebada', 'Raigrás', 'Trigo', 'Triticale', 'Moha', 'Gatton panic', 'Pastura mezcla', 'Otra pastura', 'Soja'];
   // [clave, texto, tipo, mínimo, máximo u opciones]
   const TIPOS = {
     corte: { nombre: 'Corte o cosecha', campos: [['nro', 'Número de corte', 'num', 1, 30], ['destino', 'Para qué', 'op', ['Verde', 'Silo', 'Rollo', 'Pastoreo', 'Grano']], ['flor', 'Floración al corte (%)', 'num', 0, 100], ['altura', 'Altura del rastrojo (cm)', 'num', 0, 100], ['ha', 'Hectáreas cortadas', 'num', 0, 5000], ['carros', 'Carros o rollos levantados', 'num', 0, 5000], ['carro', 'Cuál carro o rollo', 'carro'], ['verde', 'Tal cual (kg por hectárea)', 'num', 0, 150000], ['rollos', 'Rollos hechos', 'num', 0, 5000], ['fin', 'Con esto terminó el cultivo', 'si']] },
     medicion: { nombre: 'Medición a campo', campos: [['altura', 'Altura del cultivo (cm)', 'num', 0, 500], ['estado', 'Estado', 'txt'], ['plantas', 'Plantas por m²', 'num', 0, 2000], ['ts', 'Temperatura del suelo medida (°C)', 'num', -10, 60], ['prof', 'A qué profundidad (cm)', 'num', 0, 100]] },
     siembra: { nombre: 'Siembra', campos: [['cultivo', 'Cultivo', 'cultivo'], ['variedad', 'Variedad o híbrido', 'txt'], ['dosif', 'Tipo de dosificación', 'op', ['Placa mecánica', 'Neumática por vacío', 'Neumática por presión', 'Dedos', 'Rodillo acanalado', 'Rodillo dentado o chevrón', 'Neumática con cabezal', 'Al voleo']], ['cuerpos', 'Número de cuerpos o bajadas', 'num', 1, 200], ['hileras', 'Distancia entre cuerpos (cm)', 'num', 1, 200], ['vel', 'Velocidad de avance (km/h)', 'num', 0.5, 40], ['pmg', 'Peso de mil semillas (g)', 'num', 0.05, 1000], ['densidad', 'Densidad', 'num', 0, 1000000], ['unidad', 'Medida en', 'op', ['kg/ha', 'semillas/ha', 'semillas por metro']], ['profSem', 'Profundidad de la semilla (cm)', 'num', 0, 30], ['anterior', 'Cultivo anterior', 'txt'], ['aprox', 'La fecha de siembra es aproximada', 'si'], ['ts', 'Temperatura del suelo medida (°C)', 'num', -10, 60]] },
     suelo: { nombre: 'Análisis de suelo', campos: [['prof', 'Profundidad (cm)', 'txt'], ['ph', 'pH', 'num', 3, 11], ['mo', 'Materia orgánica (%)', 'num', 0, 30], ['p', 'Fósforo (ppm)', 'num', 0, 500], ['n', 'Nitrógeno de nitratos (ppm)', 'num', 0, 500], ['nt', 'Nitrógeno total (%)', 'num', 0, 5], ['k', 'Potasio (meq/100 g)', 'num', 0, 20], ['s', 'Azufre de sulfatos (ppm)', 'num', 0, 500], ['ce', 'Conductividad (dS/m)', 'num', 0, 50], ['textura', 'Textura', 'txt']] },
+    aguaRiego: { nombre: 'Análisis de agua de riego', campos: [['de', 'De dónde es el agua', 'op', ['Pozo', 'Canal', 'Río o arroyo', 'Represa', 'Red']], ['origen', 'Cómo se supo', 'op', ['Laboratorio', 'Medido en el campo', 'Lo informó el productor']], ['ce', 'Conductividad (µS/cm)', 'num', 0, 50000], ['ph', 'pH', 'num', 3, 12], ['na', 'Sodio (meq/l)', 'num', 0, 500], ['ca', 'Calcio (meq/l)', 'num', 0, 500], ['mg', 'Magnesio (meq/l)', 'num', 0, 500], ['ras', 'RAS, si la da el laboratorio', 'num', 0, 200], ['bic', 'Bicarbonatos (meq/l)', 'num', 0, 100], ['cl', 'Cloruros (meq/l)', 'num', 0, 500], ['b', 'Boro (mg/l)', 'num', 0, 50]] },
     labor: { nombre: 'Riego, fertilización o labor', campos: [['que', 'Qué se hizo', 'op', ['Riego', 'Fertilización', 'Pulverización', 'Labranza', 'Otra']], ['producto', 'Producto', 'txt'], ['dosis', 'Dosis (kg o litros por hectárea)', 'num', 0, 50000], ['mm', 'Riego (mm)', 'num', 0, 500]] },
     gasto: { nombre: 'Otro gasto', campos: [['concepto', 'Concepto', 'txt'], ['monto', 'Monto ($ por hectárea)', 'num', 0, 1000000000], ['prev', 'Todavía no se pagó: es un gasto previsto', 'si']], aparte: true }, // se carga y se ve en Rdo. económico (costo-lote-pantalla.js)
     nota: { nombre: 'Observación', campos: [] },
     recorrida: { nombre: 'Recorrida', campos: [['ts', 'Temperatura del suelo medida (°C)', 'num', -10, 60], ['prof', 'A qué profundidad (cm)', 'num', 0, 100]], aparte: true } // con puntos: agricultura-lote.js
   };
+  // Agua de riego: referencias de Ayers y Westcot, FAO 29, 1985 (sin restricción de uso, leve a moderada, severa). Cloruros y RAS, para riego por superficie.
+  const RIEGO = { ce: 'menos de 700 sin restricción, 700 a 3.000 leve a moderada, más de 3.000 severa', ph: '6,5 a 8,4 es lo normal', ras: 'menos de 3 sin restricción, 3 a 9 leve a moderada, más de 9 severa', cl: 'menos de 4 sin restricción, 4 a 10 leve a moderada, más de 10 severa', b: 'menos de 0,7 sin restricción, 0,7 a 3 leve a moderada, más de 3 severa' };
+  // RAS (relación de adsorción de sodio): la del laboratorio o sodio / raíz de (calcio + magnesio) / 2, en meq/l
+  const ras = r => hay(r.ras) ? r.ras : hay(r.na) && hay(r.ca) && hay(r.mg) && r.ca + r.mg > 0 ? r.na / Math.sqrt((r.ca + r.mg) / 2) : null;
   // Kilos tal cual por hectárea de un corte o de lo medido en Forrajes: lo pesado o, si solo hay materia seca, los kilos secos con su porcentaje
   const talCual = r => { const ms = r.ms || (r.msFo || {}).v; return hay(r.verde) ? r.verde : hay(r.kg) && ms > 0 ? Math.round(r.kg / ms * 100) : null; };
   const registros = id => ((leer().regs || {})[id] || []).slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
   // Un corte, una medición o el cultivo sembrado cambian el stock: las otras pantallas rehacen sus cuentas al abrirse. La plata no lo cambia.
-  const pesa = r => r && r.tipo === 'siembra' ? r.cultivo + r.fecha : r && !r.deForrajes && ['corte', 'medicion'].includes(r.tipo) ? JSON.stringify(Object.entries(r).filter(x => !['cProd', 'cLab', 'obs', 'nro', 'flor', 'msFo', 'kgSale'].concat(r.kgSale ? 'kg' : []).includes(x[0])).sort()) : '';
+  const pesa = r => r && r.tipo === 'siembra' ? r.cultivo + r.fecha : r && !r.deForrajes && ['corte', 'medicion'].includes(r.tipo) ? JSON.stringify(Object.entries(r).filter(x => !['cProd', 'cLab', 'obs', 'nro', 'flor', 'corral', 'corralN', 'msFo', 'kgSale'].concat(r.kgSale ? 'kg' : []).includes(x[0])).sort()) : '';
   const pedirCuentas = () => localStorage.setItem(GG.PENDIENTE, JSON.stringify(['03-01-forraje.html', '05-Nutricion V5.html', '06-Balance.html', '07-03Economia.html']));
   function avisar(lote, a, b){ if(pesa(a) !== pesa(b)) pedirCuentas(); }
   const uno = (lote, id) => ((leer().regs || {})[lote] || []).find(x => x.id === id);
@@ -77,24 +82,42 @@ const GGAgro = (function(){
   }
   // Forrajes trae los lotes del mapa con un pasto puesto de entrada: hasta que alguien lo mida o lo elija, no está confirmado
   const sinTocar = x => x.obs === 'Importado desde mapa Campo' && !x.medFecha && !x.msFecha && !(Number(x.biomasaKgMsHa) > 0) && !(x.muestras || []).length && x.calOrigen !== 'laboratorio';
+  // Cultivo elegido de la lista de lotes, sin fecha de siembra ni ningún otro dato: AGRICULTURA > elegido[lote] = [{ c: cultivo o '', f: desde cuándo, tras: cosecha del mismo día }].
+  // Manda una siembra anotada; después de una cosecha que terminó el cultivo vale solo lo elegido más tarde. No pasa nada a Forrajes.
+  const elegidos = l => ((leer().elegido || {})[l.id] || []).slice().sort((a, b) => a.f.localeCompare(b.f));
+  function elegido(l, f, libre){
+    const es = elegidos(l), e = libre ? es.filter(x => x.f <= f && (x.f > libre || x.tras === libre)).pop() : es.filter(x => x.f <= f).pop() || es[0];
+    return e && e.c ? { nombre: e.c, elegido: true } : null;
+  }
+  function elegir(l, c){
+    const f = GG.fechaVisita(), s = sembrado(l, f), otros = elegidos(l).filter(x => x.f !== f), u = otros.filter(x => x.f < f).pop();
+    // Si desde lo elegido antes no se anotó nada en el lote, es una corrección y no un cambio de cultivo
+    const l2 = u && !registros(l.id).some(r => r.fecha >= u.f && r.fecha <= f) ? otros.filter(x => x !== u) : otros;
+    if(c || l2.length) l2.push(Object.assign({ c, f }, s && s.libre && s.desde === f ? { tras: f } : {}));
+    cambiar(x => { (x.elegido = x.elegido || {})[l.id] = l2; });
+  }
   function cultivo(l, fecha){
-    const s = sembrado(l, fecha); if(s) return s;
+    const s = sembrado(l, fecha); if(s && !s.libre) return s;
+    const e = elegido(l, fecha || GG.fechaVisita(), s && s.desde); if(e || s) return e || s;
     const x = enForrajes(l), n = x && String(x.alimentoNombre || '').split(' — ')[0];
     return n && n !== 'Personalizado' ? Object.assign({ nombre: n, segun: 'Forrajes' }, sinTocar(x) ? { supuesto: true } : {}) : null;
   }
 
   // Cortes de un lote, del más viejo al más nuevo, con los días y la lluvia desde el anterior. No cruza de un cultivo a otro.
-  // num: el número de corte. Se cuenta por campaña, de julio a junio, y empieza de nuevo con otra siembra; si se anotó uno a mano, sigue desde ahí.
-  const campañaDe = f => Number(f.slice(0, 4)) - (Number(f.slice(5, 7)) < 7 ? 1 : 0);
+  // num: el número de corte. Se cuenta por año, desde el mes que se elige en cada campo (julio si no se eligió), y empieza de nuevo con otra siembra; si se anotó uno a mano, sigue desde ahí.
+  const mesInicio = () => leer().inicioCortes || 7, ponerMesInicio = m => cambiar(c => { c.inicioCortes = m; });
+  const campañaDe = (f, m = mesInicio()) => Number(f.slice(0, 4)) - (Number(f.slice(5, 7)) < m ? 1 : 0);
   function cortes(l){
-    const todos = registros(l.id).slice().reverse(), r = [];
+    const todos = registros(l.id).slice().reverse(), r = [], m = mesInicio();
     let ant = null, num = 0, camp = null;
     todos.forEach(x => {
       if(x.tipo === 'siembra'){ ant = null; num = 0; }
       if(x.tipo !== 'corte') return;
-      if(campañaDe(x.fecha) !== camp){ camp = campañaDe(x.fecha); num = 0; }
-      num = x.nro || num + 1;
-      r.push(Object.assign({}, x, { num, camp, dias: ant ? dias(ant, x.fecha) : null, lluvia: ant ? lluvia(ant, x.fecha) : null }));
+      if(campañaDe(x.fecha, m) !== camp){ camp = campañaDe(x.fecha, m); num = 0; }
+      // Carros del día: el mismo corte dura varios días. Con más de 10 días sin carros, ya es otro corte.
+      const sigue = !!x.dia && r.length > 0 && !!r[r.length - 1].dia && !!ant && num > 0 && dias(ant, x.fecha) <= 10;
+      num = x.nro || (sigue ? num : num + 1);
+      r.push(Object.assign({}, x, { num, camp, sigue, dias: ant && !sigue ? dias(ant, x.fecha) : null, lluvia: ant && !sigue ? lluvia(ant, x.fecha) : null }));
       ant = x.fin ? null : x.fecha; if(x.fin) num = 0;
     });
     return r;
@@ -166,5 +189,5 @@ const GGAgro = (function(){
 
   const conDibujo = l => l.geometry && l.geometry.type === 'Polygon';
 
-  return { est, leer, cambiar, lotes, todos, enForrajes, sembrado, sinTocar, pedirCuentas, CULTIVOS, TIPOS, talCual, registros, guardar, borrar, traerMediciones, cultivo, cortes, campañaDe, mm, lluvia, olvidarLluvia: () => { porDiaId = null; }, traerClima, traerHistoria, campaña, suelo, conDibujo, dias, sumar, hoy, hay };
+  return { est, leer, cambiar, lotes, todos, enForrajes, sembrado, sinTocar, pedirCuentas, CULTIVOS, TIPOS, talCual, registros, guardar, borrar, traerMediciones, cultivo, elegir, cortes, campañaDe, mesInicio, ponerMesInicio, RIEGO, ras, mm, lluvia, olvidarLluvia: () => { porDiaId = null; }, traerClima, traerHistoria, campaña, suelo, conDibujo, dias, sumar, hoy, hay };
 })();

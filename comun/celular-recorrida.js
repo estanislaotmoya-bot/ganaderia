@@ -20,7 +20,7 @@ const GGRecorrida = (function(){
     { k: 'penn', m: 'Nutrición', nombre: 'Penn State', tipo: 'rpenn', items: 'raciones', uno: 'ración' },
     { k: 'mixer', m: 'Balance', nombre: 'Mixer: kilos entregados en el día', tipo: 'rmixer', items: 'raciones', uno: 'corral', diaria: true },
     { k: 'carga', m: 'Balance', nombre: 'Mixer: una carga con cronómetro', tipo: 'rcarga', items: 'raciones', uno: 'corral' },
-    { k: 'mezcla', m: 'Balance', nombre: 'Mixer: tiempos y cuchillas', tipo: 'rmezcla' },
+    { k: 'mezcla', m: 'Balance', nombre: 'Mixer: capacidad, tiempos y cuchillas', tipo: 'rmezcla' },
     { k: 'comedero', m: 'Balance', nombre: 'Comederos', tipo: 'rcomedero', items: 'raciones', uno: 'corral', diaria: true }
   ]);
   // modo: en Carga diaria va solo lo de todos los días; la situación inicial del lote, solo en el relevamiento inicial
@@ -85,19 +85,20 @@ const GGRecorrida = (function(){
     const ms = n('ms', 'Materia seca, si ya la tenés (%)', 1, 99);
     switch(tipo){
       case 'rcomedero': return [
-        n('frente', 'Largo del comedero que usan (m)', 0, 2000),
+        n('frente', 'Largo del comedero que usan; si comen de los dos lados, los dos sumados (m)', 0, 2000),
         { k: feed ? 'nota' : 'notaP', n: 'Score visual del comedero, antes de servir', t: 'op', op: feed ? NOTAS.feedlot : NOTAS.tambo },
         n('sobrante', 'Sobrante, a ojo (%)', 0, 50), n('pesaKg', 'Metros pesados: kilos que sobraron en ese tramo (kg)', 0, 100000), n('pesaM', 'Metros pesados: largo de ese tramo (m)', 0.1, 2000),
         { k: 'batea', n: 'Estado del comedero', t: 'op', op: [['limpio', 'Limpio'], ['con_fermentacion', 'Restos fermentados o calientes'], ['barro_agua', 'Agua o barro']] }].filter(c => !['sobrante', 'batea'].includes(c.k) || tiene(c.k)) // solo score visual o metros pesados
         .concat(tiene('compet') ? [{ k: 'compet', n: 'Competencia al servir', t: 'op', op: [['sin_competencia', 'Comen parejo'], ['moderada', 'Moderada al servir'], ['alta', 'Alta, se amontonan']] }] : []);
       // Anotador: kilos aproximados, no cambia la ración de Nutrición
       case 'rracion': return [{ k: 'por', n: 'Los kilos son', t: 'op', op: [['animal', feed ? 'Por animal' : 'Por vaca'], ['corral', 'Todo el corral']], fijo: 'animal', corto: true },
+        { k: 'base', n: 'Los kilos están en', t: 'op', op: [['tc', 'Tal cual'], ['ms', 'Materia seca']], fijo: 'tc', corto: true },
         { k: 'comidas', n: 'Kilos por día', t: 'filas', col: [['al', 'Alimento', 'txt'], ['kg', 'Kilos', 'g']], uno: 'alimento', max: 100000, pre: (item.mezcla || []).length ? item.mezcla.map(x => x.nombre) : ['Silo', 'Alfalfa', 'Balanceado'] },
         n('cab', 'Animales que comen', 1, 20000)];
       case 'rmezcladora': return [n('tam', 'Tamaño de la mezcladora (kg por mezcla)', 1, 100000),
         { k: 'ing', n: 'Lo que se carga en una mezcla', t: 'filas', col: [['al', 'Ingrediente', 'txt'], ['kg', 'Kilos', 'g']], uno: 'ingrediente', max: 100000, de: 3, pre: item.ing || [] },
-        n('mezclas', 'Mezclas por día', 0, 100)];
-      case 'rmezcla': return [n('tiempo', 'Mezcla con todo cargado (min)', 0, 120), n('ciclo', 'Carga, mezcla y reparto, en total (min)', 0, 600),
+        n('mezclas', 'Mezclas por día', 0, 100), n('min', 'Cuánto mezcla (min)', 0, 240)];
+      case 'rmezcla': return [n('capacidad', 'Capacidad del mixer (kg)', 200, 40000), { k: 'turnos', n: 'Entregas por día', t: 'op', op: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], corto: true }, n('tiempo', 'Mezcla con todo cargado (min)', 0, 120), n('ciclo', 'Vuelta completa, con la carga y el reparto (min)', 0, 600),
         { k: 'cuchillas', n: 'Cuchillas y picado', t: 'op', op: [['ok', 'Normal'], ['desgaste', 'Cuchillas gastadas'], ['sobrepicado', 'Sobrepicado']] }];
       case 'rpenn': return [n('t19', 'Más de 19 mm', 0, 5000), n('t8', '8 a 19 mm', 0, 5000), n('t4', '4 a 8 mm', 0, 5000), n('pan', 'Fondo', 0, 5000), n('grano', 'Grano que quedó en las tres cribas (opcional)', 0, 5000)];
       case 'rcarga': return [{ k: 'crono', n: 'Cronómetro', t: 'crono' }].concat((item.mezcla || []).map(x => n('kg:' + x.key, x.nombre + ', balanza en esta carga (kg)', 0, 100000)),
@@ -115,7 +116,8 @@ const GGRecorrida = (function(){
         { k: 'donde', n: 'Dónde se midió', t: 'op', op: [['bebedero', 'Bebedero'], ['tanque', 'Tanque'], ['pozo', 'Salida del pozo'], ['represa', 'Represa'], ['rio', 'Río o canal'], ['red', 'Red o canilla']], fijo: item.donde || '', corto: true },
         { k: 'sol', n: 'Sol o sombra', t: 'op', op: [['sol', 'Al sol'], ['sombra', 'A la sombra']], corto: true },
         { k: 'toma', n: 'Quién la toma', t: 'multi', op: feed ? TOMAN_FEEDLOT : TOMAN, fijo: item.toma || [], corto: true },
-        { k: 'algas', n: 'Algas o verdín a la vista', t: 'si' }, { k: 'sedimento', n: 'Sedimento o agua turbia', t: 'si' }];
+        { k: 'algas', n: 'Algas o verdín a la vista', t: 'si' }, { k: 'sedimento', n: 'Sedimento o agua turbia', t: 'si' },
+        n('largo', 'Largo del bebedero (m)', 0.1, 200), n('ancho', 'Ancho del bebedero (m)', 0.1, 50)];
       case 'ranimal': {
         // Bosta, rumia y competencia al servir ya no se piden (24-12-2026): se ven solo en lo que se cargó antes
         const vacas = (k, nombre, min, max) => ({ k, n: nombre, t: 'filas', col: [['v', 'Valor'], ['car', 'Caravana (opcional)', 'txt']], uno: 'vaca', min, max });
@@ -123,11 +125,13 @@ const GGRecorrida = (function(){
         const rumia = [n('miradas', (feed ? 'Animales mirados' : 'Vacas miradas') + ' para la rumia', 1, 5000), n('rumiando', feed ? 'De esos, cuántos rumiaban' : 'De esas, cuántas rumiaban', 0, 5000)];
         const viejo = tiene('bosta', 'miradas', 'rumiando') ? [bosta].concat(rumia) : [];
         if(feed) return viejo;
-        const lote = va('lote', 'cantidad', 'peso') ? [n('cantidad', 'Cantidad de animales', 1, 20000), n('peso', 'Peso promedio, a ojo (kg)', 20, 1200)] : [];
-        if(item.guachera) return lote;
+        const lote = (va('lote', 'cantidad', 'peso') || item.cant ? [n('cantidad', 'Cantidad de animales', 1, 20000), n('peso', 'Peso promedio, a ojo (kg)', 20, 1200)] : [])
+          .concat(va('cant', 'litros') ? [n('litros', 'Litros por vaca y por día, los que informan', 0.1, 80)] : []);
+        const lugar = [{ k: 'sombra', g: 'Sombra y piso', n: 'Sombra', t: 'op', op: [['si', 'Hay'], ['no', 'No hay']], corto: true }, { k: 'piso', g: 'Sombra y piso', n: 'Piso', t: 'op', op: [['seco', 'Seco'], ['barro', 'Con barro']], corto: true }];
+        if(item.guachera) return lote.concat(lugar);
         return lote.concat(viejo, vacas('cc', 'Condición corporal (1 a 5), una por vaca', 1, 5))
           .concat(va('preparto', 'orina', 'sales', 'salesG') ? [vacas('orina', 'pH de orina en el preparto, uno por vaca', 4, 9.5),
-            { k: 'sales', n: 'Sales aniónicas en el preparto', t: 'op', op: [['si', 'Les dan'], ['no', 'No les dan']], corto: true }, n('salesG', 'Sales por vaca (g por día)', 0, 2000)] : []);
+            { k: 'sales', n: 'Sales aniónicas en el preparto', t: 'op', op: [['si', 'Les dan'], ['no', 'No les dan']], corto: true }, n('salesG', 'Sales por vaca (g por día)', 0, 2000)] : [], lugar);
       }
       case 'rpesada': return [{ k: 'tandas', n: 'Por tandas en la balanza: cabezas y kilos de todas juntas', t: 'filas', col: [['cab', 'Cabezas'], ['kg', 'Kilos juntos', 'g']], uno: 'tanda', min: 0, max: 100000 },
         n('peso', 'O el peso promedio, si ya lo tenés (kg por cabeza)', 20, 1500), n('cabezas', 'Cabezas pesadas', 1, 20000), { k: 'con', n: 'Peso tomado con', t: 'op', op: [['balanza', 'Balanza'], ['estimado', 'A ojo']], fijo: 'balanza', corto: true }];
@@ -257,8 +261,8 @@ const GGRecorrida = (function(){
         return [x.marcas.length && 'Orden: ' + x.marcas.map(m => N[m[0]] || m[0]).join(', '), t.carga !== undefined && 'carga ' + coma(t.carga, 1) + ' min', t.mezcla !== undefined && 'mezcla ' + coma(t.mezcla, 1) + ' min', t.reparto !== undefined && 'reparto ' + coma(t.reparto, 1) + ' min', !x.fin && 'cronómetro sin terminar'].filter(Boolean).join(' · '); }
       if(c.k === 'mzMarca') return v.mzVals ? 'Mezcla pareja, ' + elegido(x) + ': ' + x_(v.mzVals) : '';
       if(c.k === 'mzVals') return v.mzMarca ? '' : 'Mezcla pareja: ' + x_(x);
-      if(c.k === 'por') return '';
-      if(c.k === 'comidas' || c.k === 'ing') return x.map(y => (y.al || 'Sin nombre') + ' ' + coma(y.kg, 1) + ' kg').join(', ') + (c.k === 'ing' ? ' por mezcla' : v.por === 'corral' ? ' en el corral' : ' por animal');
+      if(c.k === 'por' || c.k === 'base') return '';
+      if(c.k === 'comidas' || c.k === 'ing') return x.map(y => (y.al || 'Sin nombre') + ' ' + coma(y.kg, 1) + ' kg').join(', ') + (c.k === 'ing' ? ' por mezcla' : (v.por === 'corral' ? ' en el corral' : ' por animal') + (v.base === 'ms' ? ', en materia seca' : ''));
       if(c.k === 'vacas') return cuenta(tipo, v).slice(0, -1);
       if(c.k === 'tandas') return x.length + (x.length === 1 ? ' tanda. ' : ' tandas. ') + cuenta(tipo, v).slice(0, -1);
       if(c.k === 'con' && !(v.peso > 0)) return '';
@@ -292,7 +296,9 @@ const GGRecorrida = (function(){
     // La guachera va solo si se lleva por cantidad: se cuentan y se pesan los terneros
     const gua = c => /guachera|terner/i.test((c.categoria || '') + ' ' + (c.nombreCorral || c.nombre || '')), lote = c => (r.corralesNRC || []).includes(c);
     const pre = c => c.etapa === 'preparto' || /pre ?-?parto/i.test((c.categoria || '') + ' ' + (c.nombreCorral || c.nombre || ''));
-    const corrales = grupos.filter(c => lote(c) || !gua(c)).map(c => ({ id: String(c.id), nombre: c.nombreCorral || c.nombre || c.categoria, preparto: pre(c) || undefined, lote: lote(c) || undefined, guachera: gua(c) || undefined }));
+    // Ordeñe sin caravanas cargadas: la cantidad, el peso y los litros son los de todo el corral, como en Rodeo
+    const con = new Set((r.animales || []).filter(a => a.activo !== false).map(a => String(a.corralId))), cant = c => !lote(c) && !con.has(String(c.id)) && !pre(c) && c.etapa !== 'seca' && !/\bsecas?\b/i.test(c.nombre || '');
+    const corrales = grupos.filter(c => lote(c) || !gua(c)).map(c => ({ cant: cant(c) || undefined, id: String(c.id), nombre: c.nombreCorral || c.nombre || c.categoria, preparto: pre(c) || undefined, lote: lote(c) || undefined, guachera: gua(c) || undefined }));
     // Feedlot: los corrales con animales en la fecha de la visita o hoy. La tropa que ya salió no se mide.
     const feed = GG.esFeedlot(), dias = [GG.fechaVisita(), GG.hoy()], esta = id => dias.some(f => GG.tropaPresente(id, f));
     const tropas = feed ? GG.feedlotAl(dias[0]).filter((c, i) => c.cab > 0 || GG.feedlotAl(dias[1])[i].cab > 0).map(c => ({ id: c.id, nombre: c.nombre })) : [];

@@ -40,7 +40,7 @@ const GGAgroCel = (function(){
       const tam = item._suelto ? [] : X.tamanos(surco).filter(c => c[0] === 'surco' ? surco || hay(v.a_surco) : c[0] === 'marco' ? !surco || hay(v.a_marco) : true).map(([k, tx, ti, a, b]) => campo(['a_' + k, tx, ti, a, b], { fijo: aro[k] }));
       return ha.concat(pideCultivo, surco || hay(v.hileras) ? [campo(['hileras', 'Distancia entre hileras (cm)', 'num', 1, 200], { fijo: item.hileras })] : [], tam,
         Object.assign({ k: 'estado', n: 'Estado del cultivo', t: 'op', op: pares(estados), corto: true }, G), Object.assign({ k: 'plagas', n: 'Plagas y enfermedades vistas', t: 'txt' }, G), A.TIPOS.recorrida.campos.map(c => campo(c, G)),
-        { k: 'puntos', n: 'Puntos', t: 'puntos', sub: X.PUNTO.filter(p => item._suelto || !X.TAM.includes(p[0])).filter(p => p[0] === 'surco' ? usa('surco', surco) : p[0] === 'marco' ? usa('marco', !surco) : ['flor', 'rebrote'].includes(p[0]) ? usa(p[0], flor) : p[0] === 'rastrojo' ? usa('rastrojo', !flor) : true).map(p => p[2] === 'malezas' ? { k: p[0], n: p[1], t: 'lista', op: X.MALEZAS } : campo(p)) });
+        { k: 'puntos', n: 'Puntos', t: 'puntos', sub: X.PUNTO.filter(p => item._suelto || !X.TAM.includes(p[0])).filter(p => p[0] === 'surco' ? usa('surco', surco) : p[0] === 'marco' ? usa('marco', !surco) : ['flor', 'rebrote'].includes(p[0]) ? usa(p[0], flor) : p[0] === 'semilla' ? usa('semilla', surco) : p[0] === 'rastrojo' ? usa('rastrojo', !flor) : true).map(p => p[2] === 'malezas' ? { k: p[0], n: p[1], t: 'lista', op: X.MALEZAS } : campo(p)) });
     }
     const de = k => campo(deTipo('corte', k)), O = { g: 'Carro o rollo que no está en la lista' }, carros = item.carros || [];
     return [{ k: 'dia', n: 'Día del corte', t: 'fecha' }].concat(ha, pideCultivo, ['destino', 'nro', 'flor', 'altura', 'ha', 'carros'].map(de),
@@ -104,7 +104,10 @@ const GGAgroCel = (function(){
     const v = Object.assign({}, v0), faltan = [], sacar = (t, ks) => { faltan.push(t); ks.forEach(k => { delete v[k]; }); };
     if(tipo === 'rinicial' && siembraDe(v)){
       const f = [!v.cultivo && 'el cultivo', !v.fecha && 'la fecha de siembra'].filter(Boolean);
-      if(f.length) sacar(f.join(' y '), X.DE_SIEMBRA.concat('forma'));
+      // El cultivo solo ya sirve: pasa como el elegido de la lista de lotes
+      const mas = X.DE_SIEMBRA.concat('forma').filter(k => k !== 'cultivo');
+      if(v.cultivo && !v.fecha){ if(mas.some(k => hay(v[k]))) sacar(f.join(' y '), mas); }
+      else if(f.length) sacar(f.join(' y '), X.DE_SIEMBRA.concat('forma'));
       else if(v.forma) try { densidad(v); } catch(e){ if(typeof e !== 'string') throw e; sacar('para la densidad' + e.replace(/^Falta/, '').replace(/^(?!:)/, ':').replace(/\.$/, ''), ['forma', 'densidad', 'unidad']); }
       else if(hay(v.densidad) && !v.unidad) sacar('en qué está medida la densidad', ['densidad']);
     }
@@ -122,7 +125,7 @@ const GGAgroCel = (function(){
   const p100 = v => n(v) + ' %';
   function resumen(v){
     const x = promedios(v);
-    return [x.plantas !== null && (x.surco ? 'Plantas por hectárea: ' + n(x.plantas * 10000) : 'Plantas por m²: ' + n(x.plantas, x.plantas < 10 ? 1 : 0)), hay(x.flor) && 'Floración: ' + p100(x.flor), hay(x.altura) && 'Altura: ' + n(x.altura, 1) + ' cm', hay(x.rebrote) && 'Rebrote basal: ' + n(x.rebrote, 1) + ' cm', hay(x.cultivo) && 'Cultivo: ' + p100(x.cultivo), hay(x.malezas) && 'Malezas: ' + p100(x.malezas), x.malezasCuales.join(', '), hay(x.rastrojo) && 'Rastrojo: ' + p100(x.rastrojo), hay(x.desnudo) && 'Suelo desnudo: ' + p100(x.desnudo), x.tc !== null && 'Tal cual: ' + n(x.tc) + ' kg/ha'].filter(Boolean);
+    return [x.plantas !== null && (x.surco ? 'Plantas por hectárea: ' + n(x.plantas * 10000) : 'Plantas por m²: ' + n(x.plantas, x.plantas < 10 ? 1 : 0)), hay(x.semilla) && 'Semilla a ' + n(x.semilla, 1) + ' cm', hay(x.flor) && 'Floración: ' + p100(x.flor), hay(x.altura) && 'Altura: ' + n(x.altura, 1) + ' cm', hay(x.rebrote) && 'Rebrote basal: ' + n(x.rebrote, 1) + ' cm', hay(x.cultivo) && 'Cultivo: ' + p100(x.cultivo), hay(x.malezas) && 'Malezas: ' + p100(x.malezas), x.malezasCuales.join(', '), hay(x.rastrojo) && 'Rastrojo: ' + p100(x.rastrojo), hay(x.desnudo) && 'Suelo desnudo: ' + p100(x.desnudo), x.tc !== null && 'Tal cual: ' + n(x.tc) + ' kg/ha'].filter(Boolean);
   }
   function textoFresco(v, ha){
     const f = fresco(v, ha); if(!f) return '';
